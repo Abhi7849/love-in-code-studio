@@ -1172,13 +1172,130 @@ function stripTitleNoise(s) {
     .replace(/\b\d{3,}\b/g, ' ')
     .replace(/\s+/g, ' ').trim();
 }
+
+// ---- v56: fuzzy / obscure song search (backend only, frontend same) ----
+// Kuch gaane LRCLIB par hote hi nahi (jaise 'The Fool' - Velvet Frequency:
+// LRCLIB 0 result) ya spelling alag likhi jati hai (tum hii ho, kesriya,
+// butta boma). Isliye: spelling/phonetic variants, Hindi/Roman word swaps,
+// artist+title dono order, iTunes catalog (obscure gaane wahan milte hain)
+// aur YouTube results bhi suggestions me — select karne par lyrics
+// LRCLIB -> lyrics.ovh -> YouTube captions -> Whisper chain se aate hain.
+const WORD_SWAPS = {
+  hai:['hain','he'], hain:['hai'], he:['hai'], mein:['me','mai'], me:['mein'],
+  nahi:['nahin','na'], nahin:['nahi'], pyar:['pyaar','prem'], pyaar:['pyar'],
+  mohabbat:['mohabat','muhabbat'], mohabat:['mohabbat'], ishq:['ishk'],
+  zindagi:['jindagi','zindgi'], jindagi:['zindagi'], aashiqui:['ashiqui','aashiqi','ashki'],
+  ashiqui:['aashiqui'], aashiqi:['aashiqui'], raat:['rat'], baat:['bat'],
+  saath:['sath'], aaj:['aj'], chaand:['chand'], chand:['chaand'],
+  barsaat:['barsat'], khushi:['khusi'], aankhein:['ankhein','aankhen'],
+  arijit:['arjit','arijeet'], arjit:['arijit'], armaan:['arman'], arman:['armaan'],
+  jubin:['joubin'], darshan:['darshn'], raval:['rawal'], rawal:['raval'],
+  kakkar:['kakar'], badshah:['baadshah'], anirudh:['anirud'],
+  atif:['aatif'], honey:['hony'], kesariya:['kesriya','kesariyaa'],
+  kesriya:['kesariya'], kalyani:['kalyanee'], bomma:['boma'], boma:['bomma'],
+  tumhi:['tum hi'], hii:['hi'], bhi:['bhee'], kya:['kia'], kyun:['kyu','kyon'],
+  kyu:['kyun'], ham:['hum'], gaya:['gya'], gya:['gaya'], hon:['ho'], dill:['dil'],
+};
+function phoneticKey(s) {
+  return normKey(s)
+    .replace(/ph/g,'f').replace(/q/g,'k').replace(/x/g,'ks').replace(/z/g,'j')
+    .replace(/v/g,'w').replace(/chh/g,'ch').replace(/sh/g,'s')
+    .replace(/(kh|gh|jh|th|dh|bh|ch)/g,(m)=>m[0])
+    .replace(/aa+/g,'a').replace(/ee+|ii+/g,'i').replace(/oo+|uu+/g,'u')
+    .replace(/ai/g,'e').replace(/au/g,'o').replace(/ei/g,'e').replace(/ou/g,'o')
+    .replace(/(.)\1+/g,'$1').replace(/\bh(?=[aeiou])/g,'').trim();
+}
+function editDist(a,b) {
+  if (Math.abs(a.length-b.length)>2) return 99;
+  const dp=Array.from({length:b.length+1},(_,i)=>i);
+  for (let i=1;i<=a.length;i++){ let prev=dp[0]; dp[0]=i;
+    for (let j=1;j<=b.length;j++){ const cur=dp[j];
+      dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1)); prev=cur; } }
+  return dp[b.length];
+}
+function wordFuzzy(a,b) {
+  if (!a||!b) return 0;
+  if (a===b) return 1;
+  if (phoneticKey(a)===phoneticKey(b)) return 0.94;
+  if (a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a))) return 0.82;
+  const d=editDist(a,b), lim=Math.max(a.length,b.length)>=7?2:1;
+  return d<=lim ? 0.9-d*0.18 : 0;
+}
+function tokenCover(query, text) {
+  const qw=normKey(query).split(' ').filter((w)=>w.length>1);
+  const tw=normKey(text).split(' ').filter(Boolean);
+  if (!qw.length||!tw.length) return 0;
+  let sum=0;
+  for (const w of qw) sum+=Math.max(0,...tw.map((t)=>wordFuzzy(w,t)));
+  return sum/qw.length;
+}
+function cleanTrackName(s) {
+  return stripTitleNoise(String(s||'')
+    .replace(/\((?:from|feat\.?|ft\.?|with)[^)]*\)/gi,' ')
+    .replace(/\[[^\]]*\]/g,' ')).replace(/\s+/g,' ').trim();
+}
+function queryVariants(raw) {
+  const out=[], seen=new Set();
+  const add=(v)=>{ v=String(v||'').replace(/\s+/g,' ').trim();
+    const k=normKey(v); if (v&&k&&!seen.has(k)){ seen.add(k); out.push(v); } };
+  let base=String(raw||'').trim();
+  if (typeof RomanLyrics!=='undefined' && RomanLyrics.hasNonLatin && RomanLyrics.hasNonLatin(base))
+    add(RomanLyrics.toRoman(base));
+  add(base); add(cleanTrackName(base));
+  const clean=cleanTrackName(base);
+  // dash wala: artist - track aur track - artist dono
+  const dash=clean.split(/\s+-\s+/);
+  if (dash.length>1){ add(dash.slice(1).join(' ')+' '+dash[0]); add(dash[0]+' '+dash.slice(1).join(' '));
+    add(dash.slice(1).join(' ')); add(dash[0]); }
+  const words=normKey(clean).split(' ').filter(Boolean);
+  // word swaps ek saath (hii->hi, kesriya->kesariya, arjit->arijit...)
+  add(words.map((w)=>(WORD_SWAPS[w]||[w])[0]).join(' '));
+  // phonetic / duplicate-letter collapse (tum hii -> tum hi, butta -> buta nahi:
+  // sirf vowel doubles aur end doubles)
+  add(words.map((w)=>w.replace(/(aa|ee|ii|oo|uu)+/g,(m)=>m[0]).replace(/(.)\1$/,'$1')).join(' '));
+  add(phoneticKey(clean));
+  // joined likha ho (tumhiho) toh aam tukde, aur alag likha ho toh joined bhi
+  add(words.join(''));
+  const joined=words.join('');
+  for (const w of ['tum','hi','ho','dil','pyar','ishq','mera','tera','hai','nahi','bhi','kya','raat','baat'])
+    if (joined.length>w.length+2&&joined.startsWith(w)) add(w+' '+joined.slice(w.length));
+  if (words.length===1&&joined.length>=5) {
+    const segWords=['mohabbat','aashiqui','zindagi','kesariya','tum','mera','meri','tera','teri','pyar','ishq','dil','raat','baat','hai','nahi','bhi','kya','raha','rahi','gaya','hi','ho','mein','se','ka','ki','ke'];
+    let rest=joined; const parts=[];
+    while (rest.length>1) {
+      const w=segWords.find((x)=>rest.startsWith(x)&&rest.length>x.length);
+      if (!w) break; parts.push(w); rest=rest.slice(w.length);
+    }
+    if (parts.length>=2&&rest.length<=3) add(parts.concat(rest?[rest]:[]).join(' '));
+  }
+  // lambi lyric line type ki ho toh pehle shabd + khaas shabd
+  if (words.length>4){ add(words.slice(0,4).join(' '));
+    const stop=new Set(['the','a','an','hai','hain','mein','me','ka','ki','ke','ko','se','aur','bhi','hi','ho','na','toh','ye','wo','mera','tera']);
+    add(words.filter((w)=>!stop.has(w)).slice(0,5).join(' ')); }
+  if (words.length>=3){ add(words.slice(0,-1).join(' ')); add(words.slice(1).join(' ')); }
+  // Roman Hindi -> Devanagari variant: kuch low-view gaane sirf Hindi
+  // title se milte hain (mitti ka rasta -> मिट्टी का रास्ता)
+  const DEV={mitti:'मिट्टी',ka:'का',ki:'की',ke:'के',rasta:'रास्ता',dil:'दिल',pyar:'प्यार',
+    pyaar:'प्यार',ishq:'इश्क़',mohabbat:'मोहब्बत',zindagi:'ज़िंदगी',raat:'रात',baat:'बात',
+    tum:'तुम',hi:'ही',ho:'हो',mera:'मेरा',meri:'मेरी',tera:'तेरा',teri:'तेरी',hai:'है',
+    nahi:'नहीं',bhi:'भी',kya:'क्या',hum:'हम',aaj:'आज',kal:'कल',chand:'चाँद',
+    khushi:'खुशी',aankhein:'आँखें',barsaat:'बरसात',saath:'साथ',naam:'नाम',tera:'तेरा',
+    gaana:'गाना',song:'गाना',baari:'बारी',meri:'मेरी',ab:'अब',aashiqui:'आशिक़ी',
+    kesariya:'केसरिया',dard:'दर्द',chain:'चैन',safar:'सफ़र',manzil:'मंज़िल',khwab:'ख़्वाब',
+    sapna:'सपना',yaad:'याद',bhula:'भुला',roya:'रोया',hasa:'हँसा',jiya:'जिया'};
+  if (words.length>=2 && words.filter((w)=>DEV[w]).length>=Math.ceil(words.length/2))
+    add(words.map((w)=>DEV[w]||w).join(' '));
+  return out.slice(0,12);
+}
 function parseSongQuery(raw, authorHint) {
   const text = String(raw || '').replace(/_/g, ' ').trim();
-  const artists = [], tracks = [];
-  const addArtist = (a) => {
+  const artists = [], tracks = [], confidentArtists = [];
+  const addArtist = (a, confident) => {
     a = stripTitleNoise(String(a || '').replace(/\b(feat\.?|ft\.?|featuring|with)\b/gi, ' '))
       .replace(/\s*-\s*topic$/i, '').replace(/\bvevo\b/gi, '').trim();
     if (a && a.length > 1 && !artists.some((x) => normKey(x) === normKey(a))) artists.push(a);
+    if (confident && a && a.length > 1 &&
+        !confidentArtists.some((x) => normKey(x) === normKey(a))) confidentArtists.push(a);
   };
   const addTrack = (t) => {
     t = stripTitleNoise(t);
@@ -1186,17 +1303,17 @@ function parseSongQuery(raw, authorHint) {
   };
   const segs = text.split('|').map((x) => x.trim()).filter(Boolean);
   let main = segs[0] || text;
-  segs.slice(1).forEach((seg) => seg.split(/\s*,\s*|\s+&\s+/).forEach(addArtist));
+  segs.slice(1).forEach((seg) => seg.split(/\s*,\s*|\s+&\s+/).forEach((a) => addArtist(a, true)));
   main = main.replace(/\(([^)]*)\)/g, (m, inside) => {
     const mm = inside.match(/^(?:with|feat\.?|ft\.?|featuring)\s+(.+)$/i);
-    if (mm) mm[1].split(/\s*,\s*|\s+&\s+/).forEach(addArtist);
+    if (mm) mm[1].split(/\s*,\s*|\s+&\s+/).forEach((a) => addArtist(a, true));
     return ' ';
   });
   main = stripTitleNoise(main.replace(/\([^)]*\)/g, ' '));
   const dash = main.split(/\s+-\s+/);
   if (dash.length > 1) {
     addTrack(dash.slice(1).join(' - ')); addTrack(dash[0]);
-    addArtist(dash[0]); addArtist(dash.slice(1).join(' - '));
+    addArtist(dash[0], true); addArtist(dash.slice(1).join(' - '), true);
   } else {
     addTrack(main);
     // "Tum Hi Ho Arijit Singh" typed as one phrase: guess track/artist splits
@@ -1208,8 +1325,8 @@ function parseSongQuery(raw, authorHint) {
     }
   }
   [...tracks].forEach((t) => addTrack(t.replace(/\b(remix|slowed|reverb|sped up|lofi|lo-fi|acoustic|cover)\b/gi, ' ')));
-  if (authorHint) addArtist(authorHint);
-  return { tracks, artists };
+  if (authorHint) addArtist(authorHint, true);
+  return { tracks, artists, confidentArtists };
 }
 async function fetchJsonTimeout(url, ms) {
   // v30: ek retry — parallel search me kabhi timeout/429 se sahi gaana miss ho jata tha
@@ -1233,21 +1350,42 @@ function scoreLyricsHit(hit, parsed) {
     (' ' + hay + ' ').includes(' ' + needle + ' ');
   // v30: exact title must beat partial titles (Perfect != Perfect Two,
   // Butta Bomma != Butta); remix/live/cover versions penalised unless asked.
-  for (const t of parsed.tracks) {
-    const nt = normKey(t); if (!ht || !nt) continue;
-    if (ht === nt) score = Math.max(score, 60);
-    else if (wordIn(ht, nt)) score = Math.max(score, 60 - 9 * (ht.split(' ').length - nt.split(' ').length));
-    else if (wordIn(nt, ht)) score = Math.max(score, 42 - 9 * (nt.split(' ').length - ht.split(' ').length));
-  }
+  parsed.tracks.forEach((t, ti) => {
+    const nt = normKey(t); if (!ht || !nt) return;
+    const guessPenalty = ti ? 12 : 0; // split-guess track (jaise sirf 'tum') kamzor
+    if (ht === nt) score = Math.max(score, 60 - guessPenalty);
+    else if (wordIn(ht, nt)) score = Math.max(score, 60 - 14 * (ht.split(' ').length - nt.split(' ').length) - guessPenalty);
+    else if (wordIn(nt, ht)) score = Math.max(score, 42 - 9 * (nt.split(' ').length - ht.split(' ').length) - guessPenalty);
+  });
+  let titleScore = score;
   const verWords = ['remix','slowed','reverb','sped','lofi','acoustic','cover','live','karaoke','instrumental','version'];
   const askedVer = parsed.tracks.some((t) => verWords.some((v) => normKey(t).split(' ').includes(v)));
   if (!askedVer && verWords.some((v) => ht.split(' ').includes(v))) score -= 42;
+  // v56 fuzzy title: spelling alag ho (kesriya/butta boma) toh bhi sahi
+  // gaana upar aaye, par exact title se neeche hi rahe.
+  parsed.tracks.forEach((t, ti) => {
+    const cov = tokenCover(t, hit.trackName);
+    if (cov >= 0.7) titleScore = Math.max(titleScore, Math.round(28 + 22 * cov) -
+      14 * Math.abs(ht.split(' ').length - normKey(t).split(' ').length) - (ti ? 12 : 0));
+  });
+  score = Math.max(score, titleScore);
+  hit._titleScore = titleScore;
+  let artistMatch = false;
   for (const a of parsed.artists) {
     const na = normKey(a);
-    if (na && ha && (ha === na || wordIn(ha, na) || wordIn(na, ha))) { score += 30; break; }
+    if (na && na.replace(/ /g,'').length >= 3 && ha && (ha === na || wordIn(ha, na) || wordIn(na, ha) ||
+        tokenCover(a, hit.artistName) >= 0.8)) { artistMatch = true; break; }
   }
+  if (artistMatch) score += 30;
+  // v56: artist pakka pata hai (dash/iTunes/YouTube se) aur hit ka artist
+  // bilkul alag hai toh woh dusra gaana hai — jaise 'The Fool' Jain wala,
+  // jab chahiye Velvet Frequency wala. Galat lyrics se captions/Whisper sahi.
+  if (!artistMatch && parsed.confidentArtists && parsed.confidentArtists.length && ha)
+    score -= 38;
   if (hit.plainLyrics) score += 10;
   if (hit.syncedLyrics) score += 18;
+  // v56: sirf artist match se dusra gaana nahi lagega — title bhi milna chahiye
+  if (titleScore < 34) score = Math.min(score, 40);
   return score;
 }
 // v47: YouTube captions fallback (backend) — gaana select karte hi lyrics
@@ -1259,7 +1397,9 @@ function parseVttCaptions(vtt) {
     const m = rawLine.match(/^(\d+):(\d\d):(\d\d)[.,](\d+)\s+-->/);
     if (m) { cur = { t: (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+('0.' + m[4])), text: '' }; lines.push(cur); continue; }
     if (!cur) continue;
-    const txt = rawLine.replace(/<[^>]+>/g, '').replace(/\[[^\]]*\]/g, '').trim();
+    const txt = rawLine.replace(/<[^>]+>/g, '').replace(/\[[^\]]*\]/g, '')
+      .replace(/&gt;+/g, '').replace(/&lt;/g, '').replace(/&amp;/g, '&')
+      .replace(/&quot;/g, '"').replace(/&#39;|&apos;/g, "'").trim();
     if (txt) cur.text = (cur.text + ' ' + txt).trim();
   }
   const out = [];
@@ -1275,10 +1415,23 @@ function parseVttCaptions(vtt) {
 }
 async function fetchCaptionsLyrics(parsed, raw) {
   try {
-    const song = { trackName: parsed.tracks[0] || raw, artistName: parsed.artists[0] || '', duration: S.songDur || lyricsSongDur || 0, title: raw };
-    const results = await fetchYouTubeResults([song.trackName, song.artistName].filter(Boolean).join(' '));
-    const ranked = results.map((v) => ({ v, sc: scoreYouTubeHit(v, song) }))
-      .filter((x) => x.sc >= 40).sort((a, b) => b.sc - a.sc).slice(0, 3);
+    const song = { trackName: parsed.tracks[0] || raw, artistName: (parsed.confidentArtists && parsed.confidentArtists[0]) || parsed.artists[0] || '', duration: S.songDur || lyricsSongDur || 0, title: raw };
+    // v56: obscure gaane ke liye kai query — official lyrics video par
+    // captions aksar hote hain jab LRCLIB/lyrics.ovh par kuch nahi hota.
+    const capQueries = [...new Set([
+      [song.trackName, song.artistName].filter(Boolean).join(' '),
+      [song.artistName, song.trackName].filter(Boolean).join(' '),
+      [song.trackName, song.artistName, 'official lyrics'].filter(Boolean).join(' '),
+      raw, ...queryVariants(raw).slice(0, 3),
+    ].filter(Boolean))];
+    const byId = new Map();
+    const capLists = await Promise.all(capQueries.slice(0, 3)
+      .map((cq) => fetchYouTubeResults(cq)));
+    for (const list of capLists)
+      for (const v of list) if (!byId.has(v.id)) byId.set(v.id, v);
+    const ranked = [...byId.values()].map((v) => ({ v,
+        sc: scoreYouTubeHit(v, song) + (/\blyrics?\b/i.test(v.title) ? 10 : 0) }))
+      .filter((x) => x.sc >= 35).sort((a, b) => b.sc - a.sc).slice(0, 4);
     for (const { v } of ranked) {
       const meta = await fetchJsonTimeout('https://yt.chocolatemoo53.com/api/v1/videos/' + v.id + '?fields=title,lengthSeconds,captions', 8000);
       const caps = (meta && meta.captions) || [];
@@ -1323,6 +1476,17 @@ async function fetchLyricsSmart(raw, authorHint) {
     if (parsed.artists[0]) addTry(new URLSearchParams({ q: track + ' ' + parsed.artists[0] }));
     addTry(new URLSearchParams({ q: track }));
   }
+  // v56: spelling/phonetic/Hindi-Roman variants + artist_name search —
+  // partial ya galat spelling par bhi gaana mile.
+  queryVariants(raw).slice(0, 6).forEach((v, i) => {
+    addTry(new URLSearchParams({ q: v }));
+    if (i < 3) addTry(new URLSearchParams({ track_name: v }));
+  });
+  for (const a of (parsed.confidentArtists || []).slice(0, 2))
+    addTry(new URLSearchParams({ artist_name: a }));
+  for (const t of parsed.tracks.slice(0, 1))
+    for (const v of queryVariants(t).slice(1, 3))
+      addTry(new URLSearchParams({ track_name: v }));
   // v47: LRCLIB exact /api/get (track+artist+duration) sabse pehle —
   // search se miss hone wala gaana bhi exact match par mil jata hai.
   const durHint = Math.round(S.songDur || lyricsSongDur || 0);
@@ -1336,7 +1500,7 @@ async function fetchLyricsSmart(raw, authorHint) {
       }
     const gotExact = await Promise.all(gets.slice(0, 4).map((u) => fetchJsonTimeout(u, 7000)));
     for (const hit of gotExact) {
-      if (hit && (hit.plainLyrics || hit.syncedLyrics) && scoreLyricsHit(hit, parsed) >= 58) {
+      if (hit && (hit.plainLyrics || hit.syncedLyrics) && scoreLyricsHit(hit, parsed) >= 58 && (hit._titleScore || 0) >= 42) {
         const plain = hit.plainLyrics || hit.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
         return { plain, synced: hit.syncedLyrics || '', duration: hit.duration || 0,
                  track: hit.trackName || parsed.tracks[0],
@@ -1345,8 +1509,8 @@ async function fetchLyricsSmart(raw, authorHint) {
     }
   }
   let best = null, bestScore = -1;
-  for (let i = 0; i < tries.length && bestScore < 88; i += 3) {
-    const batch = tries.slice(i, i + 3);
+  for (let i = 0; i < tries.length && bestScore < 88; i += 6) {
+    const batch = tries.slice(i, i + 6);
     const all = await Promise.all(batch.map((params) =>
       fetchJsonTimeout('https://lrclib.net/api/search?' + params)));
     for (const results of all) {
@@ -1357,27 +1521,26 @@ async function fetchLyricsSmart(raw, authorHint) {
     }
   }
   const need = parsed.artists.length ? 68 : 58;
-  if (best && bestScore >= need) {
+  if (best && bestScore >= need && (best._titleScore || 0) >= 38) {
     const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
     return { plain, synced: best.syncedLyrics || '', duration: best.duration || 0, track: best.trackName || parsed.tracks[0],
              title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw,
              source: 'LRCLIB' };
   }
   // Fallback: lyrics.ovh (free, no key) with each artist/track combo
-  let combos = 0;
-  for (const track of parsed.tracks.slice(0, 3)) {
-    for (const artist of parsed.artists.slice(0, 6)) {
-      if (++combos > 12) break;
-      const j = await fetchJsonTimeout('https://api.lyrics.ovh/v1/' +
-        encodeURIComponent(artist) + '/' + encodeURIComponent(track));
-      const plain = j && String(j.lyrics || '').trim();
-      if (plain && plain.split('\n').filter((l) => l.trim()).length >= 4) {
-        return { plain, track, title: artist + ' - ' + track, source: 'lyrics.ovh' };
-      }
-    }
+  const ovhCombos = [];
+  for (const track of parsed.tracks.slice(0, 3))
+    for (const artist of parsed.artists.slice(0, 6)) ovhCombos.push([artist, track]);
+  const ovhResults = await Promise.all(ovhCombos.slice(0, 12).map(([artist, track]) =>
+    fetchJsonTimeout('https://api.lyrics.ovh/v1/' +
+      encodeURIComponent(artist) + '/' + encodeURIComponent(track), 7000)
+      .then((j) => ({ artist, track, plain: j && String(j.lyrics || '').trim() }))));
+  for (const r of ovhResults) {
+    if (r.plain && r.plain.split('\n').filter((l) => l.trim()).length >= 4)
+      return { plain: r.plain, track: r.track, title: r.artist + ' - ' + r.track, source: 'lyrics.ovh' };
   }
   // v47: relaxed LRCLIB — title pakka match ho toh artist alag hone par bhi lo
-  if (best && bestScore >= 46) {
+  if (best && bestScore >= 58 && (best._titleScore || 0) >= 42) {
     const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
     return { plain, synced: best.syncedLyrics || '', duration: best.duration || 0, track: best.trackName || parsed.tracks[0],
              title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw, source: 'LRCLIB' };
@@ -1577,40 +1740,140 @@ function suggestFmtDur(sec) {
   return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
 }
 function rankSuggestions(hits, q) {
+  if (typeof RomanLyrics !== 'undefined' && RomanLyrics.hasNonLatin &&
+      RomanLyrics.hasNonLatin(q)) q = RomanLyrics.toRoman(q);
   const nq = normKey(q), seen = new Map();
+  const variantKeys = new Set(queryVariants(q).map((v) => normKey(v)));
   for (const h of hits) {
-    if (!h || !(h.plainLyrics || h.syncedLyrics) || !h.trackName) continue;
-    const key = [normKey(h.trackName), normKey(h.artistName), normKey(h.albumName), Math.round((+h.duration || 0) / 5)].join('|');
+    if (!h || !h.trackName) continue;
+    if (!(h.plainLyrics || h.syncedLyrics || h._src)) continue;
+    const key = [phoneticKey(cleanTrackName(h.trackName)), phoneticKey(h.artistName || '')].join('|');
     const prev = seen.get(key);
-    const richness = (h.syncedLyrics ? 2 : 0) + (h.plainLyrics ? 1 : 0);
-    if (!prev || richness > prev._rich) { h._rich = richness; seen.set(key, h); }
+    const richness = (h.syncedLyrics ? 4 : 0) + (h.plainLyrics ? 3 : 0) +
+      (h._src === 'itunes' ? 2 : h._src === 'youtube' ? 1 : 0);
+    if (!prev || richness > prev._rich) {
+      if (prev) { h.albumName = h.albumName || prev.albumName; h.duration = h.duration || prev.duration; }
+      h._rich = richness; seen.set(key, h);
+    } else if (prev) {
+      prev.albumName = prev.albumName || h.albumName;
+      prev.duration = prev.duration || h.duration;
+      if (!prev._ytId && h._ytId) prev._ytId = h._ytId;
+    }
   }
+  const qWords = nq.split(' ').filter((w) => w.length > 1);
   const score = (h) => {
-    const t = normKey(h.trackName), a = normKey(h.artistName);
+    const roman = (x) => (typeof RomanLyrics !== 'undefined' && RomanLyrics.hasNonLatin &&
+      RomanLyrics.hasNonLatin(x)) ? RomanLyrics.toRoman(x) : x;
+    const t = normKey(cleanTrackName(roman(h.trackName))), a = normKey(roman(h.artistName || ''));
+    const both = (t + ' ' + a).trim();
     let sc = 0;
-    if (t === nq) sc += 100; else if (t.startsWith(nq)) sc += 80;
+    if (t === nq) sc += (h.plainLyrics || h.syncedLyrics) ? 100 : 68;
+    else if (variantKeys.has(t)) sc += 62;
+    if (both === nq || (a + ' ' + t).trim() === nq) sc += 110;
+    else if (t.startsWith(nq)) sc += 80;
     else if ((' ' + t + ' ').includes(' ' + nq + ' ')) sc += 60;
     else if (t.includes(nq)) sc += 40;
-    if (a.includes(nq)) sc += 25;
-    if (h.syncedLyrics) sc += 15;
-    if (h.plainLyrics) sc += 5;
+    // v56: saare query shabd track+artist me (fuzzy) mile toh upar —
+    // 'the fool velvet frequency' par iTunes wala exact gaana pehle,
+    // sirf 'The Fool' naam wale dusre gaane neeche.
+    sc += Math.round(70 * tokenCover(q, both));
+    sc += Math.round(25 * tokenCover(q, roman(h.trackName)));
+    if (a && qWords.some((w) => a.split(' ').some((x) => wordFuzzy(w, x) >= 0.9))) sc += 18;
+    if (phoneticKey(both) === phoneticKey(q)) sc += 30;
+    const ver = ['remix','slowed','reverb','sped','lofi','acoustic','cover','live','karaoke','instrumental','teaser','trailer'];
+    if (!ver.some((v) => qWords.includes(v)) && ver.some((v) => t.split(' ').includes(v))) sc -= 35;
+    if (h.syncedLyrics) sc += 25;
+    if (h.plainLyrics) sc += 10;
+    if (h._src === 'itunes') sc += 4;
+    if (h.duration && h.duration < 45) sc -= 25;
     return sc;
   };
-  return [...seen.values()].sort((x, y) => score(y) - score(x)).slice(0, 20);
+  return [...seen.values()].map((h) => ({ h, sc: score(h) }))
+    .filter((x) => x.sc >= 28)
+    .sort((x, y) => y.sc - x.sc).slice(0, 20).map((x) => x.h);
+}
+async function fetchJsonSignal(url, signal, ms) {
+  const ctl = new AbortController();
+  const k = setTimeout(() => ctl.abort(), ms || 8000);
+  if (signal) signal.addEventListener('abort', () => ctl.abort());
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    return r.ok ? await r.json() : null;
+  } catch (e) { if (e && e.name === 'AbortError' && signal && signal.aborted) throw e; return null; }
+  finally { clearTimeout(k); }
+}
+async function fetchItunesSongs(q, signal) {
+  // v56: iTunes catalog — obscure gaane (Velvet Frequency jaise) yahan
+  // milte hain jab LRCLIB par kuch nahi hota. Lyrics select par aayenge.
+  const out = [];
+  for (const country of ['IN', 'US']) {
+    const j = await fetchJsonSignal('https://itunes.apple.com/search?' +
+      new URLSearchParams({ term: q, entity: 'song', limit: 15, country }), signal, 8000);
+    for (const r of ((j && j.results) || [])) {
+      if (!r.trackName) continue;
+      out.push({ trackName: r.trackName, artistName: r.artistName || '',
+        albumName: r.collectionName || '', duration: Math.round((r.trackTimeMillis || 0) / 1000),
+        plainLyrics: '', syncedLyrics: '', _src: 'itunes' });
+    }
+    if (out.length >= 8) break;
+  }
+  return out;
 }
 async function fetchSuggestions(q, signal) {
   const key = normKey(q);
   if (suggestCache.has(key)) return suggestCache.get(key);
-  const urls = [
-    'https://lrclib.net/api/search?' + new URLSearchParams({ q }),
-    'https://lrclib.net/api/search?' + new URLSearchParams({ track_name: q }),
-  ];
-  const all = await Promise.all(urls.map(async (u) => {
-    try { const ctl=new AbortController(); const k=setTimeout(()=>ctl.abort(),8000); if(signal) signal.addEventListener('abort',()=>ctl.abort()); const r = await fetch(u, { signal: ctl.signal }); clearTimeout(k); return r.ok ? await r.json() : []; }
-    catch (e) { if (e && e.name === 'AbortError') throw e; return []; }
-  }));
-  const out = rankSuggestions(all.flat(), q);
-  suggestCache.set(key, out);
+  const lrclib = (params) => fetchJsonSignal(
+    'https://lrclib.net/api/search?' + new URLSearchParams(params), signal, 8000)
+    .then((j) => (Array.isArray(j) ? j : []));
+  // Stage 1: LRCLIB (q/track/artist) + iTunes parallel
+  let all = (await Promise.all([
+    lrclib({ q }), lrclib({ track_name: q }), lrclib({ artist_name: q }),
+    fetchItunesSongs(q, signal),
+  ])).flat();
+  let out = rankSuggestions(all, q);
+  // Stage 2: kam mile ya upar synced lyrics wala na ho toh variants —
+  // 'tum hii ho' par iTunes mil jata hai par synced Arijit variant se aata hai
+  if (out.length < 6 || !out.slice(0, 3).some((h) => h.syncedLyrics)) {
+    const variants = queryVariants(q).filter((v) => normKey(v) !== normKey(q) || /[^\x00-\x7F]/.test(v))
+      .sort((a, b) => (/[^\x00-\x7F]/.test(b) ? 1 : 0) - (/[^\x00-\x7F]/.test(a) ? 1 : 0)).slice(0, 5);
+    const more = (await Promise.all(variants.flatMap((v, i) =>
+      i < 2 ? [lrclib({ q: v }), lrclib({ track_name: v })] : [lrclib({ q: v })]))).flat();
+    all = all.concat(more);
+    out = rankSuggestions(all, q);
+    if (out.length < 6) {
+      const it = (await Promise.all(variants.slice(0, 3)
+        .map((v) => fetchItunesSongs(v, signal)))).flat();
+      all = all.concat(it);
+      out = rankSuggestions(all, q);
+    }
+  }
+  // Stage 3: kam mile ya koi pakka match na ho (low-view gaane catalog me
+  // nahi hote, unrelated hits bhar jate hain) — YouTube results bhi
+  // suggestion ban jayein, select par captions/Whisper se lyrics+audio.
+  const strong = out.slice(0, 3).some((h) =>
+    tokenCover(q, cleanTrackName(h.trackName) + ' ' + (h.artistName || '')) >= 0.85);
+  if (out.length < 6 || !strong) {
+    try {
+      const qw = q.trim().split(/\s+/);
+      const quoted = qw.length >= 3
+        ? '"' + qw.slice(0, Math.max(2, qw.length - 2)).join(' ') + '" ' + qw.slice(Math.max(2, qw.length - 2)).join(' ') + ' song'
+        : '"' + q + '" song';
+      const ytQueries = [...new Set([q, quoted, q + ' song',
+        ...queryVariants(q).filter((v) => normKey(v) !== normKey(q) || /[^\x00-\x7F]/.test(v))
+          .sort((a, b) => (/[^\x00-\x7F]/.test(b) ? 1 : 0) - (/[^\x00-\x7F]/.test(a) ? 1 : 0)).slice(0, 3)])].slice(0, 6);
+      const vids = (await Promise.all(ytQueries.map((v) => fetchYouTubeResults(v)))).flat();
+      const ytHits = vids.filter((v) => v.duration >= 45 && v.duration <= 900).map((v) => {
+        const parsed = parseSongQuery(v.title, v.author);
+        return { trackName: cleanTrackName(parsed.tracks[0] || v.title),
+          artistName: v.author || parsed.artists[0] || '', albumName: '',
+          duration: v.duration || 0, plainLyrics: '', syncedLyrics: '',
+          _src: 'youtube', _ytId: v.id, _ytTitle: v.title };
+      });
+      all = all.concat(ytHits);
+      out = rankSuggestions(all, q);
+    } catch (e) { /* YouTube best-effort */ }
+  }
+  if (out.length) suggestCache.set(key, out);
   return out;
 }
 // ---- v43: song select karte hi YouTube link automatic aa jaye ----
@@ -1636,15 +1899,15 @@ function scoreYouTubeHit(v, song) {
   const track = normKey(song.trackName || song.title || '');
   if (!vt || !track) return -999;
   const tWords = track.split(' ').filter((w) => w.length > 1);
-  const hitWords = tWords.filter((w) => (' ' + vt + ' ').includes(' ' + w + ' '));
+  const hitWords = tWords.filter((w) => vt.split(' ').some((x) => wordFuzzy(w, x) >= 0.82));
   if (vt.includes(track)) var sc = 60;
   else if (tWords.length && hitWords.length / tWords.length >= 0.7) sc = 42;
   else return -999; // gaane ka naam hi nahi — galat video nahi lagega
   const artists = String(song.artistName || '').split(/\s*,\s*|\s+&\s+|\s+feat\.?\s+/i).filter(Boolean);
   for (const a of artists) {
     const na = normKey(a); if (!na) continue;
-    if (va === na || va.includes(na)) { sc += 25; break; }
-    if (vt.includes(na)) { sc += 16; break; }
+    if (va === na || va.includes(na) || tokenCover(a, v.author) >= 0.8) { sc += 25; break; }
+    if (vt.includes(na) || tokenCover(a, v.title) >= 0.8) { sc += 16; break; }
   }
   if (/\bofficial\b/.test(vt)) sc += 12;
   if (/\b(music video|official audio|full song)\b/.test(vt)) sc += 6;
@@ -1725,21 +1988,66 @@ async function autoFillYouTubeLink(song) {
   return url;
 }
 function pickSuggestion(hit) {
-  const title = [hit.artistName, hit.trackName].filter(Boolean).join(' - ');
+  const cleanTrack = cleanTrackName(hit.trackName) || hit.trackName || '';
+  const title = [hit.artistName, cleanTrack].filter(Boolean).join(' - ');
   const plain = hit.plainLyrics || String(hit.syncedLyrics || '').replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
   if ($('songsearch')) $('songsearch').value = title;
-  setLyrics(plain, title, hit.syncedLyrics || '', hit.duration || 0);
-  if ($('title')) $('title').value = String(hit.trackName || title).slice(0, 28);
+  if ($('title')) $('title').value = String(cleanTrack || title).slice(0, 28);
   const msg = $('lyrmsg');
-  if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', title); }
-  toast('🎵 ' + title);
-  // v43: select karte hi YouTube link automatic box me aa jaye
   const songObj = {
-    trackName: hit.trackName || title, artistName: hit.artistName || '',
+    trackName: cleanTrack || title, artistName: hit.artistName || '',
     duration: hit.duration || 0, title,
   };
-  return autoFillYouTubeLink(songObj)
-    .then(async (url) => { let id = ytVideoId(url || ''); if (!id) { const u2 = await autoFillYouTubeLink(songObj).catch(()=>null); id = ytVideoId(u2 || ''); } let ok = id && await autoFetchAudio(songObj, id); if (!ok && id) { await new Promise(r=>setTimeout(r,2500)); ok = await autoFetchAudio(songObj, id); } return ok; });
+  if (hit.duration) lyricsSongDur = hit.duration;
+  const finishAudio = async (url) => {
+    let id = hit._ytId || ytVideoId(url || '');
+    if (!id) { const u2 = await autoFillYouTubeLink(songObj).catch(() => null); id = ytVideoId(u2 || ''); }
+    let ok = id && await autoFetchAudio(songObj, id);
+    if (!ok && id) { await new Promise((r) => setTimeout(r, 2500)); ok = await autoFetchAudio(songObj, id); }
+    // lyrics kahin na mile hon toh audio aate hi Whisper khud chal jaye
+    if (ok && !$('lyrics').value.trim()) autoWhisperLyrics();
+    return ok;
+  };
+  if (plain.trim()) {
+    setLyrics(plain, title, hit.syncedLyrics || '', hit.duration || 0);
+    if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', title); }
+    toast('🎵 ' + title);
+    if (hit._ytId) {
+      ytSelectedSong = songObj; ytLastId = hit._ytId;
+      if ($('yturl')) $('yturl').value = 'https://www.youtube.com/watch?v=' + hit._ytId;
+      return finishAudio('');
+    }
+    return autoFillYouTubeLink(songObj).then(finishAudio);
+  }
+  // v56: gaana mila par lyrics LRCLIB par nahi (obscure) — pehle link/audio
+  // automatic, saath me lyrics chain (LRCLIB variants -> lyrics.ovh ->
+  // YouTube captions) backend me; phir bhi na mile toh Whisper.
+  if ($('songname')) $('songname').value = title;
+  if (msg) { msg.className = 'hint'; msg.textContent = '🎵 Gaana mil gaya — lyrics la raha hu…'; }
+  toast('🎵 ' + title);
+  const linkP = hit._ytId
+    ? Promise.resolve('https://www.youtube.com/watch?v=' + hit._ytId)
+    : autoFillYouTubeLink(songObj).catch(() => null);
+  if (hit._ytId) {
+    ytSelectedSong = songObj; ytLastId = hit._ytId;
+    if ($('yturl')) $('yturl').value = 'https://www.youtube.com/watch?v=' + hit._ytId;
+    const ym = $('ytmsg');
+    if (ym) { ym.className = 'hint ok'; ym.textContent = '✅ YouTube link aa gaya'; }
+  }
+  const lyricsP = fetchLyricsSmart(title, hit.artistName || '').catch(() => null)
+    .then((got) => {
+      if (got && got.plain && got.plain.trim()) {
+        setLyrics(got.plain, got.title || title, got.synced || '', got.duration || hit.duration || 0);
+        if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title || title); }
+        return true;
+      }
+      return false;
+    });
+  return Promise.all([linkP.then(finishAudio), lyricsP])
+    .then(([audioOk, lyrOk]) => {
+      if (!lyrOk && audioOk && !$('lyrics').value.trim()) autoWhisperLyrics();
+      return audioOk;
+    });
 }
 function attachSongSuggest(input) {
   if (!input) return;
@@ -1773,6 +2081,10 @@ function attachSongSuggest(input) {
       if (hit.syncedLyrics) {
         const badge = document.createElement('span');
         badge.className = 'suggest-badge'; badge.textContent = '⏱ Sync';
+        b.appendChild(badge);
+      } else if (hit._src) {
+        const badge = document.createElement('span');
+        badge.className = 'suggest-badge'; badge.textContent = '🎵 Song';
         b.appendChild(badge);
       }
       b.addEventListener('mousedown', (e) => { e.preventDefault(); hide(); pickSuggestion(hit); });

@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=55">
-<link rel="icon" href="icon.svg?v=55" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=55">
-<link rel="preload" as="script" href="engine.js?v=55">
-<link rel="preload" as="script" href="app.js?v=55">
+<link rel="manifest" href="manifest.json?v=56">
+<link rel="icon" href="icon.svg?v=56" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=56">
+<link rel="preload" as="script" href="engine.js?v=56">
+<link rel="preload" as="script" href="app.js?v=56">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v55</span>
+      <span class="local-badge" id="appversion" title="App version">v56</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
@@ -263,7 +263,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v55</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v56</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -290,7 +290,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v55</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v56</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -401,18 +401,18 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script defer src="engine.js?v=55"></script>
-<script defer src="lcv-core.js?v=55"></script>
-<script defer src="roman.js?v=55"></script>
-<script defer src="synced.js?v=55"></script>
-<script defer src="mp4mux.js?v=55"></script>
-<script defer src="exporter.js?v=55"></script>
-<script defer src="mood.js?v=55"></script>
-<script defer src="app.js?v=55"></script>
+<script defer src="engine.js?v=56"></script>
+<script defer src="lcv-core.js?v=56"></script>
+<script defer src="roman.js?v=56"></script>
+<script defer src="synced.js?v=56"></script>
+<script defer src="mp4mux.js?v=56"></script>
+<script defer src="exporter.js?v=56"></script>
+<script defer src="mood.js?v=56"></script>
+<script defer src="app.js?v=56"></script>
 <script>
 /* v26 speed: heavy/non-critical background scripts idle-load, UI pehle */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
-function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=55';sc.async=false;document.body.appendChild(sc);});}
+function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=56';sc.async=false;document.body.appendChild(sc);});}
 function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);
@@ -435,7 +435,7 @@ function tick(){try{
 setInterval(tick,700);tick();})();
 </script>
 <script>
-/* v55 PWA: App install button (Android/Chrome prompt, iPhone hint) */
+/* v56 PWA: App install button (Android/Chrome prompt, iPhone hint) */
 (function(){var btn=document.getElementById('installapp');if(!btn)return;
 var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
 if(standalone)return; // app pehle se installed hai

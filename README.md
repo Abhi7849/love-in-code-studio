@@ -1,3 +1,8 @@
+## v56
+- 🔎 **Obscure / galat-spelling gaane bhi milenge:** kuch gaane LRCLIB par hote hi nahi (jaise 'The Fool' - Velvet Frequency) ya spelling alag likhi jati hai (tum hii ho, kesriya, butta boma, arjit). Ab search backend me spelling/phonetic variants, Hindi/Roman word swaps (hii->hi, pyaar/pyar, aashiqui/ashiqui), artist+title dono order, Devanagari->Roman, aur partial naam try karta hai.
+- 🎵 **Suggestions zyada sources se:** LRCLIB (q/track/artist) ke saath iTunes catalog aur YouTube results bhi — gaana list me aa jayega chahe lyrics online na hon. Select karne par lyrics chain khud chalti hai: LRCLIB variants -> lyrics.ovh -> YouTube captions (official lyrics video) -> audio aate hi Whisper. Artist pakka pata ho toh same-naam dusre singer ke lyrics galti se nahi lagenge.
+- Frontend same simple, sab backend auto. **Saved API keys waise ke waise** — storage naam nahi badla, keys delete nahi hongi.
+
 ## v55
 - 📲 **App (PWA) ban gaya:** phone par **App install** button dabao (Chrome/Android) ya iPhone Safari me Share → **Add to Home Screen** — Love in Code Studio home screen par app ki tarah khulega, apna icon (dil + code) ke saath, full-screen, bina browser bar ke.
 - 📴 **Offline bhi chalega:** ek baar khulne ke baad app shell (page, styles, scripts, icons) phone me save ho jata hai — net na ho toh bhi app khulega aur mp3 se video banega. Gaana search/lyrics/audio ke liye net chahiye (woh online aata hai).
