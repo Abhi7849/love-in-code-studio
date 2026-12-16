@@ -1,3 +1,6 @@
+## v53
+- 🔥 Mass cinematic editing effects (sab backend auto, frontend same simple): aurora light leaks jo gaane ke saath behte hain, har beat par soft flash + vignette pulse + RGB split, 56 spark/star particles float + twinkle, 42 glowing orbs overlay, film grain, diagonal light sweep, panel/band/cursor glow beat par badhta hai, active line pop transition, zoom punch aur strong (beat + line-start), bubble emoji par expanding ring burst, cinematic fade in/out aur colour grade aur rich. Sab deterministic hai — preview me jo dikhega, export MP4 me bhi wahi aayega.
+
 ## v52
 - 🎯 Selected part se hi lyrics start: Whisper/Kahan se-kahan tak me hissa (jaise Ab tum hi ho) select karne par lyrics box bhi wahi line par scroll ho jata hai (line 1 par atka nahi rehta, repeated chorus me sahi occurrence), preview ki pehli line bhi selected hisse ki hi hoti hai (static frame 45% mid se nahi, pehli selected lyric line se; Play clip start se). Sparse synced clip (1 line) user ke chune hisse par accept hota hai taaki even/proportion fallback first lines par na le jaye, timing ready hone se pehle bhi preview synced clip words se banta hai, purane hisse ki stale timing naye hisse par nahi lagti, waveform keyboard arrows par bhi rebuild hota hai.
 

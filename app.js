@@ -1915,12 +1915,24 @@ function updateOverlay(t) {
   const W = S.project.width, H = S.project.height, dur = S.project.duration;
   let html = '';
   if ($('fxparticles').checked) {
-    for (let i = 0; i < 16; i++) {
+    // v53 mass particles: glowing rang-birange orbs + star sparkles,
+    // upar float + twinkle (deterministic, preview = export).
+    const PCOL = ['#ff8fc0', '#6ee7ff', '#c792ea', '#ffd166', '#8affc1', '#ffffff'];
+    for (let i = 0; i < 42; i++) {
       const seed = Math.sin(i * 127.1) * 43758.5453, fx = seed - Math.floor(seed);
-      const speed = 0.03 + (i % 5) * 0.012;
-      const y = ((fx + t * speed) % 1) * H, x = fx * W + Math.sin(t * 1.3 + i) * 14;
-      const size = 5 + (i % 3) * 3;
-      html += `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:#fff;opacity:.30"></span>`;
+      const seed2 = Math.sin(i * 311.7) * 12543.21, fy = seed2 - Math.floor(seed2);
+      const speed = 0.02 + (i % 7) * 0.011;
+      const y = (((fy - t * speed) % 1) + 1) % 1 * H;
+      const x = fx * W + Math.sin(t * 1.1 + i * 1.7) * W * 0.02;
+      const tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 2.1 + i * 2.3));
+      const col = PCOL[i % PCOL.length];
+      if (i % 4 === 0) {
+        const fs2 = Math.round(W * (0.02 + (i % 3) * 0.008) * (0.8 + 0.5 * tw));
+        html += `<span style="position:absolute;left:${x}px;top:${y}px;font-size:${fs2}px;line-height:1;color:${col};opacity:${(0.35 + 0.6 * tw).toFixed(3)};transform:translate(-50%,-50%) rotate(${Math.round((t * 50 + i * 40) % 360)}deg);text-shadow:0 0 16px ${col},0 0 34px ${col}">✦</span>`;
+      } else {
+        const size = Math.round((5 + (i % 5) * 4) * (0.75 + 0.6 * tw) * W / 1080);
+        html += `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle,#fff 0%,${col} 42%,transparent 72%);box-shadow:0 0 ${size * 2}px ${col};opacity:${(0.3 + 0.65 * tw).toFixed(3)};transform:translate(-50%,-50%)"></span>`;
+      }
     }
   }
   // v34 emoji pops: mood/lyrics ke hisaab se emoji bada hoke gayab,
@@ -1958,6 +1970,8 @@ function updateOverlay(t) {
         + `<span style="position:absolute;left:24%;top:16%;width:${Math.round(bs * 0.26)}px;height:${Math.round(bs * 0.15)}px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);transform:rotate(-24deg)"></span>`
         + `<span style="position:absolute;left:50%;top:52%;font-size:${fs}px;line-height:1;transform:translate(-50%,-50%);filter:brightness(1.24) saturate(1.14) drop-shadow(0 0 ${Math.round(fs * 0.16)}px rgba(255,255,255,.9)) drop-shadow(0 0 ${Math.round(fs * 0.3)}px rgba(255,190,235,.65))">${pop.emoji}</span>`
         + `</span>`;
+      if (u < 0.38) { const ru = u / 0.38, rs = Math.round(bs * (0.7 + 1.5 * ru));
+        html += `<span style="position:absolute;left:${px}px;top:${py}px;width:${rs}px;height:${rs}px;border-radius:50%;border:${Math.max(2, Math.round(bs * 0.03))}px solid rgba(255,200,240,${(0.75 * (1 - ru)).toFixed(3)});box-shadow:0 0 ${Math.round(bs * 0.3)}px rgba(255,170,230,${(0.6 * (1 - ru)).toFixed(3)});opacity:${op.toFixed(3)};transform:translate(-50%,-50%)"></span>`; }
       if (u < 0.7) html += `<span style="position:absolute;left:${px + bs * 0.52}px;top:${py - bs * 0.46}px;font-size:${Math.round(fs * 0.4)}px;line-height:1;opacity:${(op * 0.85).toFixed(3)};transform:translate(-50%,-50%) scale(${(0.4 + scale * 0.7).toFixed(3)});filter:brightness(1.3) drop-shadow(0 0 14px rgba(255,255,255,.9))">✨</span>`;
     }
   }
@@ -2196,7 +2210,7 @@ function previewStartT() {
   return 0;
 }
 let waveTimer = null;
-function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.16) contrast(1.06) brightness(1.03)'; } // auto colour grade preview (export same in exporter.js)
+function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.3) contrast(1.11) brightness(1.04)'; } // auto colour grade preview (export same in exporter.js)
 window.addEventListener('resize', () => { fitPreview(); clearTimeout(waveTimer); waveTimer = setTimeout(drawWave, 120); });
 var lastShownFrame = -1;
 function showAt(t) {

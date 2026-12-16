@@ -208,7 +208,16 @@
 .lcv .c-head{color:${C.head}}.lcv .c-var{color:${C.var}}.lcv .c-prop{color:${C.prop}}.lcv .c-kw{color:${C.kw};font-style:italic}
 .lcv .c-str{color:${C.str}}.lcv .c-num{color:${C.num}}.lcv .c-com{color:${C.com};font-style:italic}
 .lcv .c-pun{color:${C.pun}}.lcv .c-brace{color:${C.brace}}.lcv .c-ws{color:${C.text}}.lcv .c-out{color:${C.out}}.lcv .c-oerr{color:${C.err}}
-${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(6,FX.glow)}px currentColor}` : ''}
+${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(10,FX.glow)}px currentColor,0 0 ${Math.min(26,FX.glow*2)}px currentColor}` : ''}
+.lcv .row.act .code span{text-shadow:0 0 12px currentColor,0 0 34px currentColor}
+.lcv .band{box-shadow:0 0 34px rgba(170,120,255,.55),inset 0 0 24px rgba(255,255,255,.14)}
+.lcv .aurora i{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
+.lcv .flash{mix-blend-mode:screen;pointer-events:none}
+.lcv .shade{background:linear-gradient(to bottom,rgba(0,0,0,.42),transparent 16%,transparent 82%,rgba(0,0,0,.5));pointer-events:none}
+.lcv .grain{mix-blend-mode:overlay;pointer-events:none}
+.lcv .sweep{position:absolute;top:-20%;height:140%;mix-blend-mode:screen;pointer-events:none;background:linear-gradient(100deg,transparent,rgba(255,255,255,.16) 42%,rgba(255,255,255,.34) 50%,rgba(255,255,255,.16) 58%,transparent)}
+.lcv .spark{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
+.lcv .fadeblk{background:#000;pointer-events:none}
 .lcv .e{text-decoration:underline wavy ${C.err};text-decoration-thickness:3px;text-underline-offset:9px}
 .lcv .hlbox{background:${C.hl}33;box-shadow:0 0 0 3px ${C.hl};border-radius:4px;padding:0}
 .lcv .band{position:absolute;left:${-PAD}px;width:${worldW + PAD}px;height:${LH}px;background:${C.band};border-top:1px solid ${C.bar}55;border-bottom:1px solid ${C.bar}55}
@@ -282,7 +291,7 @@ ${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(6,FX.glow)}px c
 ${FX.grid ? '<div class="bgfx"><div class="sun"></div><div class="horizon"></div><div class="floor" id="lcv-floor"></div></div>' : ''}
 ${FX.rain ? `<canvas id="lcv-rain" width="${W}" height="${H}" style="position:absolute;left:0;top:0;opacity:.9"></canvas>` : ''}
 <div class="fw" id="lcv-fw"><div class="pe"><div class="cam" id="lcv-cam"><div class="world" id="lcv-world">
-  <div class="panel"></div>
+  <div class="panel" id="lcv-panel"></div>
   <div id="lcv-chrome"></div>
   <div class="band" id="lcv-band"></div><div class="bar" id="lcv-bar"></div>
   <div id="lcv-rows"></div>
@@ -296,14 +305,17 @@ ${FX.rain ? `<canvas id="lcv-rain" width="${W}" height="${H}" style="position:ab
 </div>
 ${isVim ? '<div class="hud" id="lcv-hud"></div>' : ''}
 </div></div></div>
-<div class="ov vig"></div><div class="ov scan"></div><div class="roll" id="lcv-roll"></div>
+<div class="ov aurora" id="lcv-aurora"><i></i><i></i><i></i></div>
+<div class="ov vig" id="lcv-vig"></div><div class="ov shade"></div><div class="ov flash" id="lcv-flash"></div><div class="sweep" id="lcv-sweep"></div><div class="ov grain" id="lcv-grain"></div><div class="ov fadeblk" id="lcv-fade"></div><div class="ov scan"></div><div class="roll" id="lcv-roll"></div>
 <div class="ov" id="lcv-fx"></div>
 ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>⬡</div><div class="exp"><b>EXPLORER</b><br>▾ ${esc(P.folder || 'LOVE-IN-CODE')}<br>&nbsp;&nbsp;<span class="on">♪ ${esc(P.file || 'song.py')}</span><br>&nbsp;&nbsp;lyrics.txt<br>&nbsp;&nbsp;main.py<br>&nbsp;&nbsp;README.md<br>&nbsp;&nbsp;package.json</div></div><div class="vsstatus">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;Python&nbsp;&nbsp;🖥️ Desktop VS Code</div>` : ''}`);
     const $ = (id) => stage.querySelector('#' + id);
     const fw = $('lcv-fw'), camEl = $('lcv-cam'), world = $('lcv-world'), rowsEl = $('lcv-rows'),
       band = $('lcv-band'), bar = $('lcv-bar'), refl = $('lcv-refl'), cur = $('lcv-cur'),
       ac = $('lcv-ac'), nr = $('lcv-nr'), term = $('lcv-term'), fx = $('lcv-fx'), blurEl = stage.querySelector('#lcvblur'),
-      hud = $('lcv-hud'), roll = $('lcv-roll'), floor = $('lcv-floor'), rain = $('lcv-rain');
+      hud = $('lcv-hud'), roll = $('lcv-roll'), floor = $('lcv-floor'), rain = $('lcv-rain'),
+      panelEl = $('lcv-panel'), vigEl = $('lcv-vig'), flashEl = $('lcv-flash'), sweepEl = $('lcv-sweep'),
+      grainEl = $('lcv-grain'), fadeEl = $('lcv-fade'), auroraEl = $('lcv-aurora');
     fw.style.filter = 'url(#lcvmb)';
     refl.style.display = 'none'; // v28: reflection garbled the row below, always off
     if (isTerm || isVim || isBare || isWin) { /* band stays, bar hidden when transparent */ }
@@ -336,6 +348,20 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     const camWin = (P.camera || []).map((c) => ({ a: c.t, b: c.t + c.dur }));
     const beats = P.beats || [];
     const accent = C.hl && C.hl !== 'transparent' ? C.hl : '#ff2a40';
+    // v53 MASS cinematic FX (backend auto, frontend same simple):
+    // aurora light leaks, beat flash, spark particles, film grain,
+    // light sweep, RGB split, panel/band/cursor glow, fade in/out.
+    // Sab deterministic t-based hai -> preview = export frame.
+    const hexRgb = (h) => { const m = /^#([0-9a-f]{3}|[0-9a-f]{6})$/i.exec(String(h || '').trim()); if (!m) return null; let x = m[1]; if (x.length === 3) x = x.split('').map((c) => c + c).join(''); return [parseInt(x.slice(0,2),16), parseInt(x.slice(2,4),16), parseInt(x.slice(4,6),16)]; };
+    const rgba = (h, a, fb) => { const c = hexRgb(h) || fb; return `rgba(${c[0]},${c[1]},${c[2]},${a})`; };
+    const PAL = [accent, C.bar, C.str, C.kw, C.head].filter((h) => hexRgb(h));
+    if (!PAL.length) PAL.push('#ff5fa2', '#6ee7ff', '#c792ea');
+    const SPARKS = [];
+    for (let i = 0; i < 56; i++) SPARKS.push({ x: rand(i*3.7+1), y: rand(i*5.3+2), sz: (3 + rand(i*7.9+3) * 9) * K, sp: 0.012 + rand(i*11.3+4) * 0.035, ph: rand(i*13.7+5) * 6.28, col: PAL[i % PAL.length], star: i % 5 === 0 });
+    { let sh = ''; SPARKS.forEach((sp, i) => { sh += `<div class="spark" id="lcv-sp${i}" style="width:${sp.sz.toFixed(1)}px;height:${sp.sz.toFixed(1)}px;background:radial-gradient(circle,#fff 0%,${rgba(sp.col,0.95,[255,150,220])} 38%,${rgba(sp.col,0,[255,150,220])} 72%);box-shadow:0 0 ${Math.round(sp.sz*2.4)}px ${rgba(sp.col,0.8,[255,150,220])}${sp.star ? ';clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)' : ''}"></div>`; });
+      fx.insertAdjacentHTML('beforeend', sh); }
+    if (grainEl) { grainEl.style.opacity = '0.07'; grainEl.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'240\' height=\'240\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'2\'/%3E%3C/filter%3E%3Crect width=\'240\' height=\'240\' filter=\'url(%23n)\' opacity=\'0.6\'/%3E%3C/svg%3E")'; }
+    const beatEnv = (t) => { let e = 0; for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.9) e = Math.max(e, Math.exp(-d * 4.6)); } return e; };
 
     function layoutRows(t) {
       let k = 0;
@@ -455,6 +481,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     }
 
     function renderFrame(t) {
+      const beat = beatEnv(t);
       const { k, rows, act } = layoutRows(t);
       const st = activeState(t);
       let activeHTML = '', activeTyping = false, activeLine = null;
@@ -486,7 +513,9 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         if (o.n !== lnTxt) { o.ln.textContent = lnTxt; o.n = lnTxt; }
         if (o.h !== full) { o.code.innerHTML = full; o.h = full; }
         { const lt = r.line.ts == null ? 1 : Math.min(1, Math.max(0, (t - r.line.ts) / 0.35));
-          o.el.style.transform = `translateX(${i === act ? (1 - lt) * 18 : 0}px)`;
+          const lts = smooth(lt);
+          const popS = i === act ? 1 + 0.045 * (1 - lts) + 0.022 * beat : 1;
+          o.el.style.transform = `translateX(${i === act ? (1 - lts) * 46 : 0}px) scale(${popS.toFixed(4)})`;
           o.el.style.transformOrigin = 'left center'; }
         if (S.fx.dofPx) {
           const d = Math.abs(i - act);
@@ -500,6 +529,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       // active band, cursor, reflection
       const ay = TOP + act * LH;
       const bandY = ay - (1-smooth(Math.min(1,Math.max(0,(t-(activeLine?activeLine.ts:t))/0.32))))*LH*0.55; band.style.top = bandY + 'px'; bar.style.top = bandY + 'px';
+      band.style.boxShadow = `0 0 ${Math.round(34 + 70 * beat)}px ${rgba(accent, 0.35 + 0.4 * beat, [190,130,255])},inset 0 0 26px rgba(255,255,255,${(0.12 + 0.22 * beat).toFixed(3)})`;
       refl.style.top = ay + LH + 'px';
       // v28 reflection disabled for readability
       const lastTyping = activeTyping || (activeLine && t < (activeLine.te || 0) + 0.35);
@@ -509,6 +539,8 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       if (activeLine && activeLine.chunks) { const tp2 = typedPrefix(activeLine, t); glideX = X0 + ((activeLine.indent||0)*2 + (tp2.frac||tp2.text.length)) * cw; }
       cur.style.left = glideX + (S.cursor.type === 'bar' ? 2 : 0) + 'px';
       cur.style.top = S.cursor.type === 'underline' ? ay + LH * 0.82 + 'px' : ay + LH * 0.13 + 'px';
+      cur.style.transform = `scale(${1 + 0.3 * beat})`; cur.style.transformOrigin = 'left center';
+      cur.style.boxShadow = `0 0 ${Math.round(22 + 44 * beat)}px ${rgba(S.cursor.color, 0.75, [255,255,255])}`;
 
       // autocomplete
       const acEv = evs.find((e) => e.type === 'autocomplete' && t >= e.t && t < e.t + e.dur);
@@ -553,9 +585,11 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       // v34 zoom in/out zyada, smooth beat par: har beat par sine-envelope
       // pulse (attack+release smooth, jerk nahi) + slow breathing zoom.
       let punch = 0;
-      for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.8) punch = Math.max(punch, Math.pow(Math.sin(Math.PI * d / 0.8), 2)); }
-      const breath = 0.024 * Math.sin(t * Math.PI * 2 / 4.8) + 0.012 * Math.sin(t * Math.PI * 2 / 2.7 + 1.3);
-      const zoomFx = clamp(CAM.punch * 1.55 * punch + breath, -0.035, 0.08);
+      for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.65) punch = Math.max(punch, Math.pow(Math.sin(Math.PI * d / 0.65), 1.5)); }
+      let lineZoom = 0;
+      for (let l = 0; l < lines.length; l++) { const d = t - lines[l].ts; if (d >= 0 && d < 0.7) lineZoom = Math.max(lineZoom, Math.exp(-d * 4.2)); }
+      const breath = 0.03 * Math.sin(t * Math.PI * 2 / 4.8) + 0.015 * Math.sin(t * Math.PI * 2 / 2.7 + 1.3);
+      const zoomFx = clamp(CAM.punch * 2.15 * punch + 0.02 * lineZoom + breath, -0.045, 0.115);
       const zz = z * (1 + zoomFx);
       const cx = W / 2, cy = H / 2;
 
@@ -563,9 +597,9 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       let kick = 0;
       for (let l = 0; l < lines.length; l++) { const d = t - lines[l].ts; if (d >= 0 && d < 1) kick += Math.exp(-d / 0.22) * (l % 2 ? 1 : -1); }
       const BT = CAM.baseTilt || { y: 0, x: 0, z: 0 };
-      const ry = BT.y + CAM.tilt.y * (0.6 * Math.sin(t * 0.55) + 0.4 * noise1(t * 0.7, 1)) + kick * CAM.kick * 0.5;
+      const ry = BT.y + CAM.tilt.y * (0.6 * Math.sin(t * 0.55) + 0.4 * noise1(t * 0.7, 1)) + kick * CAM.kick * 0.75 + beat * 0.35;
       const rx = BT.x + CAM.tilt.x * (0.6 * Math.sin(t * 0.43 + 1) + 0.4 * noise1(t * 0.6, 2));
-      const rz = BT.z + CAM.tilt.z * (0.5 * Math.sin(t * 0.31 + 2) + 0.5 * noise1(t * 0.5, 3)) + kick * CAM.kick * 0.35;
+      const rz = BT.z + CAM.tilt.z * (0.5 * Math.sin(t * 0.31 + 2) + 0.5 * noise1(t * 0.5, 3)) + kick * CAM.kick * 0.5;
       const dx = CAM.drift * K * noise1(t * 0.8, 4) + CAM.shake * K * noise1(t * 9, 7);
       const dy = CAM.drift * K * noise1(t * 0.7, 5) + CAM.shake * K * noise1(t * 11, 8);
       // v38 final clamp: zoom pulse + drift ke baad bhi editor frame
@@ -582,7 +616,8 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       const gl = evs.find((e) => e.type === 'glitch' && t >= e.t && t < e.t + e.dur);
       let amt = 0;
       if (gl) { amt = Math.sin(((t - gl.t) / gl.dur) * Math.PI); }
-      const off = amt * 9 * K * (0.5 + rand(Math.floor(t * 30)));
+      amt = Math.max(amt, beat > 0.55 ? (beat - 0.55) * 0.9 : 0);
+      const off = amt * 11 * K * (0.5 + rand(Math.floor(t * 30)));
       world.style.textShadow = amt > 0.02 ? `${off}px 0 rgba(255,20,60,.85),${-off}px 0 rgba(0,200,255,.8)` : 'none';
       blurEl.setAttribute('stdDeviation', `${(mbx + amt * 6 * K).toFixed(2)} ${mby.toFixed(2)}`);
       for (let s = 0; s < 5; s++) {
@@ -621,6 +656,38 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
 
       { const th=stage.querySelector('#lcv-scrollthumb'); if(th){ const pr=rows.length?act/Math.max(1,rows.length-1):0; th.style.top=(pr*72)+'%'; }
         const vb=stage.querySelector('#lcv-vsbar'); if(vb){ const txt=`⑂ main  ⊘ 0 ⚠ 0  Ln ${act+1}, Col ${st.col+1}  Spaces: 4  UTF-8  Python`; if(vb._t!==txt){vb.textContent=txt;vb._t=txt;} } }
+      // v53 mass FX: aurora / flash / sweep / grain / sparks / fade
+      if (auroraEl) { const blobs = auroraEl.children;
+        for (let i = 0; i < blobs.length; i++) { const bl = blobs[i], col = PAL[i % PAL.length];
+          const bx = (0.18 + 0.32 * i + 0.16 * Math.sin(t * 0.23 + i * 2.1)) * W;
+          const by = (0.16 + 0.3 * ((i * 37) % 3) / 2 + 0.13 * Math.cos(t * 0.19 + i * 1.7)) * H;
+          const bs = W * (0.85 + 0.25 * Math.sin(t * 0.31 + i * 2.4)) * (1 + 0.14 * beat);
+          bl.style.left = (bx - bs / 2) + 'px'; bl.style.top = (by - bs / 2) + 'px';
+          bl.style.width = bs + 'px'; bl.style.height = bs + 'px';
+          bl.style.background = `radial-gradient(circle,${rgba(col, 0.34 + 0.22 * beat, [190,130,255])} 0%,${rgba(col, 0.12, [190,130,255])} 42%,transparent 68%)`;
+        } }
+      if (flashEl) { flashEl.style.opacity = (0.2 * beat).toFixed(3);
+        flashEl.style.background = `radial-gradient(ellipse at 50% 46%,rgba(255,255,255,.85) 0%,${rgba(accent, 0.55, [255,140,210])} 38%,transparent 72%)`; }
+      if (vigEl) vigEl.style.opacity = clamp(0.82 + 0.3 * beat + 0.08 * Math.sin(t * 1.4), 0, 1).toFixed(3);
+      if (sweepEl) { const su = ((t + 1.3) % 4.2) / 0.95;
+        if (su < 1) { sweepEl.style.display = 'block'; sweepEl.style.width = (W * 0.55) + 'px';
+          sweepEl.style.left = (-W * 0.6 + su * W * 1.7) + 'px';
+          sweepEl.style.opacity = (Math.sin(Math.PI * su) * 0.85).toFixed(3);
+          sweepEl.style.transform = 'skewX(-14deg)';
+        } else sweepEl.style.display = 'none'; }
+      if (grainEl) { const gf = Math.floor(t * 24);
+        grainEl.style.backgroundPosition = `${Math.round(rand(gf * 3.1) * 240)}px ${Math.round(rand(gf * 7.7) * 240)}px`; }
+      if (fadeEl) { const fin = clamp(1 - t / 0.6, 0, 1) * 0.38;
+        const fout = smooth((t - (P.duration - 0.9)) / 0.9) * 0.55;
+        fadeEl.style.opacity = Math.max(fin, fout).toFixed(3); }
+      if (panelEl) panelEl.style.boxShadow = `0 60px 140px rgba(40,10,70,.55),0 0 ${Math.round(70 + 130 * beat)}px ${rgba(accent, 0.3 + 0.35 * beat, [190,130,255])},0 0 ${Math.round(24 + 40 * beat)}px rgba(255,255,255,${(0.1 + 0.16 * beat).toFixed(3)})`;
+      for (let i = 0; i < SPARKS.length; i++) { const sp = SPARKS[i], el = stage.querySelector('#lcv-sp' + i); if (!el) continue;
+        const yy = ((sp.y - t * sp.sp) % 1 + 1) % 1;
+        const xx = sp.x + Math.sin(t * 0.7 + sp.ph) * 0.018;
+        const tw = 0.35 + 0.65 * Math.abs(Math.sin(t * 2.3 + sp.ph * 3));
+        el.style.transform = `translate(${(xx * W).toFixed(1)}px,${(yy * H).toFixed(1)}px) scale(${(0.7 + 0.7 * tw + 0.5 * beat).toFixed(3)}) rotate(${(t * 40 + sp.ph * 57) % 360}deg)`;
+        el.style.opacity = (tw * (0.55 + 0.45 * beat)).toFixed(3);
+      }
       // background fx
       if (floor) floor.style.backgroundPosition = `0 ${((t * 90 * K) % (120 * K)).toFixed(1)}px`;
       if (rainCtx) drawRain(t);

@@ -59,7 +59,7 @@
     try { const cs = getComputedStyle(stage); if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') bg = cs.backgroundColor; } catch (e) {}
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // CIPHER CORE visual filter (export canvas only, original stage safe)
-    try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.03)' + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {} // auto colour grade
+    try { ctx.filter = 'saturate(1.3) contrast(1.11) brightness(1.04)' + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {} // auto colour grade
     ctx.drawImage(img, 0, 0, W, H);
     try { ctx.filter = 'none'; } catch (e) {}
   }
