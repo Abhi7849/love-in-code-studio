@@ -1,3 +1,6 @@
+## v36
+- Emoji pops expanded: love ke liye saare hearts (❤️💖💕💗💓💞💘💝🩷) + stars/sparkles (⭐🌟✨💫🌠) + phool + pyaar faces; sad/attitude/lo-fi/energetic/trend ke bhi bade mood sets. Keyword (dil/raat/baarish/king/dance…) par usi theme ke emojis rotate hote hain.
+
 ## v35
 - Bada word pill popup (Oruthi/Ninte jaisa gradient pill) video se removed. Emoji pops, typing speed aur zoom same.
 

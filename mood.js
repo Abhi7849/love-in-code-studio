@@ -20,38 +20,52 @@
     }
     return best || { mood: 'trend', preset: 'trend', label: '🐍 Python Trend', score: 0, hits: [] };
   }
-  // v34: designed emoji pops — song mood + lyric word ke hisaab se emoji
-  // apne aap change hota hai. Pure/deterministic (preview = export).
+  // v36: designed emoji pops — har mood ke bade expanded sets.
+  // Love = saare hearts + stars + sparkles + phool + pyaar wale faces;
+  // baaki mood bhi apne hisaab ke emojis. Pure/deterministic
+  // (preview = export), rotation se apne aap change hote rehte hain.
   const EMOJIS = {
-    romantic: ['❤️', '💖', '✨', '🌹', '💫', '🥰', '💕', '🫶'],
-    sad: ['🥺', '💔', '🌧️', '😢', '🫧', '🌙', '💧', '🥀'],
-    attitude: ['🖤', '😎', '🔥', '👑', '💥', '⚡', '🦁', '💯'],
-    lofi: ['🌙', '☕', '🌧️', '✨', '🎧', '🍃', '⭐', '🫧'],
-    energetic: ['🔥', '⚡', '🎉', '💃', '🕺', '✨', '🎶', '💥'],
-    trend: ['🎵', '✨', '💻', '❤️', '🔥', '🎧', '💫', '🎶']
+    romantic: ['❤️', '💖', '💕', '💗', '💓', '💞', '💘', '💝', '💟', '❣️', '🩷', '♥️', '⭐', '🌟', '✨', '💫', '🌠', '☄️', '🌌', '🌹', '🌷', '🌸', '🌺', '💐', '🪷', '🥰', '😍', '😘', '🫶', '💋', '💌', '💍', '🦋', '🌈', '🍓', '🧸'],
+    sad: ['🥺', '💔', '😢', '😭', '🥹', '😞', '😔', '🌧️', '💧', '🌙', '🥀', '🫧', '🌫️', '🍂', '🕯️', '🌑', '☁️', '💭', '🖤', '🩶', '🌊', '❄️', '🍃', '🪦', '📭', '🚶', '🌌', '⭐'],
+    attitude: ['🖤', '😎', '🔥', '👑', '💥', '⚡', '🦁', '💯', '🕶️', '💎', '🏆', '🥇', '🚀', '💪', '🦅', '🐺', '🎯', '💸', '🏎️', '⌚', '🧢', '⛓️', '🗡️', '🛡️', '🌪️', '☠️', '🤙', '👊'],
+    lofi: ['🌙', '☕', '🌧️', '✨', '🎧', '🍃', '⭐', '🫧', '🌌', '🕯️', '📚', '🎹', '🎸', '🌿', '🍵', '🧸', '💤', '🌠', '🪟', '☁️', '🌸', '🍂', '🎶', '💭', '🛋️', '🌃', '🦉', '🪴'],
+    energetic: ['🔥', '⚡', '🎉', '💃', '🕺', '✨', '🎶', '💥', '🎊', '🪩', '🎧', '🎤', '🥁', '🎸', '🚀', '💪', '🏋️', '🏃', '🌈', '⭐', '💫', '🎆', '🎇', '🙌', '👏', '🤩', '😆', '🕶️'],
+    trend: ['🎵', '✨', '💻', '❤️', '🔥', '🎧', '💫', '🎶', '⭐', '🌟', '💖', '🎤', '🪩', '🌈', '🦋', '💎', '🚀', '🎸', '🌙', '☕', '👑', '😎', '🥰', '🎉']
   };
+  // Keyword par usi theme ke emojis rotate hote hain (har baar alag).
   const KEYWORD_EMOJI = [
-    [/^(dil|heart|jaan|pyaar|pyar|love|ishq|mohabbat|kadhal|preethi|premam)$/, '❤️'],
-    [/^(aansu|ansu|tears|rona|roya|dard|judai|bewafa|dhokha|miss|missing|akela|akeli|tanha)$/, '🥺'],
-    [/^(raat|night|moon|chand|chaand|neend|khwab|dream)$/, '🌙'],
-    [/^(baarish|barish|rain|saawan|sawan)$/, '🌧️'],
-    [/^(aag|fire|junoon|shola)$/, '🔥'],
-    [/^(king|queen|royal|boss|don|sher)$/, '👑'],
-    [/^(dance|nach|nacho|party|dj|celebration)$/, '💃'],
-    [/^(coffee|chai)$/, '☕'],
-    [/^(sitaara|sitara|star|taara|tara)$/, '⭐'],
-    [/^(phool|gulab|rose|flower)$/, '🌹'],
-    [/^(attitude|swag|badmash|villain|mass|rowdy)$/, '😎'],
-    [/^(gaana|gana|song|music|dhun)$/, '🎵'],
-    [/^(aankhein|aankhen|mizhi|eyes|naina|nain)$/, '👀'],
-    [/^(smile|muskurahat|hansi|hasna)$/, '😊'],
-    [/^(zindagi|life|duniya|world)$/, '🌍']
+    [/^(dil|heart|jaan|pyaar|pyar|love|ishq|mohabbat|kadhal|preethi|premam|sanam|prem|sneham|kaathal|kathal)$/, ['❤️', '💖', '💕', '💗', '💓', '💞', '💘', '🩷', '🥰', '🫶']],
+    [/^(kiss|hug|gale|baahon|bahon|seene|seena)$/, ['💋', '🫶', '🥰', '😘', '💞']],
+    [/^(aansu|ansu|tears|rona|roya|dard|judai|bewafa|dhokha|miss|missing|akela|akeli|tanha|tanhai|alvida)$/, ['🥺', '💔', '😢', '😭', '🥹', '🥀']],
+    [/^(raat|night|moon|chand|chaand|neend|khwab|dream|sapna|sapne)$/, ['🌙', '⭐', '🌟', '✨', '💫', '🌠', '🌌', '💤']],
+    [/^(baarish|barish|rain|saawan|sawan|boond|boondein)$/, ['🌧️', '💧', '☔', '🌈', '🫧']],
+    [/^(aag|fire|junoon|shola|jal|jwala)$/, ['🔥', '💥', '⚡', '🌋', '✨']],
+    [/^(king|queen|royal|boss|don|sher|raja|rani|badshah)$/, ['👑', '💎', '🏆', '🦁', '✨']],
+    [/^(dance|nach|nacho|party|dj|celebration|jashn)$/, ['💃', '🕺', '🪩', '🎉', '🎊', '🎶']],
+    [/^(coffee|chai)$/, ['☕', '🍵', '🧋']],
+    [/^(sitaara|sitara|star|taara|tara|stars)$/, ['⭐', '🌟', '✨', '💫', '🌠', '☄️']],
+    [/^(phool|gulab|rose|flower|kali|bagh|bahaar|bahar)$/, ['🌹', '🌷', '🌸', '🌺', '💐', '🪷', '🌻']],
+    [/^(attitude|swag|badmash|villain|mass|rowdy|gangster)$/, ['😎', '🖤', '🕶️', '🔥', '💯']],
+    [/^(gaana|gana|song|music|dhun|sur|awaaz|awaz)$/, ['🎵', '🎶', '🎧', '🎤', '🎸', '🎹']],
+    [/^(aankhein|aankhen|mizhi|eyes|naina|nain|nazar|nazrein)$/, ['👀', '✨', '💫', '🥰']],
+    [/^(smile|muskurahat|hansi|hasna|khushi|khush)$/, ['😊', '😄', '🥰', '✨', '🌈']],
+    [/^(zindagi|life|duniya|world|jahan)$/, ['🌍', '🌈', '✨', '🦋', '🌸']],
+    [/^(suraj|subah|morning|dhoop|roshni|ujala)$/, ['☀️', '🌅', '✨', '🌻', '💛']],
+    [/^(shaam|sham|evening|sunset)$/, ['🌇', '🌆', '🧡', '✨', '🌙']],
+    [/^(samandar|sagar|nadi|lehar|paani|pani|sea|ocean)$/, ['🌊', '💙', '🫧', '🐚', '⛵']],
+    [/^(hawa|hawaa|wind|udaan|udna|aasman|aasmaan|sky)$/, ['🍃', '🦋', '🕊️', '☁️', '🌈']],
+    [/^(dost|yaar|yaari|friend|friends|bhai)$/, ['🤝', '🫶', '😄', '🔥', '💙']],
+    [/^(jeet|win|winner|champion|fateh)$/, ['🏆', '🥇', '🎉', '💪', '🔥']],
+    [/^(gussa|anger|naraz|krodh)$/, ['😤', '🔥', '💢', '⚡']],
+    [/^(safar|raasta|rasta|manzil|musafir|journey)$/, ['🧭', '🚶', '🌅', '✨', '🗺️']],
+    [/^(maa|amma|mother|ammi)$/, ['❤️', '🫶', '🌸', '🥰', '🙏']]
   ];
   function emojiForWord(word, mood, i) {
     const w = String(word || '').toLowerCase().replace(/[^a-z]/g, '');
-    for (const [rx, e] of KEYWORD_EMOJI) if (rx.test(w)) return e;
+    const n = Math.abs(i || 0);
+    for (const [rx, set] of KEYWORD_EMOJI) if (rx.test(w)) return set[n % set.length];
     const set = EMOJIS[mood] || EMOJIS.trend;
-    return set[Math.abs(i || 0) % set.length];
+    return set[n % set.length];
   }
   const SLOTS = [
     { x: 0.07, y: 0.15 }, { x: 0.83, y: 0.19 }, { x: 0.09, y: 0.76 },
