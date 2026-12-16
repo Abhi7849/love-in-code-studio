@@ -187,156 +187,20 @@
     const span = (idx) => [idx[0], idx[idx.length - 1]];
     const Q = (ws) => '"' + sOf(ws) + '"';
 
-    function ideLine(k, gNo, idx, ws, n, cont, last) {
-      const indent = FAM === 'vim' ? 0 : 1;
-      if (cont) {
-        const head = rnd.choice(['.and(', '.but(', '.that(', '.then(']);
-        return [2, [{ text: head }, { text: Q(ws), w: span(idx) }, { text: ');' }]];
-      }
-      if (last) {
-        if (n === 1) return [indent, [{ text: 'return i.say(' }, { text: Q(ws), w: span(idx), hl: true }, { text: ');' }]];
-        return [indent, [{ text: 'return i.say("' }, { text: sOf(ws.slice(0, -1)) + ' ', w: span(idx.slice(0, -1)) }, { text: strip(ws[ws.length - 1]), w: span(idx.slice(-1)), hl: true }, { text: '");' }]];
-      }
-      const pat = (k + gNo) % 4;
-      let ch;
-      if (n <= 4 && (pat === 0 || pat === 3)) ch = [{ text: 'soWhat.if(' }, { text: ident(ws), w: span(idx) }, { text: ')' }];
-      else if (n >= 3 && pat === 1) {
-        const m = Math.min(2, n - 1);
-        ch = [{ text: 'now.when(' }, { text: ident(ws.slice(0, m)), w: span(idx.slice(0, m)) }, { text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: '))' }];
-      } else if (pat === 2) ch = [{ text: 'oh.whatIf(' }, { text: Q(ws), w: span(idx) }, { text: ')' }];
-      else ch = [{ text: 'when(i.said(' }, { text: Q(ws), w: span(idx) }, { text: '))' }];
-      return [indent, ch];
-    }
-    function glitchLine(k, idx, ws, n, last) {
-      if (k === 0) return [0, [{ text: '// note to self: ' }, { text: sOf(ws), w: span(idx) }]];
-      let pat = k % 7;
-      if (n > 4 && (pat === 0 || pat === 3 || pat === 6)) pat = pat === 0 ? 1 : (pat === 3 ? 2 : 5);
-      const S_ = Q(ws);
-      const ch = {
-        0: [{ text: 'never.hang(' }, { text: ident(ws), w: span(idx) }, { text: ');' }],
-        1: [{ text: 'i.want(' }, { text: S_, w: span(idx) }, { text: ');' }],
-        2: [{ text: 'god: you.look(' }, { text: S_, w: span(idx) }, { text: ')' }],
-        3: [{ text: 'when(' }, { text: ident(ws), w: span(idx) }, { text: ')' }],
-        4: [{ text: '.wish(' }, { text: S_, w: span(idx) }, { text: ');' }],
-        5: [{ text: 'but.nice(' }, { text: S_, w: span(idx) }, { text: ')' }],
-        6: [{ text: 'oh, we.can(' }, { text: ident(ws), w: span(idx) }, { text: ');' }]
-      }[pat];
-      if (last) ch[ch.length - 2].hl = true;
-      return [0, ch];
-    }
-    function termLine(k, idx, ws, n, last) {
-      const t = sOf(ws);
-      if (last) {
-        if (n === 1) return { chunks: [{ text: 'echo "' }, { text: strip(ws[0]), w: span(idx), hl: true }, { text: '" && exit 0' }], out: t };
-        return { chunks: [{ text: 'echo "' }, { text: sOf(ws.slice(0, -1)) + ' ', w: span(idx.slice(0, -1)) }, { text: strip(ws[ws.length - 1]), w: span(idx.slice(-1)), hl: true }, { text: '" && exit 0' }], out: t };
-      }
-      const neg = NEG.test(t);
-      if (neg && rnd.random() < 0.8 && errUsed < 2) {
-        return { chunks: [{ text: 'cat ' }, { text: Q(ws), w: span(idx), err: true }], out: `cat: ${t}: No such file or directory`, outErr: true, err: true };
-      }
-      const pat = n <= 5 ? k % 5 : rnd.choice([0, 3]);
-      return {
-        0: { chunks: [{ text: 'echo ' }, { text: Q(ws), w: span(idx) }], out: t },
-        1: { chunks: [{ text: 'git commit -m ' }, { text: Q(ws), w: span(idx) }], out: `[main ${hexid(k)}] ${t}` },
-        2: { chunks: [{ text: 'grep -r ' }, { text: Q(ws), w: span(idx) }, { text: ' ./memories' }], out: `./memories/${(k * 7) % 90 + 10}.txt: ${t}` },
-        3: { chunks: [{ text: 'say ' }, { text: Q(ws), w: span(idx) }] },
-        4: { chunks: [{ text: 'curl -d ' }, { text: Q(ws), w: span(idx) }, { text: ' heart.io/send' }], out: '{"status":"sent"}' }
-      }[pat];
-    }
-
-
-    // Reel method (Logosi coding trend): lyrics typed as Python inside
-    // def song(you): -- short snake_case method lines, i.method(you),
-    // for/if lines, a # comment, AssertionError pill, return i.miss(you).
-    function trendLine(k, idx, ws, n, last) {
-      if (n > 2 && strip(ws[0]).toLowerCase() === 'i') { ws = ws.slice(1); idx = idx.slice(1); n = idx.length; }
-      const clean = ws.map(strip).filter(Boolean);
-      if (!clean.length) return [1, [{ text: '# ...', w: span(idx) }]];
-      if (last) {
-        const m = Math.min(2, n);
-        const ch = [{ text: 'return i.' }, { text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) }];
-        if (n > m) ch.push({ text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: ')' });
-        else ch.push({ text: '(you)' });
-        return [1, ch];
-      }
-      const pat = k % 5;
-      if (n <= 3 && pat === 3) return [1, [{ text: '# ' }, { text: sOf(ws).toLowerCase() + '...', w: span(idx) }]];
-      if (pat === 2 && n >= 4) {
-        const m = Math.min(3, n - 1);
-        return [1, [{ text: 'for ' }, { text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) },
-          { text: ' in ' }, { text: snake(ws.slice(m)), w: span(idx.slice(m)) }, { text: ':' }]];
-      }
-      if (pat === 4 && n >= 3) {
-        const m = Math.min(2, n - 1);
-        return [1, [{ text: 'if i.' }, { text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) },
-          { text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: '):' }]];
-      }
-      if (pat === 1 && n >= 3) {
-        const m = Math.min(2, n - 1);
-        return [1, [{ text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) },
-          { text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: ')' }]];
-      }
-      const m = Math.min(3, n);
-      const ch = [{ text: 'i.' }, { text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) }];
-      if (n > m) ch.push({ text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: ')' });
-      else ch.push({ text: '(you)' });
-      return [1, ch];
-    }
-
     const lines = [];
     const nTotal = codeLines.length;
     codeLines.forEach(([idx, cont, gNo], k) => {
-      const ws = W(idx), n = idx.length, lastLine = k === nTotal - 1;
       if (k > 0) {
         const prevIdx = codeLines[k - 1][0];
         if (allw[idx[0]].start - allw[prevIdx[prevIdx.length - 1]].end > 1.1 && !cont && FAM !== 'term') lines.push({ blank: true });
       }
-      let ln;
-      if (FAM === 'trend') {
-        const [indent, ch] = trendLine(k, idx, ws, n, lastLine);
-        ln = { indent, chunks: ch };
-        const mNeg = sOf(ws).match(NEG) || sOf(ws).match(/\b(don'?t|do not|never|no more)\b/i);
-        if (mNeg && !lastLine && errUsed < 1) {
-          for (const c of ch) if (c.w) c.err = true;
-          ln.error = 'AssertionError: False'; errUsed += 1;
-        }
-      } else if (FAM === 'ide' || FAM === 'vim') {
-        const [indent, ch] = ideLine(k, gNo, idx, ws, n, cont, lastLine);
-        ln = { indent, chunks: ch };
-        const mNeg = sOf(ws).match(NEG);
-        if (mNeg && errUsed < 2 && !lastLine && ch.some((c) => c.text.startsWith('"') && c.w)) {
-          for (const c of ch) if (c.w && c.text.startsWith('"')) c.err = true;
-          ln.error = `'${mNeg[0].toLowerCase()}' is not defined`; errUsed += 1;
-        }
-      } else if (FAM === 'glitch') {
-        const [indent, ch] = glitchLine(k, idx, ws, n, lastLine);
-        ln = { indent, chunks: ch };
-      } else {
-        const d = termLine(k, idx, ws, n, lastLine);
-        const e = d.err; delete d.err; if (e) errUsed += 1;
-        ln = Object.assign({ indent: 0 }, d);
-      }
-      lines.push(ln);
+      // Exact lyrics only: type the song words in order, exactly as written (Roman).
+      // No generated code words, no snake_case, no dropped words, no added (you)/return/for/if.
+      const chunks = idx.map((wi, j) => ({ text: allw[wi].w + (j < idx.length - 1 ? ' ' : ''), w: [wi, wi] }));
+      lines.push({ indent: FAM === 'trend' ? 1 : 0, chunks });
     });
 
-    let events = null;
-    if (FAM === 'trend' && nTotal >= 2) {
-      const idx = codeLines[nTotal - 1][0];
-      const first = snake(W(idx).slice(0, 1));
-      const t = allw[idx[0]].start - start + 0.35;
-      events = [{ type: 'autocomplete', t: round2(Math.max(0.5, t)), dur: round2(Math.max(1.6, allw[idx[idx.length - 1]].end - allw[idx[0]].start + 1.2)),
-        footer: 'method · ' + snakeTitle(title) + '.py',
-        items: [{ label: first, detail: '(you)' }, { label: 'move_on', detail: '(from_you)' }, { label: 'mute', detail: '(memories)' }] }];
-    } else if ((FAM === 'ide' || FAM === 'vim') && nTotal >= 4) {
-      const mid = Math.floor(nTotal / 2);
-      const idx = codeLines[mid][0];
-      const mod = (i) => ((i % nTotal) + nTotal) % nTotal;
-      const tail2 = (i) => { const w = W(codeLines[mod(i)][0]); return '"' + sOf(w.slice(-2)) + '"'; };
-      const t = allw[idx[idx.length - 1]].start - start - 0.25;
-      events = [{ type: 'autocomplete', t: round2(Math.max(0.5, t)), dur: round2(allw[idx[idx.length - 1]].end - allw[idx[idx.length - 1]].start + 1.3),
-        items: [{ label: tail2(mid), detail: 'lyric' }, { label: tail2(mid - 1), detail: 'history' }, { label: tail2(mid + 1), detail: 'unused' }] }];
-    }
-
+    const events = null; // no autocomplete popup with random words
     const fname = camel(title);
     const story = { preset, title, audio: { file: audio.split(/[\\/]/).pop(), start }, size: { width: 1080, height: 1920, fps: 30 }, lines };
     if (dur) story.audio.duration = dur;
@@ -439,7 +303,7 @@
         wrapper: nz(story.wrapper),
         intro: story.intro || { t0: 0.2, t1: Math.max(0.6, firstStart - 0.25) },
         lines, camera, events, terminal: nz(terminal),
-        watermark: nz(story.watermark), beats: story.beats || [], style: nz(story.style)
+        watermark: nz(story.watermark), beats: (story.beats && story.beats.length) ? story.beats : lines.filter((l) => !l.blank && l.chunks && l.chunks.length).map((l) => round2(l.chunks[0].t0)), style: nz(story.style)
       },
       firstStart, last, warnings
     };

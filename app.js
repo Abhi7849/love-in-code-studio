@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-window.__lcvVersion = '13';
+window.__lcvVersion = '14';
 const $ = (id) => document.getElementById(id);
 const STR = {
   en: {
@@ -187,7 +187,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=13'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=14'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -533,7 +533,7 @@ function runAsr(payload) {
     const id = ++asrRunId;
     asrPending = { id, resolve, reject };
     if (!asrWorker) {
-      asrWorker = new Worker('asr-worker.js?v=13', { type: 'module' });
+      asrWorker = new Worker('asr-worker.js?v=14', { type: 'module' });
       asrWorker.onmessage = asrWorkerMessage;
       asrWorker.onerror = (e) => {
         const p = asrPending; asrPending = null;
@@ -935,11 +935,11 @@ $('romanize').addEventListener('change', () => {
 const TEMPLATES = {
   romantic: { preset: 'dracula', particles: true, karaoke: true, intro: 'for you ❤️' },
   sad:      { preset: 'nord', particles: true, karaoke: true, intro: '' },
-  attitude: { preset: 'cyberpunk', particles: false, karaoke: true, intro: '' },
-  lofi:     { preset: 'mac', particles: true, karaoke: false, intro: 'lo-fi nights 🌙' },
+  attitude: { preset: 'cyberpunk', particles: true, karaoke: true, intro: '' },
+  lofi:     { preset: 'mac', particles: true, karaoke: true, intro: 'lo-fi nights 🌙' },
   // Instagram coding-trend method: blue gradient, tilted dark editor, song_name.py,
   // def song(you):, Python lyric lines, autocomplete, AssertionError: False inside code
-  trend:    { preset: 'trend', particles: false, karaoke: false, intro: '', outro: '', clearFx: true }
+  trend:    { preset: 'trend', particles: true, karaoke: true, intro: '', outro: '', clearFx: true }
 };
 document.querySelectorAll('#templates button').forEach((b) => b.addEventListener('click', () => {
   const t = TEMPLATES[b.dataset.tpl]; if (!t) return;
@@ -1147,7 +1147,7 @@ function mount() {
   fitPreview(); showAt(S.project.duration * 0.45); updateCaps();
 }
 let waveTimer = null;
-function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; }
+function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.12) contrast(1.05) brightness(1.02)'; } // auto colour grade preview (export same in exporter.js)
 window.addEventListener('resize', () => { fitPreview(); clearTimeout(waveTimer); waveTimer = setTimeout(drawWave, 120); });
 function showAt(t) {
   if (S.lcv) { S.lcv.renderFrame(Math.max(0, Math.min(t, S.project.duration))); updateOverlay(Math.max(0, Math.min(t, S.project.duration))); }
@@ -1540,7 +1540,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '13';
+  var APP_VERSION = '14';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
@@ -1597,7 +1597,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=13', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {

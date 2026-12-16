@@ -1,1 +1,1 @@
-{"version": "13", "note": "v13: agent task silent-fail fix (scope + independent fallback binder, visible status) + CIPHER CORE invisible auto quality (audio normalization + video filter only when needed, original safe), saved API keys preserved"}
+{"version": "14", "note": "v14: typing types exact song lyrics in order (Roman), no random/generated code words, no autocomplete random items; saved API keys preserved"}

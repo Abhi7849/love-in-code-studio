@@ -423,6 +423,10 @@ ${isVim ? '<div class="hud" id="lcv-hud"></div>' : ''}
         if (o.c !== cls) { o.el.className = cls; o.c = cls; }
         if (o.n !== lnTxt) { o.ln.textContent = lnTxt; o.n = lnTxt; }
         if (o.h !== full) { o.code.innerHTML = full; o.h = full; }
+        { const lt = r.line.ts == null ? 1 : Math.min(1, Math.max(0, (t - r.line.ts) / 0.35));
+          const pop = i === act ? 1 + 0.04 * (1 - lt) : 1;
+          o.el.style.transform = `translateX(${i === act ? (1 - lt) * 18 : 0}px) scale(${pop})`;
+          o.el.style.transformOrigin = 'left center'; }
         if (S.fx.dofPx) {
           const d = Math.abs(i - act);
           o.el.style.filter = d > 0 ? `blur(${(Math.max(0, d - 0.3) * S.fx.dofPx).toFixed(2)}px)` : 'none';

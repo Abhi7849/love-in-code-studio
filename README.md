@@ -162,3 +162,6 @@ Selected equivalents (working, tested): canvas frame analysis +
 DynamicsCompressor normalization (FFmpeg loudnorm ka halka equivalent),
 WebCodecs MP4 export (FFmpeg ka browser equivalent), transformers.js
 Whisper fallback (faster-whisper/WhisperX ka browser equivalent).
+
+## v14 — Exact lyrics typing (2026-12-16)
+Typing animation ab asli gaane ke lyrics words order me, exactly jaise likhe hain (Roman) type karti hai. Random/generated code words (`the_only("one...`, snake_case, `i.method(you)`, autocomplete `move_on/mute`) hata diye. Reel visual style waisa hi hai. Saved API keys preserved.

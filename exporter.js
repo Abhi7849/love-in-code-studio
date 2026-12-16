@@ -25,7 +25,7 @@
     await img.decode();
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
     // CIPHER CORE visual filter (export canvas only, original stage safe)
-    try { ctx.filter = filter && filter !== 'none' ? filter : 'none'; } catch (e) {}
+    try { ctx.filter = 'saturate(1.12) contrast(1.05) brightness(1.02)' + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {} // auto colour grade
     ctx.drawImage(img, 0, 0, W, H);
     try { ctx.filter = 'none'; } catch (e) {}
   }
