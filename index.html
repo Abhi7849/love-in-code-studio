@@ -4,12 +4,23 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06070c">
-<title>Love in Code Studio — lyrics typed as code</title>
-<meta name="description" content="Love in Code Studio by Abhishek: gaana daalo, lyrics daalo, Whisper sync karega aur vertical video banega jisme lyrics code ki tarah type hote hain. Sab browser me, kuch upload nahi hota.">
-<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338e8ff'/%3E%3Cstop offset='1' stop-color='%23ff5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M18 43V21l20 11-20 11z' fill='%2306070c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=54">
-<link rel="preload" as="script" href="engine.js?v=54">
-<link rel="preload" as="script" href="app.js?v=54">
+<title>Love in Code Studio — gaana se lyrics code video</title>
+<meta name="description" content="Love in Code Studio by Abhishek: gaana search karo, lyrics aur audio automatic aayenge, aur vertical video banega jisme lyrics code ki tarah gaane ke saath type hote hain. Sab browser me.">
+<meta property="og:title" content="Love in Code Studio — gaana se lyrics code video">
+<meta property="og:description" content="Gaana search karo, hissa chuno, lyrics code style me type honge — MP4 ready.">
+<meta property="og:type" content="website">
+<meta name="application-name" content="Love in Code Studio">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="LoveCode">
+<link rel="apple-touch-icon" href="icon-180.png">
+<meta property="og:image" content="icon-512.png">
+<link rel="manifest" href="manifest.json?v=55">
+<link rel="icon" href="icon.svg?v=55" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=55">
+<link rel="preload" as="script" href="engine.js?v=55">
+<link rel="preload" as="script" href="app.js?v=55">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -17,18 +28,19 @@
 <header class="topbar">
   <div class="topbar-in">
     <div class="brand">
-      <span class="brand-mark">&gt;_</span>
-      <span class="brand-name">Love in <b>Code</b> Studio</span>
+      <span class="brand-mark" aria-hidden="true">♪</span>
+      <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v54</span>
+      <span class="local-badge" id="appversion" title="App version">v55</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
+      <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
         <button data-l="hi" type="button">Hinglish</button>
         <button data-l="en" type="button">EN</button>
         <button data-l="id" type="button">ID</button>
       </div>
-      <a class="icon-btn" href="https://github.com/BalRpehh/lyric-code-video" target="_blank" rel="noopener" aria-label="GitHub repository">
+      <a class="icon-btn" href="https://github.com/Abhi7849/love-in-code-studio" target="_blank" rel="noopener" aria-label="GitHub repository">
         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
       </a>
     </div>
@@ -251,7 +263,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v54</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v55</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -278,7 +290,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v54</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v55</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -389,18 +401,18 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script defer src="engine.js?v=54"></script>
-<script defer src="lcv-core.js?v=54"></script>
-<script defer src="roman.js?v=54"></script>
-<script defer src="synced.js?v=54"></script>
-<script defer src="mp4mux.js?v=54"></script>
-<script defer src="exporter.js?v=54"></script>
-<script defer src="mood.js?v=54"></script>
-<script defer src="app.js?v=54"></script>
+<script defer src="engine.js?v=55"></script>
+<script defer src="lcv-core.js?v=55"></script>
+<script defer src="roman.js?v=55"></script>
+<script defer src="synced.js?v=55"></script>
+<script defer src="mp4mux.js?v=55"></script>
+<script defer src="exporter.js?v=55"></script>
+<script defer src="mood.js?v=55"></script>
+<script defer src="app.js?v=55"></script>
 <script>
 /* v26 speed: heavy/non-critical background scripts idle-load, UI pehle */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
-function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=54';sc.async=false;document.body.appendChild(sc);});}
+function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=55';sc.async=false;document.body.appendChild(sc);});}
 function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);
@@ -421,6 +433,21 @@ function tick(){try{
  if(make&&!make.disabled&&!seen){seen=true;if(innerWidth<900){var pv=document.getElementById('s5');if(pv)pv.scrollIntoView({behavior:'smooth',block:'start'});}}
 }catch(e){}}
 setInterval(tick,700);tick();})();
+</script>
+<script>
+/* v55 PWA: App install button (Android/Chrome prompt, iPhone hint) */
+(function(){var btn=document.getElementById('installapp');if(!btn)return;
+var standalone=matchMedia('(display-mode: standalone)').matches||navigator.standalone;
+if(standalone)return; // app pehle se installed hai
+var deferred=null;
+addEventListener('beforeinstallprompt',function(e){e.preventDefault();deferred=e;btn.hidden=false;});
+addEventListener('appinstalled',function(){btn.hidden=true;deferred=null;});
+var ios=/iphone|ipad|ipod/i.test(navigator.userAgent);
+if(ios)btn.hidden=false; // Safari me prompt nahi aata, hint denge
+btn.addEventListener('click',function(){
+  if(deferred){deferred.prompt();deferred.userChoice.then(function(){deferred=null;btn.hidden=true;});}
+  else if(window.__lcvToast)window.__lcvToast('iPhone: Share dabao → Add to Home Screen 📲');
+});})();
 </script>
 </body>
 </html>

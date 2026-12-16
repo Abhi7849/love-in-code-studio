@@ -2711,7 +2711,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '35';
+  var APP_VERSION = '55';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
@@ -2768,7 +2768,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=18', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=55', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {

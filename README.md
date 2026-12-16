@@ -1,3 +1,8 @@
+## v55
+- 📲 **App (PWA) ban gaya:** phone par **App install** button dabao (Chrome/Android) ya iPhone Safari me Share → **Add to Home Screen** — Love in Code Studio home screen par app ki tarah khulega, apna icon (dil + code) ke saath, full-screen, bina browser bar ke.
+- 📴 **Offline bhi chalega:** ek baar khulne ke baad app shell (page, styles, scripts, icons) phone me save ho jata hai — net na ho toh bhi app khulega aur mp3 se video banega. Gaana search/lyrics/audio ke liye net chahiye (woh online aata hai).
+- 🎵 Naam **Love in Code** hi hai. Sab features aur **saved API keys waise ke waise** — storage naam nahi badla, keys delete nahi hongi.
+
 ## v54
 - 🎯 Exact sequence: jab audio aaye tabhi type ho. Structural code (def/return/i./quotes) pehle lyric word se 0.28s pehle type ho jata tha — ab woh usi pal aata hai jab word gaaya jata hai, pehla lyric char exact audio pal par, preview clock sunaai dene wali awaaz ka clock hai (speaker latency gin kar), frame kabhi audio se aage nahi. Onset-refine ab turant hota hai (background wait nahi) taaki pehle Play/export se hi har word asal audio onset par type ho, LRC release-offset chhota bhi pakda jata hai, aur typing pace usi gaane ki lines se calibrate hoti hai (fast gaana fast, slow gaana slow).
 - ✨ Effects balanced: v53 mass effects aadhe kar diye — aurora/flash/glow halke, spark particles 56→28 aur overlay orbs 42→20, grain/sweep/RGB-split kam, zoom punch naram, colour grade halka. Lyrics ab saaf padhenge, look phir bhi cinematic rahega. Frontend same simple, sab backend auto.
@@ -89,7 +94,7 @@ Waveform par chuna hua hissa drag karke move/resize karo (touch + mouse) — wah
 ## v24
 Minimal frontend: short labels only, no long explanations. Safety short in Advanced. Keys/features preserved.
 
-# ❤️ Love in Code Studio
+# 🎵 Love in Code Studio
 
 Gaana daalo, lyrics daalo — video apne aap banega. Lyrics VS Code-style
 editor me code ki tarah type hote hain, gaane ke saath word-by-word sync me.
