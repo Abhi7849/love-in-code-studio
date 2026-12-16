@@ -150,7 +150,7 @@ function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
 const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
-            start: 0, len: 30, durMode: '30', shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
+            start: 0, len: 30, durMode: '30', pickedStart: false, projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
@@ -305,7 +305,13 @@ async function loadAudioFile(f) {
   // v26: user ne 60s/full chuna hai toh file load par 30s par reset NAHI hoga
   const wantLen = S.durMode === 'full' ? Math.floor(S.songDur) : Math.min(+(S.durMode || 30), Math.floor(S.songDur));
   S.len = Math.max(10, wantLen);
-  S.start = S.durMode === '30' ? 0 : bestStartFor(S.len);
+  // v40: lyrics pehle select hue (synced best clip S.start par hai) toh mp3
+  // load par start 0 par reset mat karo — warna audio shuru se, lyrics beech se.
+  const keepStart = syncedTiming ? S.start : null;
+  S.pickedStart = false;
+  S.start = S.durMode === 'full' ? 0
+    : keepStart != null ? Math.max(0, Math.min(keepStart, Math.max(0, S.songDur - S.len)))
+    : S.durMode === '30' ? 0 : bestStartFor(S.len);
   $('start').value = S.start; $('len').value = S.len;
   $('partbox').hidden = false; $('wavecard').hidden = false; $('songinfo').className = 'hint';
   S.taps = []; clearAsrResult();
@@ -371,7 +377,7 @@ function updateRanges() {
   drawWave();
 }
 let rbTimer = null;
-['start', 'len'].forEach((id) => $(id).addEventListener('input', () => { updateRanges(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 600); }));
+['start', 'len'].forEach((id) => $(id).addEventListener('input', () => { S.pickedStart = true; updateRanges(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 600); }));
 // ---- waveform drag: chuna hua hissa move/resize + auto play loop ----
 let waveDrag=null, waveLoopOn=false, waveSeekAt=0;
 function waveSync(start,len){
@@ -429,15 +435,15 @@ function waveTime(e){ const cv=$('wave'),r=cv.getBoundingClientRect(); return Ma
   const finish=(e)=>{
     if(!waveDrag) return; const d=waveDrag; waveDrag=null; cv.classList.remove('dragging');
     if(d.mode==='new'&&!d.moved) waveSync(d.anchor,d.len0); // sirf click: hissa wahan move
-    S.taps=[]; clearAsrResult(); autoHash=''; updateRanges();
+    S.pickedStart=true; S.taps=[]; clearAsrResult(); autoHash=''; updateRanges();
     wavePlayLoop(true); // chhoda toh wahi hissa automatic loop play
     clearTimeout(rbTimer); rbTimer=setTimeout(()=>{rebuild();scheduleAuto();},250);
   };
   cv.addEventListener('pointerup',finish);
   cv.addEventListener('pointercancel',finish);
   cv.addEventListener('keydown',(e)=>{ if(!S.buf)return; const step=e.shiftKey?5:1;
-    if(e.key==='ArrowLeft'){e.preventDefault();waveSync(S.start-step,S.len);wavePlayLoop(true);}
-    if(e.key==='ArrowRight'){e.preventDefault();waveSync(S.start+step,S.len);wavePlayLoop(true);} });
+    if(e.key==='ArrowLeft'){e.preventDefault();S.pickedStart=true;waveSync(S.start-step,S.len);wavePlayLoop(true);}
+    if(e.key==='ArrowRight'){e.preventDefault();S.pickedStart=true;waveSync(S.start+step,S.len);wavePlayLoop(true);} });
 })();
 
 $('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); scheduleMood(); }, 400); });
@@ -588,7 +594,7 @@ function trySyncedTiming() {
   // best window (intro wala 4-line mismatch khatm); mp3 ke saath sirf tab
   // jab chune hisse me lyrics lagbhag hai hi nahi (<2 lines).
   let built = SyncedLyrics.buildSyncedWords(lines, S.start, S.len, tr);
-  if (S.durMode !== 'full' && SyncedLyrics.bestClipStart && (!S.buf || built.usedLines < 2)) {
+  if (S.durMode !== 'full' && !S.pickedStart && SyncedLyrics.bestClipStart && (!S.buf || built.usedLines < 2)) { // v40: user ka chuna hissa kabhi auto-move nahi
     const bs = SyncedLyrics.bestClipStart(lines, S.len, knownSongDur());
     if (Math.abs(bs - S.start) > 0.05) {
       const alt = SyncedLyrics.buildSyncedWords(lines, bs, S.len, tr);
@@ -820,7 +826,7 @@ $('asrgo').addEventListener('click', async () => {
       if (lyr0 && clipKey === S.fileName + '|' + S.start + '|' + S.len + '|' + lyr0) {
         // Never dead-end: synced timing already tried first; now even timing so video still works.
         const lines0 = LCVCore.linesOf(lyr0, true);
-        S.asrRel = LCVCore.wordsEven(lines0, S.len);
+        S.asrRel = evenClipWords(lines0);
         S.asrInfo = '⚠️ Whisper se words nahi mile (tiny/CPU fallback bhi try kiya) — barabar timing laga diya, video banega. Tap se aur sahi kar sakte ho.';
         S.method = 'auto'; markMethod();
         bar.style.width = '100%'; msg.className = 'hint ok'; msg.textContent = S.asrInfo;
@@ -834,10 +840,16 @@ $('asrgo').addEventListener('click', async () => {
     if (lyr) {
       // Whisper = timing only. Lyrics text always stays exactly as in box.
       const al = LCVCore.alignLyrics(lyr, words, { split: true, fuzzy: true });
-      if (al.total && al.matched / al.total < 0.3) {
-        rel = LCVCore.wordsEven(LCVCore.linesOf(lyr, true), S.len);
-        S.asrInfo = '⚠️ Whisper match kam tha — sahi lyrics par barabar timing laga diya.';
-      } else { rel = al.words; S.asrInfo = T('asrok', al.matched, al.total); }
+      // v40 ROOT CAUSE: ratio pehle pure gaane ke lyric words se tha —
+      // 30s clip me max ~50 match / 400 total = hamesha <0.3, isliye har
+      // baar even timing se lyrics STARTING se aa jate the. Ratio ab
+      // sune hue (clip ke) words se hai, aur sirf heard region rakho.
+      const heard = Math.max(1, words.length);
+      const trimmed = LCVCore.clipAlignedWords ? LCVCore.clipAlignedWords(al.words) : al.words;
+      if (al.matched < 4 || al.matched / heard < 0.3 || trimmed.length < 4) {
+        rel = evenClipWords(LCVCore.linesOf(lyr, true));
+        S.asrInfo = '⚠️ Whisper match kam tha — chune hue hisse ke lyrics par barabar timing laga diya.';
+      } else { rel = trimmed; S.asrInfo = T('asrok', al.matched, heard); }
     } else { rel = words; S.asrInfo = T('asrdone', words.length); }
     if (LCVCore.redistributeInactive) rel = LCVCore.redistributeInactive(pcm, sr, rel); // v27 VAD gate
     rel = LCVCore.refineWordTimings(pcm, sr, rel, { maxShift: 0.16 });
@@ -911,10 +923,11 @@ function bestStartFor(len) {
 function setDuration(mode) {
   S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
-  if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); rebuild(); scheduleAuto(); return; }
+  if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (!S.pickedStart && syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); else if (S.pickedStart && kd > S.len) S.start = Math.max(0, Math.min(S.start, kd - S.len)); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); rebuild(); scheduleAuto(); return; }
   const len = mode === 'full' ? Math.floor(S.songDur) : Math.min(+mode, Math.floor(S.songDur));
   S.len = Math.max(10, len);
-  S.start = mode === 'full' ? 0 : bestStartFor(S.len);
+  // v40: user ne hissa chuna hai toh 30/60 badalne par wahi start rahega
+  S.start = mode === 'full' ? 0 : S.pickedStart ? Math.max(0, Math.min(S.start, Math.max(0, S.songDur - S.len))) : bestStartFor(S.len);
   $('len').value = S.len; $('start').value = S.start;
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
   S.taps = []; clearAsrResult(); autoHash = '';
@@ -936,7 +949,7 @@ function applyTimeRange() {
   if (a == null || b == null || b - a < 5 || a < 0 || b > S.songDur + 0.5) {
     msg.className = 'hint err'; msg.textContent = T('tbad'); return;
   }
-  S.start = Math.round(a * 2) / 2; S.len = Math.round((Math.min(b, S.songDur) - a) * 2) / 2;
+  S.pickedStart = true; S.start = Math.round(a * 2) / 2; S.len = Math.round((Math.min(b, S.songDur) - a) * 2) / 2;
   $('start').value = S.start; $('len').value = S.len;
   document.querySelectorAll('#durbtns button').forEach((x) => x.classList.remove('on'));
   S.taps = []; clearAsrResult(); autoHash = '';
@@ -1299,7 +1312,7 @@ function applyTranscript(txt) {
   const lrc = TranscriptPaste.toLrc(lines);
   // Match clip to transcript if current clip does not cover it (video timing match).
   const firstT = lines[0].t, lastT = lines[lines.length-1].end || lines[lines.length-1].t + 3;
-  if (S.buf && (firstT < S.start || firstT >= S.start + S.len)) {
+  if (S.buf && !S.pickedStart && (firstT < S.start || firstT >= S.start + S.len)) { // v40 user clip respect
     S.start = Math.max(0, Math.floor(firstT));
     S.len = Math.max(10, Math.min(60, Math.ceil(lastT - S.start)));
     if ($('start')) $('start').value = S.start;
@@ -1412,7 +1425,7 @@ function updateOverlay(t) {
   // state me pops gayab ho jate the), aur timing ready na ho toh bhi
   // wordsEven fallback — jaise project banta hai, waise hi pops banein.
   if (window.SongMood && SongMood.planPops) {
-    const words = relWords() || (LCVCore.linesOf($('lyrics').value, true).length ? LCVCore.wordsEven(LCVCore.linesOf($('lyrics').value, true), S.len) : []);
+    const words = relWords() || evenClipWords() || [];
     const moodText = [($('songname')||{}).value, ($('title')||{}).value, $('lyrics').value].join(' ');
     const mood = SongMood.detect(moodText).mood;
     const key = mood + '|' + dur + '|' + S.start + '|' + S.len + '|' + words.length + '|' + (words[0] ? words[0].w + words[0].start : '') + '|' + (words.length ? words[words.length-1].w + words[words.length-1].end : '') + '|' + $('lyrics').value.length;
@@ -1533,14 +1546,22 @@ function scheduleAuto() {
 }
 
 // ------------------------------------------------------------------ build project + preview
+// v40: plain/even timing bhi selected clip offset ke hisaab se —
+// beech ka hissa chuna toh lyrics bhi wahi se, starting se nahi.
+function evenClipWords(lines) {
+  lines = lines || LCVCore.linesOf($('lyrics').value, true);
+  if (!lines.length) return null;
+  const dur = knownSongDur() || S.songDur || 0;
+  return LCVCore.wordsEvenClip ? LCVCore.wordsEvenClip(lines, S.start, S.len, dur) : LCVCore.wordsEven(lines, S.len);
+}
 function relWords() {
   const lines = LCVCore.linesOf($('lyrics').value, true);
-  if (S.method === 'even') return lines.length ? LCVCore.wordsEven(lines, S.len) : null;
+  if (S.method === 'even') return evenClipWords(lines);
   if (S.method === 'tap') { const t = S.taps.map((x) => (x == null ? null : Math.max(0, x + S.shift))); return t.length ? LCVCore.wordsFromTaps(lines, t, S.len) : null; }
   return S.asrRel;
 }
 function buildProjectFor(preset) {
-  const rel = relWords() || (LCVCore.linesOf($('lyrics').value, true).length ? LCVCore.wordsEven(LCVCore.linesOf($('lyrics').value, true), S.len) : null);
+  const rel = relWords() || evenClipWords();
   if (!rel || !rel.length || !S.presets) return null;
   const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
   const { W, H } = aspectSize();
@@ -1556,6 +1577,7 @@ function rebuild() {
   $('result').hidden = true;
   S.project = null;
   try { S.project = buildProjectFor(S.preset); } catch (e) { console.error(e); }
+  S.projectStart = S.start; S.projectLen = S.len;
   mount(); updateTimeMsg(); updateStepStates(); updateFilePrev();
   $('durt').textContent = fmt(S.project ? S.project.duration : S.len);
   fillRange($('scrub'));
@@ -1636,10 +1658,13 @@ if ($('pickmp3')) $('pickmp3').addEventListener('click', () => { const f = $('fi
 $('make').addEventListener('click', async () => {
   stopAll();
   updateRanges(); // sliders/waveform ki latest value hi sach hai
+  // v40: export se pehle synced timing exact chune hue hisse par fresh
+  // rebuild karo (purana clip project kabhi export nahi hoga).
+  if (S.method === 'auto' && $('lyrics').value.trim()) trySyncedTiming();
   if (S.method === 'auto' && S.buf && $('lyrics').value.trim() && !S.asrRel) {
-    if (!trySyncedTiming()) { scheduleAuto(); toast('⏳ Lyrics timing match ho raha hai, phir download dabao'); return; }
+    scheduleAuto(); toast('⏳ Lyrics timing match ho raha hai, phir download dabao'); return;
   }
-  if (!S.project || S.project.duration !== S.len || (S.project.audio && S.project.audio.start !== S.start)) rebuild();
+  if (!S.project || S.project.duration !== S.len || S.projectStart !== S.start || S.projectLen !== S.len || (S.project.audio && S.project.audio.start !== S.start)) rebuild();
   if (!S.project) { toast('⚠️ Pehle lyrics daalo, phir video banao'); return; }
   S.abort = new AbortController(); $('result').hidden = true; $('expbox').hidden = false; $('make').disabled = true;
   $('expmsg').className = 'hint'; $('expmsg').textContent = '⏳ Video ban raha hai…'; $('expbar').style.width = '1%'; $('exppct').textContent = '1%'; $('expbox').scrollIntoView({ behavior: 'smooth', block: 'center' });

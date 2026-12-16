@@ -874,6 +874,40 @@
     return out;
   }
 
+  // v40: plain (untimed) lyrics for a SELECTED clip must come from that
+  // part of the song, not from line 1. Estimate each line's span in the
+  // full song (char-weighted), keep only lines overlapping
+  // [clipStart, clipStart+clipLen], then even-time just those.
+  function wordsEvenClip(lines, clipStart, clipLen, songDur) {
+    if (!lines || !lines.length) return [];
+    clipStart = Math.max(0, +clipStart || 0); clipLen = Math.max(1, +clipLen || 30);
+    if (!(songDur > clipLen) || (clipStart <= 0 && clipLen >= songDur)) return wordsEven(lines, clipLen);
+    const wts = lines.map((ws) => ws.reduce((a, w) => a + w.length + 1, 0));
+    const tot = wts.reduce((a, b) => a + b, 0) || 1;
+    const clipEnd = clipStart + clipLen;
+    let cur = 0; const sel = []; let nearest = null, nearestDist = Infinity;
+    lines.forEach((ws, i) => {
+      const a = cur / tot * songDur; cur += wts[i];
+      const b = cur / tot * songDur;
+      if (b > clipStart && a < clipEnd) sel.push(ws);
+      const d = Math.abs((a + b) / 2 - (clipStart + clipEnd) / 2);
+      if (d < nearestDist) { nearestDist = d; nearest = ws; }
+    });
+    return wordsEven(sel.length ? sel : [nearest], clipLen);
+  }
+  // v40: Whisper alignment returns ALL lyric words; unmatched words before
+  // the first anchored (actually heard) word get squeezed at t=0, which
+  // put the song's opening lines inside a mid-song clip. Keep only the
+  // heard region: first..last anchored word (unanchored between them stay).
+  function clipAlignedWords(words) {
+    if (!words || !words.length) return [];
+    let a = -1, b = -1;
+    words.forEach((w, i) => { if (w.anchored) { if (a < 0) a = i; b = i; } });
+    if (a < 0) return [];
+    const line0 = words[a].line || 0;
+    return words.slice(a, b + 1).map((w) => Object.assign({}, w, { line: (w.line || 0) - line0 }));
+  }
+
   // ------------------------------------------------------------------ one call for the app
   // words: [{w,start,end,line}] in SONG time (clip start already added), returns project JSON for LCV.create
   function makeProject(opts) {
@@ -884,5 +918,5 @@
     return { story, project: built.project, warnings: built.warnings };
   }
 
-  return { resolvePreset, draftStory, buildProject, alignLyrics, alignLyricsFuzzy, refineWordTimings, redistributeInactive, phoneticNorm, asrWindow, attachTypingSchedule, matchingBlocks, parseLyrics, linesOf, splitPhrases, wordsFromTaps, wordsEven, makeProject, PyRandom, md5hex, round2 };
+  return { resolvePreset, draftStory, buildProject, alignLyrics, alignLyricsFuzzy, refineWordTimings, redistributeInactive, phoneticNorm, asrWindow, attachTypingSchedule, matchingBlocks, parseLyrics, linesOf, splitPhrases, wordsFromTaps, wordsEven, wordsEvenClip, clipAlignedWords, makeProject, PyRandom, md5hex, round2 };
 });

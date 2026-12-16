@@ -1,3 +1,6 @@
+## v40
+- Selected part lyrics fix: video me lyrics starting se aa rahe the, chune hue hisse se nahi. Root cause Whisper match ratio pure gaane ke words se tha (30s clip hamesha fail -> even timing line 1 se). Ab ratio clip ke sune words se, sirf heard region, plain/even lyrics bhi clip offset ke hisaab se slice, synced timing exact selected part, user ka chuna start auto-move/reset nahi (waveform/slider/time, 30/60 change, mp3 load), export se pehle fresh synced rebuild + stale clip guard.
+
 ## v39
 - Song search: gaana type karte hi related sabhi songs suggestions dropdown me aate hain (LRCLIB, synced wale pehle); koi bhi select karo, lyrics automatic lag jate hain. Step 1 search + Auto wala Gaana box dono par kaam karta hai.
 
