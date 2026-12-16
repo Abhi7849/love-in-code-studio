@@ -1,1 +1,1 @@
-{"version": "27", "note": "v27: automatic lyrics match - synced offset auto-correct, onset snap, VAD redistribution, phonetic fuzzy"}
+{"version": "29", "note": "v29: synced LRCLIB lyrics priority, Whisper timing only, hallucination repetition guard, readable typing"}

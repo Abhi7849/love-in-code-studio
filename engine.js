@@ -198,9 +198,9 @@
 .lcv .c-head{color:${C.head}}.lcv .c-var{color:${C.var}}.lcv .c-prop{color:${C.prop}}.lcv .c-kw{color:${C.kw};font-style:italic}
 .lcv .c-str{color:${C.str}}.lcv .c-num{color:${C.num}}.lcv .c-com{color:${C.com};font-style:italic}
 .lcv .c-pun{color:${C.pun}}.lcv .c-brace{color:${C.brace}}.lcv .c-ws{color:${C.text}}.lcv .c-out{color:${C.out}}.lcv .c-oerr{color:${C.err}}
-${FX.glow ? `.lcv .code span,.lcv .refl span,.lcv .ln{text-shadow:0 0 ${FX.glow}px currentColor}` : ''}
+${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(6,FX.glow)}px currentColor}` : ''}
 .lcv .e{text-decoration:underline wavy ${C.err};text-decoration-thickness:3px;text-underline-offset:9px}
-.lcv .hlbox{background:${C.hl}33;box-shadow:0 0 0 3px ${C.hl};border-radius:4px;padding:0 2px}
+.lcv .hlbox{background:${C.hl}33;box-shadow:0 0 0 3px ${C.hl};border-radius:4px;padding:0}
 .lcv .band{position:absolute;left:${-PAD}px;width:${worldW + PAD}px;height:${LH}px;background:${C.band};border-top:1px solid ${C.bar}55;border-bottom:1px solid ${C.bar}55}
 .lcv .bar{position:absolute;left:${-PAD}px;width:8px;height:${LH}px;background:${C.bar}}
 .lcv .cursor{position:absolute;${S.cursor.type === 'block' ? `width:${cw}px;height:${LH * 0.74}px;background:${S.cursor.color};box-shadow:0 0 28px ${S.cursor.color}aa;mix-blend-mode:normal` : S.cursor.type === 'underline' ? `width:${cw}px;height:6px;background:${S.cursor.color}` : `width:5px;height:${LH * 0.78}px;background:${S.cursor.color};border-radius:2px;box-shadow:0 0 18px ${S.cursor.color}88`}}
@@ -235,12 +235,12 @@ ${FX.glow ? `.lcv .code span,.lcv .refl span,.lcv .ln{text-shadow:0 0 ${FX.glow}
 .lcv .led i{display:block;width:${Math.round(12 * K)}px;height:${Math.round(12 * K)}px;border-radius:50%;background:#4ade80;box-shadow:0 0 14px #4ade80;margin:0 auto 6px}
 .lcv .wm{position:absolute;right:${Math.round(40 * K)}px;top:${Math.round(40 * K)}px;text-align:right;color:#e9e9ee;font-size:${Math.round(22 * K)}px;letter-spacing:3px}
 .lcv .wm small{display:block;font-size:.55em;opacity:.55;letter-spacing:4px}
-.lcv .vsside{position:absolute;left:0;top:0;width:${Math.round(W*0.19)}px;height:${H}px;background:#181818;border-right:2px solid #2b2b2b;color:#cccccc;font-size:${Math.round(26*K)}px;z-index:6;overflow:hidden}
-.lcv .vsside .act{position:absolute;left:0;top:0;width:${Math.round(64*K)}px;height:100%;background:#333333;text-align:center;padding-top:${Math.round(24*K)}px;line-height:${Math.round(76*K)}px;font-size:${Math.round(34*K)}px}
-.lcv .vsside .exp{position:absolute;left:${Math.round(64*K)}px;right:0;top:0;padding:${Math.round(22*K)}px ${Math.round(18*K)}px;line-height:1.9;white-space:nowrap}
+.lcv .vsside{position:absolute;left:0;top:0;width:${Math.round(W*0.19)}px;height:${H}px;background:#181818;border-right:2px solid #2b2b2b;color:#cccccc;font-size:${Math.round(24*H/1080)}px;z-index:6;overflow:hidden}
+.lcv .vsside .act{position:absolute;left:0;top:0;width:${Math.round(64*H/1080)}px;height:100%;background:#333333;text-align:center;padding-top:${Math.round(24*H/1080)}px;line-height:${Math.round(76*H/1080)}px;font-size:${Math.round(32*H/1080)}px}
+.lcv .vsside .exp{position:absolute;left:${Math.round(64*H/1080)}px;right:0;top:0;padding:${Math.round(22*H/1080)}px ${Math.round(18*H/1080)}px;line-height:1.9;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 .lcv .vsside .exp b{color:#fff;font-size:.82em;letter-spacing:2px}
 .lcv .vsside .exp .on{background:#37373d;color:#fff;border-radius:6px;padding:2px 8px}
-.lcv .vsstatus{position:absolute;left:0;bottom:0;width:${W}px;height:${Math.round(44*K)}px;background:#007acc;color:#fff;font-size:${Math.round(24*K)}px;line-height:${Math.round(44*K)}px;padding:0 ${Math.round(20*K)}px;z-index:7;white-space:nowrap;overflow:hidden}
+.lcv .vsstatus{position:absolute;left:0;bottom:0;width:${W}px;height:${Math.round(44*H/1080)}px;background:#007acc;color:#fff;font-size:${Math.round(23*H/1080)}px;line-height:${Math.round(44*H/1080)}px;padding:0 ${Math.round(20*H/1080)}px;z-index:7;white-space:nowrap;overflow:hidden}
 .lcv .hud{position:absolute;left:0;bottom:0;width:${W}px;font-size:${Math.round(30 * K)}px;color:${U.hudText || U.chrome}}
 .lcv .hud .sl{display:flex;align-items:center;height:${Math.round(62 * K)}px;background:${U.hudBg || U.termBg};padding:0 ${Math.round(24 * K)}px;gap:${Math.round(26 * K)}px}
 .lcv .hud .mode{background:${U.modeBg || C.bar};color:${U.modeText || '#000'};padding:${Math.round(6 * K)}px ${Math.round(18 * K)}px;border-radius:${Math.round(6 * K)}px;font-weight:700}
@@ -277,7 +277,7 @@ ${FX.rain ? `<canvas id="lcv-rain" width="${W}" height="${H}" style="position:ab
   <div class="band" id="lcv-band"></div><div class="bar" id="lcv-bar"></div>
   <div id="lcv-rows"></div>
   <div class="refl" id="lcv-refl"></div>
-  ${(isBare||isIde)?'<div class="activity">⧉<br>⌕<br>⑂<br>▷<br>⬡</div><div class="minimap" id="lcv-minimap">'+'<i></i>'.repeat(26)+'</div><div class="scrollbar"><i id="lcv-scrollthumb"></i></div>':''}
+  ${'' /* v28: activity/minimap/scrollbar overlays removed - they covered code text */}
   ${isBare?'<div class="vsbar" id="lcv-vsbar">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;Python</div>':''}
   <div class="cursor" id="lcv-cur"></div>
   <div class="ac" id="lcv-ac" style="display:none"></div>
@@ -295,7 +295,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       ac = $('lcv-ac'), nr = $('lcv-nr'), term = $('lcv-term'), fx = $('lcv-fx'), blurEl = stage.querySelector('#lcvblur'),
       hud = $('lcv-hud'), roll = $('lcv-roll'), floor = $('lcv-floor'), rain = $('lcv-rain');
     fw.style.filter = 'url(#lcvmb)';
-    if (!FX.reflection) refl.style.display = 'none';
+    refl.style.display = 'none'; // v28: reflection garbled the row below, always off
     if (isTerm || isVim || isBare || isWin) { /* band stays, bar hidden when transparent */ }
     if (C.bar === 'transparent') bar.style.display = 'none';
 
@@ -353,14 +353,20 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     // ---- camera precompute (exponential smoothing, deterministic)
     const RATE = 60, DT = 1 / RATE;
     const SIDE = desktop ? Math.round(W * 0.19) : 0;
-    const zf = (W - SIDE) / (cw * S.font.charsAcross);
+    // v28 readability: zoom out enough that the LONGEST line (gutter+indent+text)
+    // fits fully in the area right of the Explorer sidebar - no truncation.
+    const fitZ = (W - SIDE - 56) / (X0 + longest * cw + 30);
+    const zf = Math.min((W - SIDE) / (cw * S.font.charsAcross), fitZ);
     const zo = Math.min((W * (isWin ? 0.8 : 0.9)) / worldW, (H * 0.62) / worldH);
     const N = Math.ceil(P.duration * RATE) + 2;
     const camT = { tx: new Float32Array(N), ty: new Float32Array(N), z: new Float32Array(N), w: new Float32Array(N) };
     (function () {
       const target = (t) => {
         const s = activeState(t);
-        return { l: Math.max(-40, s.x - S.view.xAnchor * W / zf), tp: s.y - S.view.yAnchor * H / zf };
+        // anchor inside available width; clamp l<=0 so line numbers + line
+        // start are never panned under the Explorer / off the left edge.
+        const l = clamp(s.x - S.view.xAnchor * (W - SIDE) / zf, -40, 0);
+        return { l, tp: s.y - S.view.yAnchor * H / zf };
       };
       let g = target(0), vl = g.l, vt = g.tp;
       const ax = 1 - Math.exp(-DT / 0.30), ay = 1 - Math.exp(-DT / 0.17);
@@ -431,11 +437,11 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
           html = codeHTML(tp.text, tp.segs, shell, python);
           if (i === act) { activeTyping = !tp.complete; activeLine = r.line; }
           if (r.line.error && tp.complete && t > r.line.te + 0.25) {
-            const pu=smooth((t-(r.line.te+0.25))/0.28); pill = `<span class="pill" style="left:${X0 + (r.line.indent * 2 + r.line.len) * cw + 40}px;opacity:${pu};transform:translateX(${(1-pu)*22}px) scale(${0.92+0.08*pu})">⊘ ${esc(r.line.error)}</span>`;
+            const pu=smooth((t-(r.line.te+0.25))/0.28); pill = `<span class="pill" style="left:${Math.min(X0 + (r.line.indent * 2 + r.line.len) * cw + 40, Math.max(X0, X0 + longest * cw - 470))}px;opacity:${pu};transform:translateX(${(1-pu)*22}px) scale(${0.92+0.08*pu})">⊘ ${esc(r.line.error)}</span>`;
           }
         } else if (i === act) activeLine = r.line;
         const pad = r.line.indent && r.kind !== 'out' ? ' '.repeat(r.line.indent * 2) : '';
-        const full = pad + '​' + html + pill;
+        const full = pad + html + pill;
         if (isTerm) lnTxt = r.kind === 'out' ? '' : '❯';
         else if (isVim) lnTxt = i === act ? String(i + 1) : String(Math.abs(i - act));
         else if (showNums) lnTxt = python ? String(i + 1) + ' •' : String(i + 1).padStart(2, '0');
@@ -446,15 +452,14 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         if (o.n !== lnTxt) { o.ln.textContent = lnTxt; o.n = lnTxt; }
         if (o.h !== full) { o.code.innerHTML = full; o.h = full; }
         { const lt = r.line.ts == null ? 1 : Math.min(1, Math.max(0, (t - r.line.ts) / 0.35));
-          const pop = i === act ? 1 + 0.04 * (1 - lt) : 1;
-          o.el.style.transform = `translateX(${i === act ? (1 - lt) * 18 : 0}px) scale(${pop})`;
+          o.el.style.transform = `translateX(${i === act ? (1 - lt) * 18 : 0}px)`;
           o.el.style.transformOrigin = 'left center'; }
         if (S.fx.dofPx) {
           const d = Math.abs(i - act);
-          o.el.style.filter = d > 0 ? `blur(${(Math.pow(d,0.82) * S.fx.dofPx * 0.72).toFixed(2)}px)` : `drop-shadow(0 0 ${Math.round((FX.glow||0)*0.9)}px rgba(150,140,255,.45))`;
-          o.el.style.opacity = d === 0 ? 1 : Math.max(0.14, Math.pow(1-(S.fx.dofFade||0.14), d));
+          o.el.style.filter = d > 0 ? `blur(${Math.min(2.4, Math.pow(d,0.82) * S.fx.dofPx * 0.45).toFixed(2)}px)` : `drop-shadow(0 0 ${Math.min(8,Math.round((FX.glow||0)*0.6))}px rgba(150,140,255,.45))`;
+          o.el.style.opacity = d === 0 ? 1 : Math.max(0.38, Math.pow(1-(S.fx.dofFade||0.14), d));
         }
-        if (i === act) activeHTML = pad + '​' + html;
+        if (i === act) activeHTML = pad + html;
       });
       for (let i = rows.length; i < rowEls.length; i++) { rowEls[i].el.style.display = 'none'; rowEls[i].h = ''; }
 
@@ -462,7 +467,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       const ay = TOP + act * LH;
       const bandY = ay - (1-smooth(Math.min(1,Math.max(0,(t-(activeLine?activeLine.ts:t))/0.32))))*LH*0.55; band.style.top = bandY + 'px'; bar.style.top = bandY + 'px';
       refl.style.top = ay + LH + 'px';
-      if (FX.reflection) refl.innerHTML = `<span class="code" style="position:absolute;left:${X0}px">${activeHTML}</span>`;
+      // v28 reflection disabled for readability
       const lastTyping = activeTyping || (activeLine && t < (activeLine.te || 0) + 0.35);
       cur.style.display = 'block';
       cur.style.opacity = lastTyping ? 1 : (0.25 + 0.75 * Math.abs(Math.sin(t * Math.PI * 1.1)));
@@ -475,7 +480,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       const acEv = evs.find((e) => e.type === 'autocomplete' && t >= e.t && t < e.t + e.dur);
       if (acEv) {
         ac.style.display = 'block';
-        ac.style.left = Math.max(X0, st.x - 40) + 'px';
+        ac.style.zIndex = 9; ac.style.left = clamp(st.x - 40, X0, Math.max(X0, X0 + longest * cw - 760)) + 'px';
         ac.style.top = ay + LH + 6 + 'px'; { const au=smooth((t-acEv.t)/0.22); ac.style.opacity=au; ac.style.transform=`translateY(${(1-au)*14}px) scale(${0.97+0.03*au})`; ac.style.transformOrigin='top left'; }
         ac.innerHTML = acEv.items.map((it, i) => `<div class="${i === 0 ? 'sel' : ''}"><b style="font-weight:400">◇ ${esc(it.label)}</b><span>${esc(it.detail || '')}</span></div>`).join('') + (acEv.footer ? `<div class="ft"><span>${esc(acEv.footer)}</span><span>Tab ↵</span></div>` : '');
       } else ac.style.display = 'none';

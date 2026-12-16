@@ -163,19 +163,19 @@
       for (const i of sel) {
         if (groups.length) {
           const g = groups[groups.length - 1], prev = allw[g[g.length - 1]];
-          if (allw[i].start - prev.end < 0.45 && g.length < 7) { g.push(i); continue; }
+          if (allw[i].start - prev.end < 0.45 && g.length < 4) { g.push(i); continue; }
         }
         groups.push([i]);
       }
     }
     let codeLines = [];
     groups.forEach((g, gNo) => {
-      if (g.length > 6) { const h = Math.floor(g.length / 2); codeLines.push([g.slice(0, h), false, gNo]); codeLines.push([g.slice(h), true, gNo]); }
-      else codeLines.push([g, false, gNo]);
+      // v28: max 4 lyric words per code line so the full line fits on screen
+      const maxW = FAM === 'trend' ? 3 : 4; for (let a = 0; a < g.length; a += maxW) codeLines.push([g.slice(a, a + maxW), a > 0, gNo]);
     });
     const merged = [];
     for (const [idx, cont, g] of codeLines) {
-      if (merged.length && idx.length === 1 && !cont && allw[idx[0]].start - allw[merged[merged.length - 1][0][merged[merged.length - 1][0].length - 1]].end < 0.9 && merged[merged.length - 1][0].length < 6) {
+      if (merged.length && idx.length === 1 && !cont && allw[idx[0]].start - allw[merged[merged.length - 1][0][merged[merged.length - 1][0].length - 1]].end < 0.9 && merged[merged.length - 1][0].length < 4) {
         const m = merged[merged.length - 1]; merged[merged.length - 1] = [m[0].concat(idx), m[1], m[2]]; continue;
       }
       merged.push([idx, cont, g]);
@@ -199,7 +199,7 @@
       const lyricChunks = idx.map((wi, j) => ({ text: allw[wi].w + (j < idx.length - 1 ? ' ' : ''), w: [wi, wi] }));
       // Full coding syntax around exact lyric words: def/()/:/quotes/brackets/
       // =/./commas/# comments + indent levels. Deterministic pattern cycle.
-      let pre, post, indent = cont ? 3 : 1 + (k % 2);
+      let pre, post, indent = cont ? 2 : 1 + (k % 2);
       const pat = FAM === 'trend' ? (k + 1) % 5 : k % 5; // reel order: for -> call("..") -> if -> # -> i.method(you)
       if (FAM === 'trend') {
         // REEL-EXACT (Logosi DgrGWx5u74e, inspected frame-by-frame):
@@ -256,11 +256,11 @@
         if (pat % 2) { pre = 'lyrics.push("'; post = '");  // lyric'; }
         else { pre = 'console.log("'; post = '");'; }
       } else {
-        if (pat === 0) { pre = 'const lyrics = ["'; post = '",];  // line ' + (k + 1); }
+        if (pat === 0) { pre = 'const lyrics=["'; post = '"];'; }
         else if (pat === 1) { pre = 'lyrics.push("'; post = '");'; }
-        else if (pat === 2) { pre = 'you = { lyric: "'; post = '", ok: true };'; }
-        else if (pat === 3) { pre = 'console.log(`'; post = '`);  // sing'; }
-        else { pre = 'return ["'; post = '",];  // exact'; }
+        else if (pat === 2) { pre = 'you={lyric:"'; post = '",ok:true};'; }
+        else if (pat === 3) { pre = 'console.log(`'; post = '`);'; }
+        else { pre = 'return ["'; post = '"];'; }
       }
       const chunks = [{ text: pre }, ...lyricChunks, { text: post }];
       lines.push({ indent, chunks });

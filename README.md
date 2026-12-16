@@ -1,3 +1,9 @@
+## v29
+Synced LRCLIB lyrics priority; Whisper sirf timing, lyrics replace nahi; repetition/hallucination guard.
+
+## v28
+Lyrics typing readable fix: explorer code ke upar nahi, longest line screen me fit, reflection/minimap overlap removed, max 4 words per code line.
+
 ## v27
 Lyrics automatic match aur sahi (sab background, frontend same): synced timing ka offset mp3 ke hisaab se auto-correct, word starts onset par snap, Whisper se miss hue words sirf awaaz wale hisse me (instrumental gap me nahi), Roman spelling variants (hee/hi, kee/ki) bhi match.
 

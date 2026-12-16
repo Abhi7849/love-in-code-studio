@@ -545,10 +545,17 @@ function refineSyncedInBackground(words) {
 }
 function trySyncedTiming() {
   if (!syncedTiming || !window.SyncedLyrics) return false;
-  const box = $('lyrics').value.trim();
-  if (!box) return false;
   const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
-  if (SyncedLyrics.overlapRatio(syncedTiming.lines, box, tr) < 0.45 && SyncedLyrics.overlapRatio(syncedTiming.lines, box) < 0.45) return false;
+  // v29: synced LRCLIB lyrics are the source of truth. If the box holds
+  // something else (old Whisper hallucination / wrong song), restore the
+  // box from the synced lines instead of falling through to Whisper.
+  const box = $('lyrics').value.trim();
+  if (!box || (SyncedLyrics.overlapRatio(syncedTiming.lines, box, tr) < 0.45 && SyncedLyrics.overlapRatio(syncedTiming.lines, box) < 0.45)) {
+    const plain = syncedTiming.lines.map((l) => l.text).join('\n');
+    lyrOriginal = plain;
+    $('lyrics').value = tr ? tr(plain) : plain;
+    updateLyrNums(); updateLyrInfo();
+  }
   // v27: auto offset-correct LRC stamps against this mp3's onsets
   let lines = syncedTiming.lines;
   const oe = songOnsetEnv();
@@ -696,9 +703,22 @@ $('asrgo').addEventListener('click', async () => {
   if (asrBusy) { cancelAsr(); $('asrgo').disabled = true; return; }
   if (!S.buf) { toast(T('needsong')); return; }
   // Synced LRCLIB timestamps first: instant, exact, no model download.
-  if ($('lyrics').value.trim() && trySyncedTiming()) return;
-  // No lyrics in the box? Whisper transcribes the song and fills the box
-  // itself (Roman letters) — auto-generate, not a dead end.
+  if (trySyncedTiming()) return;
+  // v29: no lyrics yet -> online (LRCLIB synced/plain) FIRST and wait for
+  // it. Whisper must never invent lyrics when real lyrics exist online
+  // (Kalyani hallucination: repeated "I'm a real up in the air").
+  if (!$('lyrics').value.trim()) {
+    const hint = ($('songname').value || $('title').value || cleanSongTitle((S.fileName || '').replace(/\.[^.]+$/, ''))).trim();
+    if (hint && hint !== 'song') {
+      const m0 = $('asrmsg'); m0.className = 'hint'; m0.textContent = '🎵 Sahi lyrics online dhoondh raha hu…';
+      try {
+        const got = await fetchLyricsSmart(hint);
+        if (got) { setLyrics(got.plain, got.title, got.synced); if (trySyncedTiming()) return; }
+      } catch (e) {}
+    }
+  }
+  if (trySyncedTiming()) return;
+  // Still no lyrics anywhere? Whisper transcribes as last resort.
   const msg = $('asrmsg'), bar = $('asrbar'); msg.className = 'hint'; bar.style.width = '2%';
   asrBusy = true; asrCancel = false; setLabel('asrgo', T('cancel'));
   const clipKey = S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim(); // v26 stale-timing guard
@@ -749,6 +769,7 @@ $('asrgo').addEventListener('click', async () => {
           words.push({ w, start: Math.max(0, st), end: Math.max(en, st + 0.05) });
         });
         if (window.WhisperChain) words = WhisperChain.cleanWords(words);
+        if (words.length && window.WhisperChain && WhisperChain.isHallucination(words)) { lastErr = new Error('hallucination loop'); words = []; continue; }
         if (words.length) { msg.textContent = '✅ Whisper words mile: ' + words.length + ' (' + (window.WhisperChain ? WhisperChain.label(at) : at.model) + ')'; break; }
         lastErr = new Error('no words');
       } catch (err) {
@@ -776,8 +797,12 @@ $('asrgo').addEventListener('click', async () => {
     const lyr = $('lyrics').value.trim();
     let rel;
     if (lyr) {
+      // Whisper = timing only. Lyrics text always stays exactly as in box.
       const al = LCVCore.alignLyrics(lyr, words, { split: true, fuzzy: true });
-      rel = al.words; S.asrInfo = T('asrok', al.matched, al.total);
+      if (al.total && al.matched / al.total < 0.3) {
+        rel = LCVCore.wordsEven(LCVCore.linesOf(lyr, true), S.len);
+        S.asrInfo = '⚠️ Whisper match kam tha — sahi lyrics par barabar timing laga diya.';
+      } else { rel = al.words; S.asrInfo = T('asrok', al.matched, al.total); }
     } else { rel = words; S.asrInfo = T('asrdone', words.length); }
     if (LCVCore.redistributeInactive) rel = LCVCore.redistributeInactive(pcm, sr, rel); // v27 VAD gate
     rel = LCVCore.refineWordTimings(pcm, sr, rel, { maxShift: 0.16 });
@@ -791,8 +816,13 @@ $('asrgo').addEventListener('click', async () => {
     }
     if (!inRange.length) throw new Error('no words in range');
     if (asrCancel) { bar.style.width = '0'; msg.className = 'hint'; msg.textContent = T('aborted'); return; }
+    if (!lyr && window.WhisperChain && WhisperChain.isHallucination(inRange)) {
+      const m2 = $('asrmsg'); m2.className = 'hint err';
+      m2.textContent = '⚠️ Whisper galat repeat kar raha tha, lyrics nahi likhe. Song name daal ke Auto lyrics dabao ya paste karo.';
+      return;
+    }
     if (!lyr) {
-      // Group heard words into singable lines and write them into the box.
+      // Last resort only (no online lyrics found): group heard words.
       let lineNo = 0, inLine = 0, prevEnd = -10;
       const lineTexts = [];
       for (const w of inRange) {
@@ -1808,7 +1838,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '25';
+  var APP_VERSION = '29';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
