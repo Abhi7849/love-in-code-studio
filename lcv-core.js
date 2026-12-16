@@ -329,13 +329,15 @@
         prevEnd = end; i = j;
       }
     });
-    // v34 typing speed up: chunk ke pehle ~62% me hi type complete (normal
-    // text jaisa slow nahi), ease-out so shuruaat tez, sync start same rahe.
-    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; const dur=Math.max(0.08,c.t1-c.t0)*0.62; c.ct=Array.from({length:n},(_,i)=>{const u=(i+1)/n; return +(c.t0+dur*Math.pow(u,0.78)).toFixed(3);}); } });
-    // v30: chunks kabhi overlap na karein (typing garble hota tha)
+    // v51 song-speed sync: typing word ki asal sung window me hi chale —
+    // pehla char word start par, aakhri char word end se pehle, linear pace.
+    // (Pehle 62% me complete ho jata tha = gaane se tez lagta tha.)
+    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; const dur=Math.max(0.05,c.t1-c.t0); c.ct=Array.from({length:n},(_,i)=>+(c.t0+dur*i/n).toFixed(3)); } });
+    // v51: lyric chunk kabhi shift nahi hoga — uska t0 gaane ka exact time hai.
+    // Sirf structural code chunk peeche dhakela ja sakta hai, lyrics nahi.
     lines.forEach((l) => { if (l.blank) return; let prev = 0;
       for (const c of l.chunks) { if (c.t0 == null) continue;
-        if (c.t0 < prev) { const shift = prev - c.t0; c.t0 = prev; c.t1 += shift;
+        if (c.w == null && c.t0 < prev) { const shift = prev - c.t0; c.t0 = prev; c.t1 += shift;
           if (c.ct) c.ct = c.ct.map((t) => +(t + shift).toFixed(3)); }
         prev = Math.max(prev, c.t1); } });
     lines.forEach((line, li) => { if (line.blank) return; const ch = line.chunks;
@@ -767,7 +769,7 @@
           const w = words[a + k], tok = toks[k];
           if (!w || !isFinite(w.start) || !isFinite(w.end)) { ok = false; break; }
           const len = tok.e - tok.s, d = Math.max(0.05, w.end - w.start);
-          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + d * 0.62 * Math.pow((j + 1) / len, 0.78); // v34 tez typing, word end se pehle complete
+          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + d * j / len; // v51 exact song pace: char word ke sung time me linear
         }
         if (!ok) continue;
         // spaces/punctuation between words appear together with the next word

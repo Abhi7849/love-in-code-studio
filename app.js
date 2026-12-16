@@ -2124,9 +2124,25 @@ function startPreview() {
   stopAll(); if (!S.project) return; let t0 = +$('scrub').value / 1000 * S.project.duration; if (t0 > S.project.duration - 0.3) t0 = 0;
   S.playing = 'play'; applyLang();
   if (!S.buf && !aud.src) { const began = performance.now() - t0 * 1000; const tick = () => { if (S.playing !== 'play') return; const t = (performance.now() - began) / 1000; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick(); return; }
-  try { aud.currentTime = S.start + t0; } catch(e) {}
-  aud.play().catch(() => { const began = performance.now() - t0 * 1000; const tk = () => { if (S.playing !== 'play') return; const t=(performance.now()-began)/1000; if(t>=S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tk); }; tk(); });
-  const tick = () => { if (S.playing !== 'play') return; const t = aud.currentTime - S.start; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick();
+  // v51 exact sync: video ka clock = gaane ka clock (aud.currentTime) hi hai.
+  // Seek complete hone ke baad hi play/tick shuru hoga, playbackRate hamesha 1,
+  // aur audio rukega/buffer hoga toh video bhi wahi rukega — alag timer kabhi
+  // gaane se aage-peeche nahi bhagega.
+  try { aud.playbackRate = 1; aud.currentTime = S.start + t0; } catch(e) {}
+  showAt(t0);
+  const begin = () => {
+    if (S.playing !== 'play') return;
+    aud.play().then(() => {
+      const tick = () => { if (S.playing !== 'play') return; const t = aud.currentTime - S.start; if (t >= S.project.duration) return stopPreview(); if (t >= -0.05) showAt(Math.max(0, t)); requestAnimationFrame(tick); };
+      tick();
+    }).catch(() => { if (S.playing === 'play') stopPreview(); });
+  };
+  if (aud.seeking) {
+    let done = false;
+    const onSeeked = () => { if (done) return; done = true; aud.removeEventListener('seeked', onSeeked); begin(); };
+    aud.addEventListener('seeked', onSeeked);
+    setTimeout(onSeeked, 900); // seeked na aaye toh bhi audio clock se hi chalega
+  } else begin();
 }
 function stopPreview() { if (S.playing === 'play') { aud.pause(); S.playing = false; applyLang(); } }
 

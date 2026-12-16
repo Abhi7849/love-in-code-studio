@@ -26,23 +26,30 @@
       const text = transform ? transform(lines[i].text) : lines[i].text;
       const ws = String(text).split(/\s+/).filter(Boolean);
       if (!ws.length) continue;
-      const a = Math.max(t, clipStart), b = Math.min(Math.max(lineEnd, t + 0.6), clipEnd);
-      if (b - a < 0.25) continue;
-      // words before the clip cut are skipped proportionally
-      const frac = Math.min(0.9, Math.max(0, (a - t) / Math.max(0.6, lineEnd - t)));
-      const startIdx = Math.floor(frac * ws.length);
-      // v27: syllable/length-weighted spans (long words get more time, like
-      // forced alignment), never equal slices across the whole line gap.
-      const wts = ws.slice(startIdx).map((w) => {
+      const a = Math.max(t, clipStart);
+      // v51 song-speed sync: line ka gap instrumental pause bhi ho sakta hai.
+      // Lyrics ko poore gap me mat phailao — gaane ki asal pace (syllable
+      // weight) se sung window banao, taaki fast gaana fast, slow gaana slow.
+      const allWts = ws.map((w) => {
         const syl = (w.toLowerCase().match(/[aeiouy]+/g) || []).length;
         return Math.max(0.6, Math.min(4, syl) + Math.min(1.2, w.length * 0.12));
       });
+      const gap = Math.max(0.6, lineEnd - t);
+      const natural = allWts.reduce((x, y) => x + y, 0) * 0.16;
+      const sung = natural >= gap * 0.85 ? gap : Math.max(Math.min(gap, 0.6), natural); // gap pace ke paas hai toh exact gap
+      const sungEnd = t + sung;
+      const b = Math.min(sungEnd, clipEnd);
+      if (b - a < 0.2) continue;
+      // words before the clip cut are skipped proportionally (sung window par)
+      const frac = Math.min(0.9, Math.max(0, (a - t) / sung));
+      const startIdx = Math.floor(frac * ws.length);
+      const wts = allWts.slice(startIdx);
       const wsum = wts.reduce((x, y) => x + y, 0) || 1;
       let cur = a - clipStart;
       for (let k = startIdx; k < ws.length; k++) {
         const span = (b - a) * wts[k - startIdx] / wsum;
-        words.push({ w: ws[k], start: Math.round(cur * 100) / 100,
-                     end: Math.round(Math.min(clipLen, cur + span * 0.92) * 100) / 100, line: lineNo });
+        words.push({ w: ws[k], start: Math.round(cur * 1000) / 1000,
+                     end: Math.round(Math.min(clipLen, cur + span) * 1000) / 1000, line: lineNo });
         cur += span;
       }
       lineNo++; usedLines++;

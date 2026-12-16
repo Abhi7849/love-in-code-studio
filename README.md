@@ -1,3 +1,6 @@
+## v51
+- 🎵 Song-speed exact sync: gaana jis speed se aayega, lyrics aur video usi speed me aayenge. Typing ab word ki asal sung window me linear chalti hai (62% tez wala hata diya), lambe instrumental gap me lyrics phailte nahi (sung pace se window), lyric chunk kabhi shift nahi hota, preview ka clock sirf audio clock hai (seek ke baad play, playbackRate 1, buffer par video bhi rukega, alag timer nahi bhagega). Export frame time bhi exact audio time par hai.
+
 ## v50
 - 🎵 Auto audio browser fix: latest_version ke pehle 302 redirect par CORS header nahi tha, isliye browser audio rok deta tha. Ab API se companion proxy URL seedha fetch hota hai (200 + CORS), piped delay hata diya, streaming fallback se Play bhi chalega.
 
