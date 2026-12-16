@@ -347,8 +347,13 @@
     const firstStart = lines.find((l) => !l.blank).chunks[0].t0;
     const size = story.size || {};
     const fps = size.fps || 30, width = size.width || 1080, height = size.height || 1920;
-    let duration = (story.audio && story.audio.duration) || Math.trunc(last + 4.5 + 0.999);
-    if (duration < last + 1.5) { warn(`audio.duration (${duration}s) cuts the last line; extending`); duration = Math.trunc(last + 1.5 + 0.999); }
+    const exactDur = story.audio && story.audio.duration;
+    let duration = exactDur || Math.trunc(last + 4.5 + 0.999);
+    // v26: chosen clip length exact rahegi (60s chuna toh video 60s hi);
+    // last line duration se aage ho toh extend nahi, clamp karo.
+    if (exactDur) {
+      lines.forEach((l) => { if (!l.blank) l.chunks.forEach((c) => { if (c.t0 != null) { c.t0 = Math.min(c.t0, Math.max(0, duration - 0.1)); c.t1 = Math.min(Math.max(c.t1, c.t0 + 0.05), duration); if (c.ct) c.ct = c.ct.map((t) => Math.min(t, duration)); } }); });
+    } else if (duration < last + 1.5) { warn(`audio.duration (${duration}s) cuts the last line; extending`); duration = Math.trunc(last + 1.5 + 0.999); }
     const dflt = (v, f) => (v == null ? f : v);
     const pd = resolvePreset(presetsData, preset);
     const dfl = pd.defaults || {};

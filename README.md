@@ -1,3 +1,6 @@
+## v26
+- 60s/full choose karne par video exact utna hi (file load par 30s reset nahi), lyrics timing chune hue hisse se match, purani timing stale guard, export se pehle fresh rebuild.
+
 ## v25
 Waveform par chuna hua hissa drag karke move/resize karo (touch + mouse) — wahi hissa automatic loop play hoga, start/end update ho jayega.
 

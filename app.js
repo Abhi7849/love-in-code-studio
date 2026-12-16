@@ -147,7 +147,7 @@ function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
 const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
-            start: 0, len: 30, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
+            start: 0, len: 30, durMode: '30', shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
@@ -297,8 +297,13 @@ async function loadAudioFile(f) {
   aud.src = URL.createObjectURL(f);
   const base = f.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim();
   $('title').value = base.slice(0, 28) || 'song';
-  $('start').max = Math.max(0, Math.floor(S.songDur - 10)); $('start').value = 0; S.start = 0;
-  $('len').max = Math.max(10, Math.floor(S.songDur)); S.len = Math.min(30, Math.floor(S.songDur)); $('len').value = S.len;
+  $('start').max = Math.max(0, Math.floor(S.songDur - 10));
+  $('len').max = Math.max(10, Math.floor(S.songDur));
+  // v26: user ne 60s/full chuna hai toh file load par 30s par reset NAHI hoga
+  const wantLen = S.durMode === 'full' ? Math.floor(S.songDur) : Math.min(+(S.durMode || 30), Math.floor(S.songDur));
+  S.len = Math.max(10, wantLen);
+  S.start = S.durMode === '30' ? 0 : bestStartFor(S.len);
+  $('start').value = S.start; $('len').value = S.len;
   $('partbox').hidden = false; $('wavecard').hidden = false; $('songinfo').className = 'hint';
   S.taps = []; clearAsrResult();
   $('result').hidden = true;
@@ -340,6 +345,8 @@ function updateRanges() {
   $('startv').textContent = fmt(S.start); $('lenv').textContent = S.len + ' s';
   fillRange($('start')); fillRange($('len'));
   $('wavesel').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)}`;
+  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on',
+    b.dataset.dur === 'full' ? S.len >= Math.floor(S.songDur || 0) : +b.dataset.dur === S.len));
   drawWave();
 }
 let rbTimer = null;
@@ -401,8 +408,7 @@ function waveTime(e){ const cv=$('wave'),r=cv.getBoundingClientRect(); return Ma
   const finish=(e)=>{
     if(!waveDrag) return; const d=waveDrag; waveDrag=null; cv.classList.remove('dragging');
     if(d.mode==='new'&&!d.moved) waveSync(d.anchor,d.len0); // sirf click: hissa wahan move
-    document.querySelectorAll('#durbtns button').forEach((x)=>x.classList.remove('on'));
-    S.taps=[]; clearAsrResult(); autoHash='';
+    S.taps=[]; clearAsrResult(); autoHash=''; updateRanges();
     wavePlayLoop(true); // chhoda toh wahi hissa automatic loop play
     clearTimeout(rbTimer); rbTimer=setTimeout(()=>{rebuild();scheduleAuto();},250);
   };
@@ -649,6 +655,7 @@ $('asrgo').addEventListener('click', async () => {
   // itself (Roman letters) — auto-generate, not a dead end.
   const msg = $('asrmsg'), bar = $('asrbar'); msg.className = 'hint'; bar.style.width = '2%';
   asrBusy = true; asrCancel = false; setLabel('asrgo', T('cancel'));
+  const clipKey = S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim(); // v26 stale-timing guard
   try {
     const model = $('asrmodel').value;
     asrTargetModel = model;
@@ -708,7 +715,7 @@ $('asrgo').addEventListener('click', async () => {
     if (asrCancel) { bar.style.width = '0'; msg.className = 'hint'; msg.textContent = T('aborted'); return; }
     if (!words.length) {
       const lyr0 = $('lyrics').value.trim();
-      if (lyr0) {
+      if (lyr0 && clipKey === S.fileName + '|' + S.start + '|' + S.len + '|' + lyr0) {
         // Never dead-end: synced timing already tried first; now even timing so video still works.
         const lines0 = LCVCore.linesOf(lyr0, true);
         S.asrRel = LCVCore.wordsEven(lines0, S.len);
@@ -752,6 +759,10 @@ $('asrgo').addEventListener('click', async () => {
       updateLyrNums(); updateLyrInfo();
       autoHash = S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim();
     }
+    if (clipKey !== S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim()) {
+      // clip badal gaya (30->60 etc): purani timing naye hisse par mat lagao
+      autoHash = ''; scheduleAuto(); return;
+    }
     S.asrRel = inRange;
     S.method = 'auto'; markMethod();
     asrStopTimer();
@@ -786,7 +797,9 @@ function bestStartFor(len) {
   return Math.min(Math.round(best * per * 2) / 2, Math.max(0, S.songDur - len));
 }
 function setDuration(mode) {
-  if (!S.buf) return;
+  S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
+  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
+  if (!S.buf) { S.len = mode === 'full' ? S.len : +mode; return; }
   const len = mode === 'full' ? Math.floor(S.songDur) : Math.min(+mode, Math.floor(S.songDur));
   S.len = Math.max(10, len);
   S.start = mode === 'full' ? 0 : bestStartFor(S.len);
@@ -1341,7 +1354,13 @@ async function updateCaps() {
 }
 $('inclaudio').addEventListener('change', updateCaps);
 $('make').addEventListener('click', async () => {
-  if (!S.project) return; stopAll();
+  if (!S.buf && !S.project) return; stopAll();
+  updateRanges(); // sliders/waveform ki latest value hi sach hai
+  if (S.method === 'auto' && S.buf && $('lyrics').value.trim() && !S.asrRel) {
+    if (!trySyncedTiming()) { scheduleAuto(); toast('⏳ Lyrics timing match ho raha hai, phir download dabao'); return; }
+  }
+  if (!S.project || S.project.duration !== S.len || (S.project.audio && S.project.audio.start !== S.start)) rebuild();
+  if (!S.project) return;
   S.abort = new AbortController(); $('result').hidden = true; $('expbox').hidden = false; $('make').disabled = true;
   $('expmsg').className = 'hint'; $('expbar').style.width = '0%'; $('exppct').textContent = '0%';
   let lock = null; try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ }
