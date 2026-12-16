@@ -1,3 +1,6 @@
+## v39
+- Song search: gaana type karte hi related sabhi songs suggestions dropdown me aate hain (LRCLIB, synced wale pehle); koi bhi select karo, lyrics automatic lag jate hain. Step 1 search + Auto wala Gaana box dono par kaam karta hai.
+
 ## v38
 - Camera pan editor ko frame se bahar dhakel raha tha (khaali blue background) — fix: pan sign sahi + hard clamp, panel edges frame ko cover karte hain; zoom pulse/drift ke baad bhi final clamp, editor hamesha visible.
 

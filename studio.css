@@ -498,3 +498,16 @@ input,select,textarea{font-size:16px}
 #s1{border-color:rgba(56,232,255,.35)}
 #make{min-height:68px;font-size:19px}
 @media(max-width:900px){.layout{display:flex;flex-direction:column}.studio{position:static;max-height:none;overflow:visible;width:100%}.col-controls{width:100%}}
+
+/* v39 song search suggestions */
+.suggest-box{margin-top:8px;border:1px solid rgba(56,232,255,.35);border-radius:16px;background:rgba(8,10,20,.96);overflow:auto;max-height:340px;box-shadow:0 18px 40px -18px rgba(0,0,0,.8)}
+.suggest-box[hidden]{display:none}
+.suggest-item{display:flex;gap:10px;align-items:center;width:100%;text-align:left;background:transparent;border:0;border-bottom:1px solid rgba(255,255,255,.07);color:inherit;padding:12px 14px;cursor:pointer;font:inherit}
+.suggest-item:last-child{border-bottom:0}
+.suggest-item:hover,.suggest-item.on{background:linear-gradient(135deg,rgba(56,232,255,.16),rgba(255,92,214,.16))}
+.suggest-ico{font-size:20px;flex:0 0 auto}
+.suggest-main{min-width:0;flex:1;display:grid;gap:2px}
+.suggest-main b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggest-main small{opacity:.72;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.suggest-badge{flex:0 0 auto;font-size:11px;font-weight:800;padding:4px 8px;border-radius:999px;background:rgba(61,255,158,.16);color:#3dff9e}
+.suggest-empty{padding:12px 14px;opacity:.8}

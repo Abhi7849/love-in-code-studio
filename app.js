@@ -1151,11 +1151,134 @@ $('lyrwhisper').addEventListener('click', () => {
   if (!asrBusy) $('asrgo').click();
 });
 $('songname').addEventListener('keydown', (e) => { if (e.key === 'Enter') autoGenerateLyrics(); });
-let songNameTimer = null;
-$('songname').addEventListener('input', () => {
-  clearTimeout(songNameTimer);
-  songNameTimer = setTimeout(() => { if ($('songname').value.trim().length >= 4) autoGenerateLyrics(); }, 900);
-});
+
+// ---- v39: song search suggestions (type karte hi related songs) ----
+const suggestCache = new Map();
+function suggestFmtDur(sec) {
+  sec = Math.round(+sec || 0); if (!sec) return '';
+  return Math.floor(sec / 60) + ':' + String(sec % 60).padStart(2, '0');
+}
+function rankSuggestions(hits, q) {
+  const nq = normKey(q), seen = new Map();
+  for (const h of hits) {
+    if (!h || !(h.plainLyrics || h.syncedLyrics) || !h.trackName) continue;
+    const key = [normKey(h.trackName), normKey(h.artistName), normKey(h.albumName), Math.round((+h.duration || 0) / 5)].join('|');
+    const prev = seen.get(key);
+    const richness = (h.syncedLyrics ? 2 : 0) + (h.plainLyrics ? 1 : 0);
+    if (!prev || richness > prev._rich) { h._rich = richness; seen.set(key, h); }
+  }
+  const score = (h) => {
+    const t = normKey(h.trackName), a = normKey(h.artistName);
+    let sc = 0;
+    if (t === nq) sc += 100; else if (t.startsWith(nq)) sc += 80;
+    else if ((' ' + t + ' ').includes(' ' + nq + ' ')) sc += 60;
+    else if (t.includes(nq)) sc += 40;
+    if (a.includes(nq)) sc += 25;
+    if (h.syncedLyrics) sc += 15;
+    if (h.plainLyrics) sc += 5;
+    return sc;
+  };
+  return [...seen.values()].sort((x, y) => score(y) - score(x)).slice(0, 20);
+}
+async function fetchSuggestions(q, signal) {
+  const key = normKey(q);
+  if (suggestCache.has(key)) return suggestCache.get(key);
+  const urls = [
+    'https://lrclib.net/api/search?' + new URLSearchParams({ q }),
+    'https://lrclib.net/api/search?' + new URLSearchParams({ track_name: q }),
+  ];
+  const all = await Promise.all(urls.map(async (u) => {
+    try { const r = await fetch(u, { signal }); return r.ok ? await r.json() : []; }
+    catch (e) { if (e && e.name === 'AbortError') throw e; return []; }
+  }));
+  const out = rankSuggestions(all.flat(), q);
+  suggestCache.set(key, out);
+  return out;
+}
+function pickSuggestion(hit) {
+  const title = [hit.artistName, hit.trackName].filter(Boolean).join(' - ');
+  const plain = hit.plainLyrics || String(hit.syncedLyrics || '').replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
+  if ($('songsearch')) $('songsearch').value = title;
+  setLyrics(plain, title, hit.syncedLyrics || '', hit.duration || 0);
+  if ($('title')) $('title').value = String(hit.trackName || title).slice(0, 28);
+  const msg = $('lyrmsg');
+  if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', title); }
+  toast('🎵 ' + title);
+}
+function attachSongSuggest(input) {
+  if (!input) return;
+  const box = document.createElement('div');
+  box.className = 'suggest-box'; box.hidden = true;
+  box.setAttribute('role', 'listbox'); box.setAttribute('aria-label', 'Related songs');
+  const anchor = input.id === 'songname' ? (input.closest('.row') || input) : input;
+  anchor.after(box);
+  let timer = null, seq = 0, ctl = null, items = [], active = -1;
+  const hide = () => { box.hidden = true; active = -1; };
+  const mark = () => [...box.querySelectorAll('.suggest-item')].forEach((el, i) => {
+    el.classList.toggle('on', i === active);
+    if (i === active) el.scrollIntoView({ block: 'nearest' });
+  });
+  const showText = (txt) => {
+    box.innerHTML = ''; const d = document.createElement('div');
+    d.className = 'suggest-empty'; d.textContent = txt; box.appendChild(d); box.hidden = false;
+  };
+  const render = (hits) => {
+    items = hits; active = -1; box.innerHTML = '';
+    if (!hits.length) { showText('Koi gaana nahi mila — naam thoda badal ke try karo'); return; }
+    hits.forEach((hit, i) => {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'suggest-item'; b.setAttribute('role', 'option');
+      const ico = document.createElement('span'); ico.className = 'suggest-ico'; ico.textContent = '🎵';
+      const main = document.createElement('span'); main.className = 'suggest-main';
+      const t = document.createElement('b'); t.textContent = hit.trackName || '';
+      const sub = document.createElement('small');
+      sub.textContent = [hit.artistName, hit.albumName, suggestFmtDur(hit.duration)].filter(Boolean).join(' • ');
+      main.append(t, sub); b.append(ico, main);
+      if (hit.syncedLyrics) {
+        const badge = document.createElement('span');
+        badge.className = 'suggest-badge'; badge.textContent = '⏱ Sync';
+        b.appendChild(badge);
+      }
+      b.addEventListener('mousedown', (e) => { e.preventDefault(); hide(); pickSuggestion(hit); });
+      b.addEventListener('mouseenter', () => { active = i; mark(); });
+      box.appendChild(b);
+    });
+    box.hidden = false;
+  };
+  const search = async () => {
+    const q = input.value.trim();
+    if (q.length < 2) { hide(); return; }
+    const my = ++seq;
+    if (ctl) ctl.abort();
+    ctl = new AbortController();
+    const killer = setTimeout(() => ctl.abort(), 9000);
+    showText('🔎 Related songs dhoondh raha hai…');
+    try {
+      const hits = await fetchSuggestions(q, ctl.signal);
+      if (my === seq && input.value.trim() === q) render(hits);
+    } catch (e) {
+      if (my === seq && !(e && e.name === 'AbortError')) showText('Search nahi hua — net check karke phir type karo');
+    } finally { clearTimeout(killer); }
+  };
+  input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 280); });
+  input.addEventListener('focus', () => { if (input.value.trim().length >= 2 && box.children.length) box.hidden = false; });
+  input.addEventListener('blur', () => setTimeout(hide, 180));
+  input.addEventListener('keydown', (e) => {
+    if (box.hidden || !items.length) return;
+    if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
+      e.preventDefault();
+      active = e.key === 'ArrowDown'
+        ? Math.min(items.length - 1, active + 1)
+        : Math.max(0, active - 1);
+      mark();
+    } else if (e.key === 'Enter' && active >= 0) {
+      e.preventDefault(); e.stopPropagation(); hide(); pickSuggestion(items[active]);
+    } else if (e.key === 'Escape') hide();
+  }, true);
+}
+attachSongSuggest($('songsearch'));
+attachSongSuggest($('songname'));
+
 $('lyrpaste').addEventListener('click', async () => {
   $('lyrics').focus();
   try {
