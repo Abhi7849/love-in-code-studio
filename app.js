@@ -1,5 +1,6 @@
 (function () {
 'use strict';
+window.__lcvVersion = '11';
 const $ = (id) => document.getElementById(id);
 const STR = {
   en: {
@@ -186,7 +187,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=2'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=11'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -521,7 +522,7 @@ function runAsr(payload) {
     const id = ++asrRunId;
     asrPending = { id, resolve, reject };
     if (!asrWorker) {
-      asrWorker = new Worker('asr-worker.js?v=4', { type: 'module' });
+      asrWorker = new Worker('asr-worker.js?v=11', { type: 'module' });
       asrWorker.onmessage = asrWorkerMessage;
       asrWorker.onerror = (e) => {
         const p = asrPending; asrPending = null;
@@ -1384,6 +1385,7 @@ if ($('agentgrid')) {
     inp.focus();
   });
   $('apikey').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('apikeysave').click(); } });
+  window.__lcvKeyBound = true;
   $('apikeysave').addEventListener('click', () => {
     const msg = $('apikeymsg');
     const say = (t, ok) => { if (msg) { msg.textContent = t; msg.className = 'hint' + (ok ? ' ok' : ''); } toast(t); };
@@ -1465,7 +1467,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '10';
+  var APP_VERSION = '11';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
@@ -1500,7 +1502,11 @@ if ($('agentgrid')) {
         var el = document.getElementById('vermsg');
         if (v && String(v.version) !== APP_VERSION) {
           var b = document.getElementById('updatebanner'); if (b) b.hidden = false;
-          if (el) el.textContent = '✨ Naya version ' + v.version + ' available hai (tumhara version ' + APP_VERSION + ').';
+          if (el) el.textContent = '✨ Naya version ' + v.version + ' available hai (tumhara version ' + APP_VERSION + '). Auto update ho raha hai…';
+          try { if (sessionStorage.getItem('lcv_auto_reloaded') !== String(v.version)) {
+            sessionStorage.setItem('lcv_auto_reloaded', String(v.version));
+            setTimeout(function () { location.replace(location.pathname + '?v=' + v.version + '&t=' + Date.now()); }, 800);
+          } } catch (e) {}
           logError('update', 'naya version ' + v.version + ' mila');
         } else if (el) el.textContent = '✅ Tum latest version (' + APP_VERSION + ') par ho. Update auto-check on hai.';
       })
@@ -1511,16 +1517,29 @@ if ($('agentgrid')) {
       });
   }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
-    navigator.serviceWorker.register('sw.js').then(function (reg) {
+    var hadController = !!navigator.serviceWorker.controller;
+    navigator.serviceWorker.addEventListener('controllerchange', function () {
+      if (!hadController) return; // pehli baar SW laga, reload ki zarurat nahi
+      try { if (sessionStorage.getItem('lcv_sw_reloaded') === APP_VERSION) return;
+            sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
+      location.reload();
+    });
+    navigator.serviceWorker.register('sw.js?v=11', { updateViaCache: 'none' }).then(function (reg) {
+      reg.update().catch(function () {});
+      setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {
         var b = document.getElementById('updatebanner'); if (b) b.hidden = false;
+        var nw = reg.installing;
+        if (nw) nw.addEventListener('statechange', function () {
+          if (nw.state === 'installed' && navigator.serviceWorker.controller) nw.postMessage('SKIP_WAITING');
+        });
       });
     }).catch(function (e) { logError('service-worker', e && e.message); });
   }
   checkUpdate(false);
   setInterval(function () { checkUpdate(false); }, 5 * 60 * 1000);
   var rb = document.getElementById('updatereload');
-  if (rb) rb.addEventListener('click', function () { location.reload(); });
+  if (rb) rb.addEventListener('click', function () { location.replace(location.pathname + '?v=' + APP_VERSION + '&t=' + Date.now()); });
   var cu = document.getElementById('checkupdate');
   if (cu) cu.addEventListener('click', function () { checkUpdate(true); if (window.__lcvToast) window.__lcvToast('Update check ho raha hai…'); });
   var ce = document.getElementById('copyerrors');

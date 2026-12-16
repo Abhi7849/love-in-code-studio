@@ -1,19 +1,32 @@
-// Love in Code Studio service worker: network-first so new versions arrive
-// automatically, cache only as offline fallback. No personal data anywhere.
-const CACHE = 'lcv-cache-v4';
-self.addEventListener('install', (e) => { self.skipWaiting(); });
+// Love in Code Studio service worker v11.
+// Root-cause fix: purana SW fetch(e.request) HTTP cache se purana
+// index.html/app.js utha raha tha, isliye naya key-store handler user tak
+// pahunch hi nahi raha tha. Ab har same-origin GET cache:'no-store' se
+// network se aata hai; cache sirf offline fallback hai.
+const CACHE = 'lcv-cache-v11';
+self.addEventListener('install', () => { self.skipWaiting(); });
+self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
-  e.waitUntil(caches.keys().then((ks) => Promise.all(ks.filter((k) => k !== CACHE).map((k) => caches.delete(k)))).then(() => self.clients.claim()));
+  e.waitUntil(
+    caches.keys()
+      .then((ks) => Promise.all(ks.map((k) => caches.delete(k)))) // purane saare cache saaf
+      .then(() => self.clients.claim())
+  );
 });
 self.addEventListener('fetch', (e) => {
   if (e.request.method !== 'GET') return;
   const url = new URL(e.request.url);
-  if (url.origin !== location.origin) return; // lyrics APIs etc: untouched
+  if (url.origin !== location.origin) return; // lyrics/provider APIs untouched
   e.respondWith(
-    fetch(e.request).then((res) => {
-      const copy = res.clone();
-      caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
-      return res;
-    }).catch(() => caches.match(e.request))
+    fetch(e.request, { cache: 'no-store' })
+      .then((res) => {
+        if (res && res.ok) {
+          const copy = res.clone();
+          caches.open(CACHE).then((c) => c.put(e.request, copy)).catch(() => {});
+        }
+        return res;
+      })
+      .catch(() => caches.match(e.request, { ignoreSearch: true })
+        .then((hit) => hit || caches.match('index.html', { ignoreSearch: true })))
   );
 });
