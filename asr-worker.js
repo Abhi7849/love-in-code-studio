@@ -4,25 +4,66 @@
  * Input:  { type:'run', id, model, device, pcm: Float32Array, opts }
  * Output: load/device/run/progress/done/error messages.
  */
-import { pipeline } from 'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm';
+// Dynamic import with CDN fallbacks: a static import failure kills the whole
+// worker with a vague error (the "Speech model yahan nahi chal paya" bug).
+const CDNS = [
+  'https://cdn.jsdelivr.net/npm/@huggingface/transformers@3.8.1/+esm',
+  'https://unpkg.com/@huggingface/transformers@3.8.1?module',
+  'https://esm.sh/@huggingface/transformers@3.8.1',
+];
+let pipelineFn = null, cdnError = '';
+async function getPipeline() {
+  if (pipelineFn) return pipelineFn;
+  for (const url of CDNS) {
+    try {
+      const mod = await import(url);
+      if (mod.env) { mod.env.allowLocalModels = false; mod.env.useBrowserCache = true; }
+      pipelineFn = mod.pipeline;
+      return pipelineFn;
+    } catch (e) { cdnError = String((e && e.message) || e); }
+  }
+  throw new Error('Whisper library load nahi hui (internet/CDN): ' + cdnError.slice(0, 120));
+}
 
-let pipe = null, key = '';
-
+let pipe = null, key = '', loadedModel = '', loadedDevice = '';
 const post = (m) => self.postMessage(m);
+const TINY = 'Xenova/whisper-tiny';
 
-async function load(model, device, id) {
+async function loadOnce(model, device, id) {
+  const pipeline = await getPipeline();
   const o = {
     device,
     progress_callback: (p) => {
-      if (p && p.status === 'progress' && p.progress != null) post({ type: 'progress', id, p: p.progress });
+      if (p && p.status === 'progress' && p.progress != null) post({ type: 'progress', id, p: p.progress / 100 });
     },
   };
-  // Whisper is very sensitive to encoder quantization, so keep the encoder in fp32 and only
-  // quantize the autoregressive decoder. Forced fp16 was much slower on some AMD/Windows GPUs.
+  // Small quantized weights: base fp32 encoder + q4 decoder was too heavy for
+  // many phones (OOM / silent fail). q8 on CPU is ~40 MB for tiny.
   if (device === 'webgpu') o.dtype = { encoder_model: 'fp32', decoder_model_merged: 'q4' };
-  pipe = await pipeline('automatic-speech-recognition', model, o);
-  key = model + '|' + device;
-  return pipe;
+  else o.dtype = 'q8';
+  post({ type: 'model', id, model, device });
+  const p = await pipeline('automatic-speech-recognition', model, o);
+  pipe = p; key = model + '|' + device; loadedModel = model; loadedDevice = device;
+  return p;
+}
+
+// Try requested model/device, then CPU, then tiny on CPU. Never dead-end
+// just because base/small or WebGPU failed on this phone.
+async function load(model, device, id) {
+  if (pipe && key === model + '|' + device) return pipe;
+  const attempts = [[model, device]];
+  if (device !== 'wasm') attempts.push([model, 'wasm']);
+  if (model !== TINY) attempts.push([TINY, 'wasm']);
+  let lastErr = null;
+  for (const [m, d] of attempts) {
+    try {
+      post({ type: 'load', id, device: d });
+      await loadOnce(m, d, id);
+      if (d !== device) post({ type: 'device', id, device: d, fellBack: true });
+      return pipe;
+    } catch (e) { lastErr = e; pipe = null; key = ''; }
+  }
+  throw lastErr || new Error('model load failed');
 }
 
 // Whisper's 30 s window regularly collapses to "[MUSIK]" on sung audio: the first half of a
@@ -87,34 +128,23 @@ self.onmessage = async (e) => {
   if (d.type !== 'run') return;
   const { id, model, pcm, opts } = d;
   const sr = Number(d.sr) || 16000;
-  let device = d.device === 'webgpu' ? 'webgpu' : 'wasm';
+  const wantDevice = d.device === 'webgpu' ? 'webgpu' : 'wasm';
   try {
-    if (!pipe || key !== model + '|' + device) {
-      post({ type: 'load', id, device });
-      try { await load(model, device, id); }
-      catch (err) {
-        if (device !== 'webgpu') throw err;
-        device = 'wasm';
-        post({ type: 'load', id, device });
-        post({ type: 'device', id, device, fellBack: true });
-        await load(model, device, id);
-      }
-      post({ type: 'device', id, device });
-    }
-    post({ type: 'run', id, device });
+    await load(model, wantDevice, id);
+    post({ type: 'device', id, device: loadedDevice });
+    post({ type: 'run', id, device: loadedDevice });
     let chunks;
     try {
-      chunks = await transcribe(pcm, opts, id, device, sr);
+      chunks = await transcribe(pcm, opts, id, loadedDevice, sr);
     } catch (err) {
-      if (device !== 'webgpu') throw err;
-      device = 'wasm';
-      post({ type: 'load', id, device });
-      post({ type: 'device', id, device, fellBack: true });
-      await load(model, device, id);
-      post({ type: 'run', id, device });
-      chunks = await transcribe(pcm, opts, id, device, sr);
+      // Inference failed (GPU OOM etc.): retry once on tiny + CPU.
+      if (loadedModel === TINY && loadedDevice === 'wasm') throw err;
+      pipe = null; key = '';
+      await load(TINY, 'wasm', id);
+      post({ type: 'device', id, device: 'wasm', fellBack: true });
+      post({ type: 'run', id, device: 'wasm' });
+      chunks = await transcribe(pcm, opts, id, 'wasm', sr);
     }
-    // Keep the reply structured-cloneable (no tokens / BigInt).
     post({ type: 'done', id, out: { text: '', chunks } });
   } catch (err) {
     post({ type: 'error', id, message: String((err && err.message) || err) });

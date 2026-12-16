@@ -66,3 +66,8 @@ Sirf wahi content download karo jiska haq tumhare paas ho.
 Based on the open-source [lyric-code-video](https://github.com/BalRpehh/lyric-code-video)
 by BalRpehh (MIT License — see [LICENSE](LICENSE)). Adapted and rebranded
 as Love in Code Studio by [Abhishek Pradhan](https://github.com/Abhi7849).
+
+## Timing fix + Agents (2026-12-16)
+- **Synced lyrics timing first:** LRCLIB `syncedLyrics` timestamps are used automatically when available — instant exact timing, no Whisper download needed. Whisper is only a fallback.
+- **Whisper reliability:** tiny model is default (phone-friendly, q8 CPU), CDN fallbacks (jsDelivr/unpkg/esm.sh), automatic fallback WebGPU → CPU → tiny, and the real error detail is shown instead of a dead end. Tap-sync remains last fallback.
+- **Agents Team + API Key:** 12 agents (Solver, Checker/Verify, Research, Coding, Best Editing ⭐, Memory, Planner, Browser, Design, Data, Voice, Reel/Social). Entering an API key marks them ACTIVE. The key is stored **only in your browser's localStorage** — never committed to this repo, never uploaded. Do not share your key; remove it on shared computers.

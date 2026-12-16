@@ -29,7 +29,7 @@ const STR = {
     asrgo: 'Detect word timing', asrload: 'Loading the model…', asrrun: 'Listening to the song…', asrok: (m, t) => `Done. ${m}/${t} lyric words matched.`, asrdone: (n) => `Done. Lyrics auto-generated from the song (${n} words, Roman letters). Edit any wrong word in the box.`,
     asr_tiny: 'Whisper tiny (~40 MB, fast)', asr_base: 'Whisper base (~80 MB, better)', asr_small: 'Whisper small (~250 MB, most accurate, slow)', asr_auto: 'Auto language',
     asrdev_auto: 'Auto device', asrdev_cpu: 'CPU (safe)', asrdev_gpu: 'GPU (fast)',
-    asrfail: 'Could not run the speech model here. Use “Tap along” instead.',
+    asrfail: 'Speech model could not run here. Synced-lyrics timing or “Tap along” will still work.', syncedok: (n) => `✔ Synced lyrics timing applied (${n} lines) — Whisper not needed.`, syncedhint: 'Timing comes from synced lyrics (LRCLIB) when available; Whisper is only a fallback.',
     asrslow: 'still running on the CPU — tiny is much faster',
     asrslowclip: 'Whisper small is the reliable choice for singing; a 1-minute clip can take a few minutes. Base is faster but often misses the first verse. If the GPU feels slow, Auto retries on CPU.',
     asrbasehint: 'Whisper base is fast but often misses words in singing. If the timing looks off, choose Whisper small and detect again.',
@@ -69,7 +69,7 @@ const STR = {
     asrgo: 'Whisper se timing pata karo', asrload: 'Model load ho raha hai…', asrrun: 'Gaana sun raha hai…', asrok: (m, t) => `Ho gaya. ${m}/${t} lyric words match hue.`, asrdone: (n) => `Ho gaya. Gaane se lyrics auto ban gaye (${n} words, Roman letters me). Galat word box me theek kar lena.`,
     asr_tiny: 'Whisper tiny (~40 MB, fast)', asr_base: 'Whisper base (~80 MB, better)', asr_small: 'Whisper small (~250 MB, sabse sahi, slow)', asr_auto: 'Language auto',
     asrdev_auto: 'Device auto', asrdev_cpu: 'CPU (safe)', asrdev_gpu: 'GPU (fast)',
-    asrfail: 'Speech model yahan nahi chal paya. Tap wala tareeka use karo.',
+    asrfail: 'Speech model yahan nahi chal paya. Synced lyrics timing ya Tap wala tareeka chalega.', syncedok: (n) => `✔ Synced lyrics se timing lag gaya (${n} lines) — Whisper ki zaroorat nahi.`, syncedhint: 'Synced lyrics mile toh timing wahi se lagta hai; Whisper sirf fallback hai.',
     asrslow: 'CPU par abhi chal raha hai — tiny zyada fast hai',
     asrslowclip: 'Gaane ke liye Whisper small sabse bharosemand hai; 1 minute ki clip me kuch minute lag sakte hain. Base fast hai par aksar pehla hissa miss kar deta hai.',
     asrbasehint: 'Whisper base fast hai par gaane me words miss kar sakta hai. Timing galat lage toh Whisper small chuno aur phir se detect karo.',
@@ -109,7 +109,7 @@ const STR = {
     asrgo: 'Deteksi timing kata', asrload: 'Memuat model…', asrrun: 'Mendengarkan lagu…', asrok: (m, t) => `Selesai. ${m}/${t} kata lirik cocok.`, asrdone: (n) => `Selesai. Lirik dibuat otomatis dari lagu (${n} kata, huruf Roman). Perbaiki kata yang salah di kotak.`,
     asr_tiny: 'Whisper tiny (~40 MB, cepat)', asr_base: 'Whisper base (~80 MB, lebih baik)', asr_small: 'Whisper small (~250 MB, paling akurat, lambat)', asr_auto: 'Deteksi bahasa otomatis',
     asrdev_auto: 'Perangkat otomatis', asrdev_cpu: 'CPU (aman)', asrdev_gpu: 'GPU (cepat)',
-    asrfail: 'Model suara tidak bisa jalan di sini. Pakai “Ketuk” saja.',
+    asrfail: 'Model suara tidak bisa jalan di sini. Timing lirik tersinkron atau “Ketuk” tetap bisa.', syncedok: (n) => `✔ Timing lirik tersinkron dipakai (${n} baris) — Whisper tidak perlu.`, syncedhint: 'Timing dari lirik tersinkron bila ada; Whisper hanya cadangan.',
     asrslow: 'masih jalan di CPU — tiny jauh lebih cepat',
     asrslowclip: 'Whisper small paling andal untuk nyanyian; klip 1 menit bisa beberapa menit. Base lebih cepat tapi sering melewatkan bait awal. Kalau GPU lambat, Auto akan mencoba lagi di CPU.',
     asrbasehint: 'Whisper base cepat tapi sering melewatkan kata di nyanyian. Kalau timing terasa meleset, pilih Whisper small lalu deteksi ulang.',
@@ -313,7 +313,7 @@ function updateRanges() {
   drawWave();
 }
 let rbTimer = null;
-['start', 'len'].forEach((id) => $(id).addEventListener('input', () => { updateRanges(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 250); }));
+['start', 'len'].forEach((id) => $(id).addEventListener('input', () => { updateRanges(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 600); }));
 $('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 400); });
 $('title').addEventListener('input', () => { S.presetPicked = true; clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 400); });
 $('res').addEventListener('change', () => { S.presetPicked = true; rebuild(); });
@@ -399,6 +399,23 @@ let asrWorker = null, asrPending = null, asrRunId = 0;
 
 // A timing result is only valid for the lyrics and clip it was detected from. Clear the old
 // "Done" message when either changes, so an Even/Tap export cannot silently reuse stale timing.
+let syncedTiming = null; // {lines:[{t,text}], title} from LRCLIB syncedLyrics
+function trySyncedTiming() {
+  if (!syncedTiming || !window.SyncedLyrics || !S.buf) return false;
+  const box = $('lyrics').value.trim();
+  if (!box) return false;
+  if (SyncedLyrics.overlapRatio(syncedTiming.lines, box) < 0.45) return false;
+  const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
+  const built = SyncedLyrics.buildSyncedWords(syncedTiming.lines, S.start, S.len, tr);
+  if (built.usedLines < 2 || built.words.length < 4) return false;
+  S.asrRel = built.words; S.asrInfo = T('syncedok', built.usedLines);
+  S.method = 'auto'; markMethod();
+  const bar = $('asrbar'), msg = $('asrmsg');
+  if (bar) bar.style.width = '100%';
+  if (msg) { msg.className = 'hint ok'; msg.textContent = S.asrInfo; }
+  updateTimeMsg(); rebuild();
+  return true;
+}
 function clearAsrResult() {
   S.asrRel = null; S.asrInfo = '';
   if (asrBusy) return;
@@ -460,6 +477,12 @@ function asrWorkerMessage(e) {
     $('asrbar').style.width = '10%';
     return;
   }
+  if (d.type === 'model') {
+    if (d.model) { asrTargetModel = d.model; const sel = $('asrmodel'); if (sel) sel.value = d.model; }
+    if (d.device) asrDevice = d.device;
+    $('asrmsg').textContent = T('asrload') + ' (' + String(d.model || '').split('/').pop() + ' · ' + (d.device === 'webgpu' ? 'GPU' : 'CPU') + ')';
+    return;
+  }
   if (d.type === 'device') {
     asrDevice = d.device;
     if (d.fellBack) asrGpuBroken = true;
@@ -498,7 +521,7 @@ function runAsr(payload) {
     const id = ++asrRunId;
     asrPending = { id, resolve, reject };
     if (!asrWorker) {
-      asrWorker = new Worker('asr-worker.js?v=3', { type: 'module' });
+      asrWorker = new Worker('asr-worker.js?v=4', { type: 'module' });
       asrWorker.onmessage = asrWorkerMessage;
       asrWorker.onerror = (e) => {
         const p = asrPending; asrPending = null;
@@ -521,6 +544,8 @@ function cancelAsr() {
 $('asrgo').addEventListener('click', async () => {
   if (asrBusy) { cancelAsr(); $('asrgo').disabled = true; return; }
   if (!S.buf) { toast(T('needsong')); return; }
+  // Synced LRCLIB timestamps first: instant, exact, no model download.
+  if ($('lyrics').value.trim() && trySyncedTiming()) return;
   // No lyrics in the box? Whisper transcribes the song and fills the box
   // itself (Roman letters) — auto-generate, not a dead end.
   const msg = $('asrmsg'), bar = $('asrbar'); msg.className = 'hint'; bar.style.width = '2%';
@@ -613,7 +638,7 @@ $('asrgo').addEventListener('click', async () => {
     if (asrCancel || (err && err.canceled)) {
       bar.style.width = '0'; msg.className = 'hint'; msg.textContent = T('aborted');
     } else {
-      console.error(err); bar.style.width = '0'; msg.className = 'hint err'; msg.textContent = T('asrfail');
+      console.error(err); bar.style.width = '0'; msg.className = 'hint err'; msg.textContent = T('asrfail') + (err && err.message ? ' [' + String(err.message).slice(0, 140) + ']' : '');
       killAsrWorker();
     }
   } finally {
@@ -675,7 +700,10 @@ $('tapply').addEventListener('click', applyTimeRange);
 // ---- Step 2: Auto Generate lyrics (any language -> Roman) / Paste yourself ----
 let lyrOriginal = '', lyrAutoBusy = false;
 function romanOn() { const c = $('romanize'); return !c || c.checked; }
-function setLyrics(text, sourceName) {
+function setLyrics(text, sourceName, syncedText) {
+  syncedTiming = syncedText && window.SyncedLyrics
+    ? { lines: SyncedLyrics.parseSyncedLyrics(syncedText), title: sourceName || '' } : null;
+  if (syncedTiming && syncedTiming.lines.length < 2) syncedTiming = null;
   lyrOriginal = String(text || '').trim();
   const shown = romanOn() && window.RomanLyrics ? RomanLyrics.toRoman(lyrOriginal) : lyrOriginal;
   $('lyrics').value = shown;
@@ -775,7 +803,7 @@ function scoreLyricsHit(hit, parsed) {
     if (na && ha && (ha === na || wordIn(ha, na) || wordIn(na, ha))) { score += 30; break; }
   }
   if (hit.plainLyrics) score += 10;
-  if (hit.syncedLyrics) score += 5;
+  if (hit.syncedLyrics) score += 18;
   return score;
 }
 async function fetchLyricsSmart(raw, authorHint) {
@@ -808,7 +836,7 @@ async function fetchLyricsSmart(raw, authorHint) {
   const need = parsed.artists.length ? 65 : 50;
   if (best && bestScore >= need) {
     const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
-    return { plain, track: best.trackName || parsed.tracks[0],
+    return { plain, synced: best.syncedLyrics || '', duration: best.duration || 0, track: best.trackName || parsed.tracks[0],
              title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw,
              source: 'LRCLIB' };
   }
@@ -840,7 +868,7 @@ async function autoGenerateLyrics(nameHint) {
   try {
     const got = await fetchLyricsSmart(name);
     if (!got) { msg.className = 'hint err'; msg.textContent = T('lyr_notfound'); return; }
-    setLyrics(got.plain, got.title);
+    setLyrics(got.plain, got.title, got.synced);
     $('title').value = (got.track || name).slice(0, 28);
     msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
   } finally { lyrAutoBusy = false; }
@@ -1002,7 +1030,7 @@ async function ytFetchLyrics() {
       msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return;
     }
     $('title').value = (got.track || 'song').slice(0, 28);
-    setLyrics(got.plain, got.title);
+    setLyrics(got.plain, got.title, got.synced);
     msg.className = 'hint ok';
     msg.textContent = S.buf ? T('ytgot2', got.title) : T('ytgot', got.title);
     scheduleAuto();
@@ -1022,6 +1050,8 @@ function scheduleAuto() {
   const lyr = $('lyrics').value.trim();
   if (!S.buf || !LCVCore.linesOf(lyr, true).length) return;
   const hash = S.fileName + '|' + S.start + '|' + S.len + '|' + lyr;
+  if (hash === autoHash && S.asrRel) return;
+  if (trySyncedTiming()) { autoHash = hash; return; }
   if (hash === autoHash) return;
   // instant preview right away
   if (!S.asrRel) { S.method = 'even'; markMethod(); rebuild(); }
@@ -1160,3 +1190,72 @@ markMethod(); updateLyrNums(); fillRange($('start')); fillRange($('len')); fillR
 loadPresets().then(() => { rebuild(); }).catch((e) => { console.error(e); $('pvempty').textContent = 'Could not load presets.json: ' + e.message; });
 window.__lcvApp = S;   // handy for debugging
 })();
+
+// ---- Agents team + API key (key ONLY in this browser's localStorage) ----
+// The key is never committed, never uploaded, and no API call is made from
+// this section. It only marks the team ACTIVE on this device. If a future
+// feature calls an AI provider, it must use the provider chosen here and
+// only after the user taps that feature.
+const AGENTS = [
+  ['Solver', '🧩', 'Problem tod ke step-by-step hal'],
+  ['Checker/Verify', '✔️', 'Kaam check karke proof deta hai'],
+  ['Research', '🔎', 'Jaankari dhundh ke laata hai'],
+  ['Coding', '💻', 'Code likhta aur fix karta hai'],
+  ['Best Editing', '⭐', 'Reel/video edit ka master'],
+  ['Memory', '🧠', 'Purani baatein yaad rakhta hai'],
+  ['Planner', '🗓️', 'Plan aur steps banata hai'],
+  ['Browser', '🌐', 'Website par kaam karta hai'],
+  ['Design', '🎨', 'Look, colour, layout'],
+  ['Data', '📊', 'Numbers aur list sambhalta hai'],
+  ['Voice', '🎙️', 'Bolna aur sunna'],
+  ['Reel/Social', '📱', 'Caption, hashtag, reel ideas'],
+];
+const AGENT_KEY = 'lcv_agent_api_key', AGENT_PROVIDER = 'lcv_agent_provider';
+function agentKeySaved() { try { return !!localStorage.getItem(AGENT_KEY); } catch (e) { return false; } }
+function renderAgents() {
+  const grid = $('agentgrid'); if (!grid) return;
+  const active = agentKeySaved();
+  grid.innerHTML = '';
+  AGENTS.forEach(([name, ico, role]) => {
+    const d = document.createElement('button');
+    d.type = 'button'; d.className = 'agent-card' + (name === 'Best Editing' ? ' star' : '');
+    d.innerHTML = '<span class="agent-ico"></span><b></b><small></small><span class="agent-status"></span>';
+    d.querySelector('.agent-ico').textContent = ico;
+    d.querySelector('b').textContent = name;
+    d.querySelector('small').textContent = role;
+    const st = d.querySelector('.agent-status');
+    st.textContent = active ? '● ACTIVE' : '○ OFF';
+    st.className = 'agent-status' + (active ? ' on' : '');
+    d.addEventListener('click', () => {
+      document.querySelectorAll('.agent-card').forEach((x) => x.classList.toggle('sel', x === d));
+      $('agentmsg').textContent = name + ' — ' + role + (active ? ' · ACTIVE hai ✅' : ' · API key daalo toh ACTIVE hoga');
+      $('agentmsg').className = 'hint' + (active ? ' ok' : '');
+    });
+    grid.appendChild(d);
+  });
+  const prov = $('apiprovider');
+  try { if (prov && localStorage.getItem(AGENT_PROVIDER)) prov.value = localStorage.getItem(AGENT_PROVIDER); } catch (e) {}
+  $('agentmsg').textContent = active
+    ? '✅ 12 agents ACTIVE hain. Key sirf is browser me saved hai.'
+    : 'API key daalte hi 12 agents ACTIVE ho jayenge.';
+  $('agentmsg').className = 'hint' + (active ? ' ok' : '');
+  const inp = $('apikey');
+  if (inp) inp.placeholder = active ? '•••••••• (saved hai, badalne ke liye nayi key daalo)' : 'Apni API key yahan paste karo';
+}
+if ($('agentgrid')) {
+  renderAgents();
+  $('apikeysave').addEventListener('click', () => {
+    const v = $('apikey').value.trim();
+    if (!v) { toast('Pehle API key paste karo'); return; }
+    try {
+      localStorage.setItem(AGENT_KEY, v);
+      localStorage.setItem(AGENT_PROVIDER, $('apiprovider').value);
+    } catch (e) { toast('Browser storage band hai, key save nahi hui'); return; }
+    $('apikey').value = '';
+    renderAgents(); toast('Agents ACTIVE ✅ Key sirf is browser me hai');
+  });
+  $('apikeyremove').addEventListener('click', () => {
+    try { localStorage.removeItem(AGENT_KEY); } catch (e) {}
+    $('apikey').value = ''; renderAgents(); toast('Key hata di, agents OFF');
+  });
+}

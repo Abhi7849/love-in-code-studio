@@ -7,7 +7,7 @@
 <title>Love in Code Studio — lyrics typed as code</title>
 <meta name="description" content="Love in Code Studio by Abhishek: gaana daalo, lyrics daalo, Whisper sync karega aur vertical video banega jisme lyrics code ki tarah type hote hain. Sab browser me, kuch upload nahi hota.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338e8ff'/%3E%3Cstop offset='1' stop-color='%23ff5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M18 43V21l20 11-20 11z' fill='%2306070c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css">
+<link rel="stylesheet" href="studio.css?v=2">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -229,8 +229,8 @@
         <div class="panel" id="autobox" hidden>
           <div class="field-grid">
             <select id="asrmodel">
-              <option value="Xenova/whisper-tiny">Whisper tiny (~40 MB, fast)</option>
-              <option value="Xenova/whisper-base" selected>Whisper base (~80 MB, better)</option>
+              <option value="Xenova/whisper-tiny" selected>Whisper tiny (~40 MB, fast, phone ke liye best)</option>
+              <option value="Xenova/whisper-base">Whisper base (~80 MB, better)</option>
               <option value="Xenova/whisper-small">Whisper small (~250 MB, most accurate, slow)</option>
             </select>
             <select id="asrlang">
@@ -259,8 +259,33 @@
           <button class="btn pink wide" id="asrgo" type="button" style="margin-top:10px"><span class="lbl"></span></button>
           <div class="bar"><div id="asrbar"></div></div>
           <div class="hint" id="asrmsg" aria-live="polite"></div>
+          <p class="hint" data-t="syncedhint" style="margin-top:6px"></p>
         </div>
         <div id="timemsg" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card step" id="sagents">
+        <div class="step-head">
+          <span class="step-num">🤖</span>
+          <h2><i>Agents Team + API Key</i></h2>
+          <span class="step-check" aria-hidden="true">✓</span>
+        </div>
+        <div id="agentgrid" class="agent-grid" aria-label="12 agents"></div>
+        <label class="l" for="apiprovider">API provider chuno</label>
+        <select id="apiprovider" style="width:100%">
+          <option value="openai">OpenAI</option>
+          <option value="gemini">Google Gemini</option>
+          <option value="claude">Anthropic Claude</option>
+          <option value="other">Other</option>
+        </select>
+        <label class="l" for="apikey">API key</label>
+        <input id="apikey" type="password" autocomplete="off" spellcheck="false" placeholder="Apni API key yahan paste karo" style="width:100%">
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="apikeysave" type="button">Key save karo · Agents ACTIVE</button>
+          <button class="btn ghost" id="apikeyremove" type="button">Key hatao</button>
+        </div>
+        <p class="hint" style="margin-top:10px">🔒 <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai. GitHub/code me kabhi commit nahi hoti, kahin upload/send nahi hoti. Kisi ko key mat bhejo. Shared/public computer par key mat daalo — kaam ho jaye toh “Key hatao” dabao.</p>
+        <div id="agentmsg" class="hint" aria-live="polite"></div>
       </section>
     </div>
 
@@ -328,8 +353,9 @@
 <script src="engine.js"></script>
 <script src="lcv-core.js"></script>
 <script src="roman.js?v=2"></script>
+<script src="synced.js?v=1"></script>
 <script src="mp4mux.js"></script>
 <script src="exporter.js"></script>
-<script src="app.js?v=2"></script>
+<script src="app.js?v=3"></script>
 </body>
 </html>
