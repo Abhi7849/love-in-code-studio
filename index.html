@@ -7,9 +7,9 @@
 <title>Love in Code Studio — lyrics typed as code</title>
 <meta name="description" content="Love in Code Studio by Abhishek: gaana daalo, lyrics daalo, Whisper sync karega aur vertical video banega jisme lyrics code ki tarah type hote hain. Sab browser me, kuch upload nahi hota.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338e8ff'/%3E%3Cstop offset='1' stop-color='%23ff5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M18 43V21l20 11-20 11z' fill='%2306070c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=23">
-<link rel="preload" as="script" href="engine.js?v=23">
-<link rel="preload" as="script" href="app.js?v=23">
+<link rel="stylesheet" href="studio.css?v=24">
+<link rel="preload" as="script" href="engine.js?v=24">
+<link rel="preload" as="script" href="app.js?v=24">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -21,7 +21,7 @@
       <span class="brand-name">Love in <b>Code</b> Studio</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v23</span>
+      <span class="local-badge" id="appversion" title="App version">v24</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <div class="lang" role="group" aria-label="Language">
         <button data-l="hi" type="button">Hinglish</button>
@@ -37,9 +37,8 @@
 
 <main class="app">
   <section class="hero hero-simple">
-    <h1>Gaana daalo, <em class="grad">video ready.</em></h1>
-    <p class="sub">Link ya mp3 — lyrics, look, timing, effects sab automatic. Bas preview dekho aur download karo.</p>
-    <div class="pipe" id="autopipe" aria-live="polite">
+    <h1>Gaana → <em class="grad">Video</em></h1>
+        <div class="pipe" id="autopipe" aria-live="polite">
       <span data-pipe="song">🎵 Gaana</span><i>→</i><span data-pipe="lyrics">✍️ Lyrics</span><i>→</i><span data-pipe="look">🎨 Look</span><i>→</i><span data-pipe="video">🎬 Video</span>
     </div>
   </section>
@@ -64,7 +63,6 @@
           <label class="l" for="yturl"><span data-t="l_yt"></span></label>
           <input id="yturl" type="url" inputmode="url" placeholder="https://youtube.com/watch?v=..." style="width:100%">
           <button class="btn ghost wide" id="ytgo" type="button" style="margin-top:8px"><span class="lbl"></span></button>
-          <p class="hint" data-t="h_yt" style="margin-top:8px"></p>
           <div id="ytmsg" class="hint" aria-live="polite"></div>
         </div>
         <div id="songinfo" class="hint" aria-live="polite"></div>
@@ -80,7 +78,7 @@
             <button class="btn ghost" type="button" data-dur="60">60s</button>
             <button class="btn ghost" type="button" data-dur="full"><span data-t="dur_full"></span></button>
           </div>
-          <details class="simple-more"><summary>Part khud badlo (optional)</summary>
+          <details class="simple-more"><summary>Part</summary>
           <label class="l" for="start"><span data-t="l_start"></span><b id="startv">0:00</b></label>
           <input type="range" id="start" min="0" max="100" step="0.5" value="0">
           <label class="l" for="len"><span data-t="l_len"></span><b id="lenv">30 s</b></label>
@@ -96,13 +94,12 @@
             <button class="btn ghost" id="tapply" type="button"><span class="lbl"></span></button>
           </div>
           <div id="tmsg" class="hint" aria-live="polite"></div>
-          <p class="hint" data-t="h_len"></p>
           </details>
         </div>
       </section>
 
       <details class="advanced-box auto-box" id="autobox-details">
-        <summary>✨ Auto settings <small>Lyrics · Look · Timing — sab automatic, badalna ho tab kholo</small></summary>
+        <summary>✨ Auto</summary>
       <section class="card step" id="s2">
         <div class="step-head">
           <span class="step-num">02</span>
@@ -112,7 +109,7 @@
         <div class="row lyr-modes" role="group" aria-label="Lyrics mode">
           <button class="btn primary" id="lyrauto" type="button">✨ <span data-t="lyr_auto"></span></button>
           <button class="btn ghost" id="lyrpaste" type="button">📋 <span data-t="lyr_paste"></span></button>
-          <button class="btn ghost" id="lyrtranscript" type="button">📜 Transcript paste</button>
+          <button class="btn ghost" id="lyrtranscript" type="button">📜 Transcript</button>
         </div>
         <div id="lyrautobox" style="margin-top:10px">
           <label class="l" for="songname"><span data-t="l_songname"></span></label>
@@ -120,15 +117,13 @@
             <input id="songname" type="text" placeholder="Tum Hi Ho / gaana ka naam" style="flex:2 1 160px">
             <button class="btn pink" id="lyrsearch" type="button" style="flex:1 1 110px"><span data-t="lyr_search"></span></button>
           </div>
-          <p class="hint" data-t="h_lyrauto" style="margin-top:8px"></p>
           <div id="lyrmsg" class="hint" aria-live="polite"></div>
           <button class="btn ghost wide" id="lyrwhisper" type="button" style="margin-top:8px">🎙 <span data-t="lyr_whisper"></span></button>
-          <p class="hint" data-t="lyr_whisper_hint" style="margin-top:6px"></p>
         </div>
         <div id="transcriptbox" hidden style="margin-top:10px">
-          <label class="l" for="transcript">Transcript paste karo — koi bhi language, English/Roman me convert + timestamp timing match (YouTube / SRT / VTT / LRC)</label>
-          <textarea id="transcript" rows="5" spellcheck="false" placeholder="0:01 Avalude Karimashi Mizhi Undallo&#10;0:04 Mizhikal Nirayunna Mizhi Undallo&#10;&#10;ya SRT/VTT pura paste karo — timing apne aap lag jayegi"></textarea>
-          <button class="btn pink wide" id="transcriptgo" type="button" style="margin-top:8px">📜 Transcript Roman + timing lagao</button>
+          <label class="l" for="transcript">Transcript</label>
+          <textarea id="transcript" rows="5" spellcheck="false" placeholder="0:01 line&#10;0:04 line"></textarea>
+          <button class="btn pink wide" id="transcriptgo" type="button" style="margin-top:8px">📜 Lagao</button>
           <p class="hint" id="transcriptmsg" aria-live="polite"></p>
         </div>
         <div class="editor" style="margin-top:10px">
@@ -147,7 +142,6 @@
         </div>
         <label class="check"><input type="checkbox" id="romanize" checked><span data-t="l_roman"></span></label>
         <p class="hint" id="lyrinfo" aria-live="polite"></p>
-        <p class="hint" data-t="h_lyr"></p>
       </section>
 
       <section class="card step" id="s3">
@@ -156,19 +150,19 @@
           <h2><i data-t="h_look"></i></h2>
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
-        <p class="hint" id="moodmsg" aria-live="polite">🎵 Gaana/lyrics daalte hi mood ke hisaab se look automatic lagega.</p>
-        <details class="simple-more"><summary>Saare looks dekho (optional)</summary>
+        <p class="hint" id="moodmsg" aria-live="polite"></p>
+        <details class="simple-more"><summary>Looks</summary>
         <div class="presets" id="chips" role="listbox" aria-label="Presets"></div>
         <p class="desc" id="pdesc"></p>
         </details>
-        <details class="simple-more"><summary>Extra settings (optional)</summary>
+        <details class="simple-more"><summary>Extra</summary>
         <div class="field-grid" style="margin-top:12px">
           <div>
             <label class="l" for="res" data-t="l_res"></label>
             <select id="res">
-              <option value="540">540 × 960 (fast)</option>
-              <option value="720" selected>720 × 1280</option>
-              <option value="1080">1080 × 1920 (HD, slow on phones)</option>
+              <option value="540">540p</option>
+              <option value="720" selected>720p</option>
+              <option value="1080">1080p</option>
             </select>
           </div>
           <div>
@@ -186,13 +180,13 @@
           <button class="btn ghost" type="button" data-tpl="lofi">🌙 Lo-fi</button>
           <button class="btn ghost" type="button" data-tpl="trend">🐍 Python Trend</button>
         </div>
-        <label class="l" for="layoutmode" style="margin-top:12px">Layout chuno</label>
+        <label class="l" for="layoutmode" style="margin-top:12px">Layout</label>
         <div class="row" id="layoutbtns" role="group" aria-label="Layout">
-          <button class="btn ghost on" type="button" data-layout="phone">📱 Phone Reel (9:16)</button>
-          <button class="btn ghost" type="button" data-layout="desktop">🖥️ Desktop VS Code (16:9)</button>
+          <button class="btn ghost on" type="button" data-layout="phone">📱 Phone</button>
+          <button class="btn ghost" type="button" data-layout="desktop">🖥️ Desktop</button>
         </div>
         <select id="layoutmode" hidden><option value="phone" selected>Phone</option><option value="desktop">Desktop VS Code</option></select>
-        <details class="simple-more"><summary>Naam / intro / effects (optional)</summary>
+        <details class="simple-more"><summary>Effects</summary>
         <div class="field-grid" style="margin-top:12px">
           <input type="hidden" id="aspect" value="9:16">
           <div>
@@ -234,32 +228,29 @@
           <input type="hidden" id="asrmodel" value="Xenova/whisper-tiny">
           <input type="hidden" id="asrdev" value="wasm">
           <input type="hidden" id="asrlang" value="">
-          <p class="hint">🤖 Auto mode: synced timing pehle, phir Whisper tiny (CPU safe) — kuch chunna nahi hai.</p>
-          <button class="btn pink wide" id="asrgo" type="button" style="margin-top:10px"><span class="lbl"></span></button>
+                    <button class="btn pink wide" id="asrgo" type="button" style="margin-top:10px"><span class="lbl"></span></button>
           <div class="bar"><div id="asrbar"></div></div>
           <div class="hint" id="asrmsg" aria-live="polite"></div>
-          <p class="hint" data-t="syncedhint" style="margin-top:6px"></p>
         </div>
         <div id="timemsg" class="hint" aria-live="polite"></div>
       </section>
 
       </details>
       <details class="advanced-box" id="advancedbox">
-        <summary>⚙️ Advanced (optional)<small>Agents · API keys · auto-fix — roz ke kaam ke liye kholna zaroori nahi</small></summary>
+        <summary>⚙️ Advanced</summary>
       <section class="card step" id="sagents">
         <div class="step-head">
           <span class="step-num">🤖</span>
-          <h2><i>Agents Team + API Key</i></h2>
+          <h2><i>Agents</i></h2>
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
-        <p class="hint" style="margin:0 0 10px">Har agent ka kaam, skill aur example — card tap karo, poori detail neeche dikhegi. ⭐ Best Editing tumhara reel master hai.</p>
-        <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
+                <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 Secure API Key Store — sabhi keys <small id="keystoreversion">v23</small></span><span id="apikeystatus" class="secure-key-status">○ Koi key saved nahi hai</span></div>
-          <label class="l" for="apikeyname">Key ka naam (apna naam do)</label>
-          <input id="apikeyname" type="text" autocomplete="off" placeholder="Jaise: Meri Gemini key, College OpenAI">
-          <label class="l" for="apiprovider">API provider chuno</label>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v24</small></span></div>
+          <label class="l" for="apikeyname">Naam</label>
+          <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
+          <label class="l" for="apiprovider">Provider</label>
           <select id="apiprovider" style="width:100%">
             <option value="gemini">Google Gemini</option>
             <option value="openai">OpenAI</option>
@@ -270,64 +261,59 @@
             <option value="github">GitHub Token</option>
             <option value="other">Other</option>
           </select>
-          <label class="l" for="apikey">API key (masked)</label>
+          <label class="l" for="apikey">Key</label>
           <div class="secure-key-row">
-            <input id="apikey" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Apni API key yahan paste karo" aria-describedby="apikeywarn">
+            <input id="apikey" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Key paste karo" aria-describedby="apikeywarn">
             <button class="btn ghost" id="apikeytoggle" type="button" aria-pressed="false" aria-label="API key dikhao ya chhupao">👁 Dikhao</button>
           </div>
           <div class="row" style="margin-top:10px">
-            <button class="btn primary" id="apikeysave" type="button">🔒 Key add karo · Agents ACTIVE</button>
+            <button class="btn primary" id="apikeysave" type="button">🔒 Add</button>
                       </div>
           <p class="hint" id="apikeymsg" aria-live="polite"></p>
           <div id="apikeylist" class="api-key-list" aria-label="Saved API keys"></div>
-          <p class="hint secure-key-warn" id="apikeywarn">⚠️ <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai — GitHub/code me kabhi commit nahi hoti. Agent chalane par key sirf auto-chune hue sahi provider ko jati hai, kahin aur nahi. <b>Key chat, screenshot ya kisi ko mat bhejo;</b> galti se bhej di ho toh use revoke karke nayi banao. Shared/public computer par key mat daalo — update/cache clear se saved keys delete nahi hoti. Jitni chaaho utni keys naam dekar save kar sakte ho.</p>
+          <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
-        <div id="agentmsg" class="hint" aria-live="polite"></div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Bas task likho — agent apne aap chalega <small>v23</small></span></div>
-          <p class="hint">Koi agent ya key chunna nahi hai. Task likho ya YouTube link paste karo — sahi agent aur saved key apne aap chun ke kaam start ho jayega. <b>Saved API keys update me delete nahi hoti</b> — woh sirf tumhare browser me safe rehti hain.</p>
-          <p class="hint" id="autotaskstatus" aria-live="polite">🤖 Auto mode ready hai.</p>
-          <label class="l" for="tasktext">Task likho (likhte hi auto chalega)</label>
-          <textarea id="tasktext" rows="3" placeholder="Jaise: Is gaane ke liye caption aur hashtag do — ya YouTube link paste karo"></textarea>
+          <div class="secure-key-head"><span>▶️ Task <small>v24</small></span></div>
+          <label class="l" for="tasktext">Task</label>
+          <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
-            <button class="btn primary" id="taskrun" type="button">▶️ Abhi chalao</button>
-            <button class="btn ghost" id="taskcopy" type="button">Jawab copy karo</button>
+            <button class="btn primary" id="taskrun" type="button">▶️ Chalao</button>
+            <button class="btn ghost" id="taskcopy" type="button">Copy</button>
           </div>
-          <div id="taskout" class="agent-task-out" aria-live="polite">Key saved hai toh bas task likho, jawab yahan apne aap aayega.</div>
+          <div id="taskout" class="agent-task-out" aria-live="polite"></div>
         </div>
       </section>
 
       <section class="card step" id="shealth">
         <div class="step-head">
           <span class="step-num">🩺</span>
-          <h2><i>Auto Update + Error Finder</i></h2>
+          <h2><i>Update</i></h2>
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
-        <p class="hint" id="vermsg">Version check ho raha hai…</p>
+        <p class="hint" id="vermsg">…</p>
         <div id="updatebanner" class="update-banner" hidden>
           <span>✨ Naya version aa gaya hai!</span>
-          <button class="btn primary" id="updatereload" type="button">Reload karke update karo</button>
+          <button class="btn primary" id="updatereload" type="button">Reload</button>
         </div>
-        <p class="hint">Koi error aaye toh yahan friendly message milega aur khud retry hoga. Error log sirf is page par rehta hai — kahin bheja nahi jata.</p>
-        <div id="errorlog" class="error-log">✅ Abhi tak koi error nahi mila.</div>
+        <div id="errorlog" class="error-log">✅</div>
         <div class="row" style="margin-top:10px">
-          <button class="btn ghost" id="copyerrors" type="button">Error log copy karo</button>
-          <button class="btn ghost" id="clearerrors" type="button">Log saaf karo</button>
-          <button class="btn ghost" id="checkupdate" type="button">Update check karo</button>
+          <button class="btn ghost" id="copyerrors" type="button">Copy</button>
+          <button class="btn ghost" id="clearerrors" type="button">Saaf</button>
+          <button class="btn ghost" id="checkupdate" type="button">Check</button>
         </div>
       </section>
 
       <section class="card step" id="simprove">
-        <div class="step-head"><span class="step-num">🚀</span><h2><i>Auto Improve Agent</i></h2><span class="step-check" aria-hidden="true">✓</span></div>
-        <p class="hint">Ye agent khud site ki health check karta hai — version, errors, features — safe settings khud theek karta hai, aur bade ideas queue me daal deta hai. Koi personal data kahin nahi jata.</p>
-        <div id="improvehealth" class="error-log">Health check chal raha hai…</div>
+        <div class="step-head"><span class="step-num">🚀</span><h2><i>Auto Improve</i></h2><span class="step-check" aria-hidden="true">✓</span></div>
+        <div id="improvehealth" class="error-log">…</div>
         <div id="improvesuggest" class="agent-detail" style="margin-top:10px" aria-live="polite"></div>
         <div class="row" style="margin-top:10px">
-          <button class="btn primary" id="improverun" type="button">🚀 Auto Improve chalao</button>
-          <button class="btn ghost" id="improvequeuecopy" type="button">Ideas queue copy karo</button>
+          <button class="btn primary" id="improverun" type="button">🚀 Chalao</button>
+          <button class="btn ghost" id="improvequeuecopy" type="button">Copy</button>
         </div>
-        <label class="l" for="improveidea">Apna improvement idea queue me daalo</label>
-        <div class="row"><input id="improveidea" type="text" placeholder="Jaise: chorus par colour change" style="flex:2 1 160px"><button class="btn ghost" id="improveadd" type="button">Queue me daalo</button></div>
+        <label class="l" for="improveidea">Idea</label>
+        <div class="row"><input id="improveidea" type="text" placeholder="Idea" style="flex:2 1 160px"><button class="btn ghost" id="improveadd" type="button">Add</button></div>
         <div id="improvequeue" class="error-log" style="margin-top:10px"></div>
       </section>
       </details>
@@ -350,10 +336,10 @@
         </div>
         <button class="btn wide" id="make" type="button" disabled><span class="lbl"></span></button>
         <div class="variant-box" aria-label="Style variants">
-          <p class="hint" style="margin:0 0 8px"><b>Edit achha nahi laga?</b> Ek click me 5 style ban jayenge — jo achha lage, wahi download karo.</p>
+          
           <div class="row">
-            <button class="btn pink" id="variantsgo" type="button" disabled>🎨 5 style banao</button>
-            <button class="btn ghost" id="variantnext" type="button" disabled>🔀 Style badlo</button>
+            <button class="btn pink" id="variantsgo" type="button" disabled>🎨 5 style</button>
+            <button class="btn ghost" id="variantnext" type="button" disabled>🔀 Badlo</button>
           </div>
           <p class="hint" id="variantmsg" aria-live="polite"></p>
           <div id="variantgrid" class="variant-grid" aria-label="5 style variants"></div>
@@ -378,11 +364,6 @@
       </section>
     </aside>
   </div>
-
-  <footer class="foot">
-    <span data-t="foot"></span>
-    <span><a href="https://github.com/BalRpehh/lyric-code-video" target="_blank" rel="noopener">github.com/BalRpehh/lyric-code-video</a> · MIT</span>
-  </footer>
 </main>
 
 <div id="tap" role="dialog" aria-modal="true" aria-label="Tap sync">
@@ -403,25 +384,25 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script defer src="engine.js?v=23"></script>
-<script defer src="lcv-core.js?v=23"></script>
-<script defer src="roman.js?v=23"></script>
-<script defer src="synced.js?v=23"></script>
-<script defer src="mp4mux.js?v=23"></script>
-<script defer src="exporter.js?v=23"></script>
-<script defer src="mood.js?v=23"></script>
-<script defer src="app.js?v=23"></script>
+<script defer src="engine.js?v=24"></script>
+<script defer src="lcv-core.js?v=24"></script>
+<script defer src="roman.js?v=24"></script>
+<script defer src="synced.js?v=24"></script>
+<script defer src="mp4mux.js?v=24"></script>
+<script defer src="exporter.js?v=24"></script>
+<script defer src="mood.js?v=24"></script>
+<script defer src="app.js?v=24"></script>
 <script>
-/* v23 speed: heavy/non-critical background scripts idle-load, UI pehle */
+/* v24 speed: heavy/non-critical background scripts idle-load, UI pehle */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
-function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=23';sc.async=false;document.body.appendChild(sc);});}
+function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=24';sc.async=false;document.body.appendChild(sc);});}
 function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);
 window.__lcvLoadBackground=load;})();
 </script>
 <script>
-/* v23 one-screen: auto pipeline status, no backend UI */
+/* v24 minimal: auto pipeline status, no backend UI */
 (function(){var pipe=document.getElementById('autopipe');if(!pipe)return;var seen=false;
 function set(k,on){var el=pipe.querySelector('[data-pipe="'+k+'"]');if(el)el.classList.toggle('on',!!on);}
 function tick(){try{

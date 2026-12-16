@@ -25,14 +25,10 @@
     return null;
   }
   function renderList() {
-    var box = $('apikeylist'), keys = load(), status = $('apikeystatus');
-    if (status) {
-      status.textContent = keys.length ? '● ' + keys.length + ' key(s) is browser me saved hain' : '○ Koi key saved nahi hai';
-      status.className = 'secure-key-status' + (keys.length ? ' on' : '');
-    }
+    var box = $('apikeylist'), keys = load();
     if (!box) return;
     box.innerHTML = '';
-    if (!keys.length) { box.innerHTML = '<p class="hint">Abhi koi key saved nahi hai. Upar naam + provider + key daal ke add karo.</p>'; return; }
+    if (!keys.length) { box.innerHTML=''; return; }
     keys.forEach(function (entry) {
       var row = document.createElement('div'); row.className = 'api-key-item';
       var info = document.createElement('div'); info.className = 'api-key-info';
@@ -75,7 +71,7 @@
     // Verified — saved key list me rahegi, sirf input box empty honge
     $('apikey').value = ''; $('apikeyname').value = ''; $('apikey').type = 'password';
     try { renderList(); } catch (e) {}
-    say('✅ Verified — "' + name + '" (' + LABEL[provider] + ') save ho gayi! Kul ' + total + ' key(s), agents ACTIVE. Box empty hai — dusri key add karo.' + note, true);
+    say('✅', true);
     $('apikeyname').focus();
   });
   var tog = $('apikeytoggle');

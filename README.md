@@ -1,3 +1,6 @@
+## v24
+Minimal frontend: short labels only, no long explanations. Safety short in Advanced. Keys/features preserved.
+
 # ❤️ Love in Code Studio
 
 Gaana daalo, lyrics daalo — video apne aap banega. Lyrics VS Code-style

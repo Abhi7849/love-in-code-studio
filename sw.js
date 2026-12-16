@@ -1,10 +1,10 @@
-// Love in Code Studio service worker v23.
+// Love in Code Studio service worker v24.
 // Root-cause fix: purana SW fetch(e.request) HTTP cache se purana
 // index.html/app.js utha raha tha. NOTE: cache clear se localStorage ki
 // saved API keys kabhi delete nahi hoti — SW sirf Cache Storage saaf karta hai.
 // pahunch hi nahi raha tha. Ab har same-origin GET cache:'no-store' se
 // network se aata hai; cache sirf offline fallback hai.
-const CACHE = 'lcv-cache-v23';
+const CACHE = 'lcv-cache-v24';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {
@@ -19,7 +19,7 @@ self.addEventListener('fetch', (e) => {
   const url = new URL(e.request.url);
   if (url.origin !== location.origin) return; // lyrics/provider APIs untouched
   const versioned = /[?&]v=22\b/.test(url.search) && /\.(?:js|css|json|png)$/.test(url.pathname);
-  if (versioned) { // v23 speed: versioned static cache-first, background refresh
+  if (versioned) { // v24 speed: versioned static cache-first, background refresh
     e.respondWith(caches.match(e.request).then((hit) => {
       const net = fetch(e.request).then((res) => { if (res && res.ok) { const c=res.clone(); caches.open(CACHE).then((cache)=>cache.put(e.request,c)).catch(()=>{}); } return res; }).catch(() => hit);
       return hit || net;

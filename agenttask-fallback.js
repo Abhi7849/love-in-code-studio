@@ -9,7 +9,7 @@
   'use strict';
   if (window.__lcvTaskBound) return;
   var $ = function (id) { return document.getElementById(id); };
-  var btn = $('taskrun'), box = $('tasktext'), out = $('taskout'), status = $('autotaskstatus');
+  var btn = $('taskrun'), box = $('tasktext'), out = $('taskout');
   if (!btn || !box || !out) return;
   var STORE = 'lcv_api_keys_v1';
   var LABEL = { gemini: 'Google Gemini', groq: 'Groq', openrouter: 'OpenRouter', openai: 'OpenAI', claude: 'Anthropic Claude', huggingface: 'Hugging Face' };
@@ -24,36 +24,31 @@
         .sort(function (x, y) { return ORDER.indexOf(x.provider) - ORDER.indexOf(y.provider); });
     } catch (e) { return []; }
   }
-  function say(t, cls) { if (status) { status.textContent = t; status.className = 'hint' + (cls ? ' ' + cls : ''); } }
   var running = false, timer = null, lastHash = '';
   function run(manual) {
     var task = box.value.trim();
-    if (!task) { if (manual) { out.textContent = '⚠️ Bas task likho — agent apne aap chal jayega.'; say('⚠️ Task khaali hai — kuch likho, phir auto chalega.'); box.focus(); } return; }
+    if (!task) { if (manual) { out.textContent='⚠️'; box.focus(); } return; }
     if (running || (!manual && task === lastHash)) return;
     var entries = keys();
-    if (!entries.length) { out.textContent = '⚠️ Chat wali saved key nahi mili. Upar Gemini/Groq/OpenRouter key add karo — saved keys delete nahi hongi.'; say('⚠️ Koi chat key saved nahi hai — pehle key add karo.'); return; }
-    if (!window.LCVAgentsApi) { out.textContent = '⚠️ Connector load nahi hua — page reload karo.'; say('⚠️ Connector load nahi hua — reload karo.'); return; }
-    running = true; lastHash = task; btn.disabled = true; btn.textContent = '⏳ Auto agent chal raha hai…';
-    say('⏳ Agent chal raha hai… (' + LABEL[entries[0].provider] + ' auto key)');
-    out.textContent = '⏳ Jawab aa raha hai…';
+    if (!entries.length) { out.textContent='⚠️ Key add karo'; return; }
+    if (!window.LCVAgentsApi) { out.textContent='⚠️ Reload'; return; }
+    running = true; lastHash = task; btn.disabled = true; btn.textContent='⏳';
+    out.textContent='⏳';
     var system = 'Tum Love in Code Studio ke auto agent ho. User Abhishek hai, Hinglish me short saaf jawab do. Jo kaam asal me nahi kar sakte, "ho gaya" jhooth mat bolo — steps batao.';
     var i = 0, lastErr = null;
     (function tryNext() {
       if (i >= entries.length) {
-        running = false; lastHash = ''; btn.disabled = false; btn.textContent = '▶️ Abhi chalao';
+        running = false; lastHash = ''; btn.disabled = false; btn.textContent='▶️ Chalao';
         var msg = window.LCVAgentsApi.redact(lastErr && lastErr.message || lastErr || 'unknown error', entries[0].key);
-        out.textContent = '⚠️ ' + msg + ' (saved keys safe hain, delete nahi hui)';
-        say('⚠️ Agent ruk gaya: ' + msg);
+        out.textContent='⚠️ '+msg;
         return;
       }
       var entry = entries[i++];
-      say('⏳ Agent chal raha hai… (' + LABEL[entry.provider] + ' auto key)');
       window.LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key, model: '', system: system, task: task })
         .then(function (answer) {
-          running = false; btn.disabled = false; btn.textContent = '▶️ Abhi chalao';
+          running = false; btn.disabled = false; btn.textContent='▶️ Chalao';
           out.dataset.answer = answer;
-          out.textContent = '🤖 Auto agent ka jawab (' + LABEL[entry.provider] + '):\n\n' + answer;
-          say('✅ Jawab aa gaya (' + LABEL[entry.provider] + ' auto key).', 'ok');
+          out.textContent = answer;
         })
         .catch(function (e) { lastErr = e; tryNext(); });
     })();
