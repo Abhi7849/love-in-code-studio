@@ -374,32 +374,46 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     const zo = Math.max(Math.min((W * (isWin ? 0.8 : 0.9)) / worldW, (H * 0.62) / worldH), zf * 0.55);
     const N = Math.ceil(P.duration * RATE) + 2;
     const camT = { tx: new Float32Array(N), ty: new Float32Array(N), z: new Float32Array(N), w: new Float32Array(N) };
+    // v38 hard camera clamp: panel bounds (world coords) hamesha frame
+    // ke andar/cover rahen — pan editor ko bahar dhakel kar khaali blue
+    // background nahi bana sakta. Panel frame se bada ho toh edges
+    // frame ko cover karte hain (sirf chhota gap allowance, tilt ke
+    // liye); panel chhota ho toh centre me rehta hai, pura visible.
+    const panelL = -PAD, panelR = worldW;
+    const panelT = isWin ? -10 : 0, panelB = panelT + worldH + (isWin ? 10 : 0);
+    const frameB = desktop ? H - Math.round(44 * H / 1080) : H;
+    const clampAxis = (desired, lo, hi, p0, p1, z, gap) => {
+      const scaled = (p1 - p0) * z, frame = hi - lo;
+      if (scaled >= frame - gap * 2) return clamp(desired, hi - gap - p1 * z, lo + gap - p0 * z);
+      return lo + (frame - scaled) / 2 - p0 * z;
+    };
+    const clampCam = (tx, ty, z) => ({
+      tx: clampAxis(tx, SIDE, W, panelL, panelR, z, (W - SIDE) * 0.06),
+      ty: clampAxis(ty, 0, frameB, panelT, panelB, z, frameB * 0.04),
+    });
     (function () {
-      // v37: pan range — cursor lambi line ke end tak jaye toh camera
-      // saath pan kare (line start Explorer ke neeche nahi, l<=0), aur
-      // vertical focus panel ko frame ke upar se chipka rakhe taaki
-      // shuru me upar khaali blue na bane.
-      const lMin = Math.min(0, (W - SIDE) / zf - (X0 + longest * cw + 60));
+      // v38: desired translate seedha screen space me — cursor anchor
+      // par rahe. (v37 me pan sign ulta tha: shuru me editor right
+      // shift hoke aadha frame khaali blue ho jata tha.)
       const target = (t) => {
         const s = activeState(t);
-        const l = clamp(s.x - S.view.xAnchor * (W - SIDE) / zf, lMin, 0);
-        return { l, tp: s.y - S.view.yAnchor * H / zf };
+        return clampCam(
+          SIDE + S.view.xAnchor * (W - SIDE) - s.x * zf,
+          S.view.yAnchor * frameB - s.y * zf, zf);
       };
-      let g = target(0), vl = g.l, vt = g.tp;
+      let g = target(0), vx = g.tx, vy = g.ty;
       const ax = 1 - Math.exp(-DT / 0.30), ay = 1 - Math.exp(-DT / 0.17);
       for (let i = 0; i < N; i++) {
         const t = i * DT;
         g = target(t);
-        vl += (g.l - vl) * ax; vt += (g.tp - vt) * ay;
+        vx += (g.tx - vx) * ax; vy += (g.ty - vy) * ay;
         let w = 0;
         for (const c of camWin) w = Math.max(w, smooth((t - c.a) / 0.6) * (1 - smooth((t - c.b) / 0.6)));
         const z = Math.exp(lerp(Math.log(zf), Math.log(zo), w));
         camT.z[i] = z; camT.w[i] = w;
-        // focus ty clamp: panel top frame ke 8% se neeche nahi (khaali
-        // blue khatm), aur panel bottom frame ke 55% se upar nahi.
-        const tyFocus = clamp(-vt * zf, Math.min(H * 0.08, H * 0.55 - worldH * zf), H * 0.08);
-        camT.tx[i] = SIDE + lerp(-vl * zf, (W - SIDE - worldW * zo) / 2, w);
-        camT.ty[i] = lerp(tyFocus, (H - worldH * zo) / 2, w);
+        const out = clampCam(SIDE + (W - SIDE - worldW * zo) / 2, (frameB - worldH * zo) / 2, zo);
+        const c = clampCam(lerp(vx, out.tx, w), lerp(vy, out.ty, w), z);
+        camT.tx[i] = c.tx; camT.ty[i] = c.ty;
       }
     })();
     const idx = (t) => clamp(Math.round(t * RATE), 1, N - 2);
@@ -544,7 +558,6 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       const zoomFx = clamp(CAM.punch * 1.55 * punch + breath, -0.035, 0.08);
       const zz = z * (1 + zoomFx);
       const cx = W / 2, cy = H / 2;
-      world.style.transform = `translate(${cx - (cx - tx) * (zz / z)}px,${cy - (cy - ty) * (zz / z)}px) scale(${zz})`;
 
       // line kick (little camera nudge every time a new line starts)
       let kick = 0;
@@ -555,6 +568,10 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       const rz = BT.z + CAM.tilt.z * (0.5 * Math.sin(t * 0.31 + 2) + 0.5 * noise1(t * 0.5, 3)) + kick * CAM.kick * 0.35;
       const dx = CAM.drift * K * noise1(t * 0.8, 4) + CAM.shake * K * noise1(t * 9, 7);
       const dy = CAM.drift * K * noise1(t * 0.7, 5) + CAM.shake * K * noise1(t * 11, 8);
+      // v38 final clamp: zoom pulse + drift ke baad bhi editor frame
+      // se bahar nahi jayega (drift screen position me gin kar clamp).
+      const fc = clampCam(cx - (cx - tx) * (zz / z) + dx, cy - (cy - ty) * (zz / z) + dy, zz);
+      world.style.transform = `translate(${fc.tx - dx}px,${fc.ty - dy}px) scale(${zz})`;
       camEl.style.transform = `translate3d(${dx}px,${dy}px,0) rotateY(${ry}deg) rotateX(${rx}deg) rotateZ(${rz}deg)`;
 
       // motion blur from camera velocity

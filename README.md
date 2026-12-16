@@ -1,3 +1,6 @@
+## v38
+- Camera pan editor ko frame se bahar dhakel raha tha (khaali blue background) — fix: pan sign sahi + hard clamp, panel edges frame ko cover karte hain; zoom pulse/drift ke baad bhi final clamp, editor hamesha visible.
+
 ## v37
 - Emoji pops preview me dikh nahi rahe the — fix: pops ghane (har ~1.35s, 1.9s lambe, bade) + intro pop, Particles toggle se alag hamesha on, timing ready na ho toh wordsEven fallback, overlay z-index/emoji font pakka.
 - Editor zoom far-out + khaali blue fix: focus zoom fitZ se 1.5x bada (reel jaisa bada font, camera cursor ke saath pan), zoom-out window zf ke 55% se neeche nahi, panel top frame se chipka (upar khaali blue nahi).
