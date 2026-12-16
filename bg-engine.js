@@ -15,7 +15,7 @@ async function runAll(){
  await task('update',async()=>{const r=await fetch('version.json?t='+Date.now(),{cache:'no-store'});const v=await r.json();const cur=(document.getElementById('appversion')||{}).textContent||'';if(v.version&&!cur.includes(v.version))status('update ready');return v.version;});
  await task('quality',()=>{if(window.LCVCipher&&window.LCVCipher.analyse)return true;return false;});
  await task('auto-improve',()=>{const r=document.getElementById('romanize');if(r&&!r.checked){r.checked=true;r.dispatchEvent(new Event('change',{bubbles:true}));}return true;});
- await task('effects',()=>{['fxparticles','fxkaraoke'].forEach(id=>{const e=document.getElementById(id);if(e&&!e.checked)e.checked=true;});return true;});
+ await task('effects',()=>{['fxparticles'].forEach(id=>{const e=document.getElementById(id);if(e&&!e.checked)e.checked=true;});return true;});
  running=false;
 }
 window.addEventListener('error',e=>log('error-finder',e.message||'error'));

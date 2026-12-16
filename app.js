@@ -12,7 +12,7 @@ const STR = {
     h_len: '',
     h_lyrics: 'Lyrics', ph_lyrics: 'Paste the lyrics for this part here, one line per line.\n[Chorus] style labels are ignored.',
     h_lyr: '',
-    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Gaana', lyr_search: 'Find lyrics', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'English letters', lyr_searching: 'Finding lyrics…', lyr_found: (t) => `Lyrics filled: ${t} (Roman letters)`, lyr_notfound: 'Online lyrics not found. If the mp3 is picked, tap 🎙 Make lyrics with Whisper below — or paste yourself.', lyr_pasted: 'Pasted. Converted to Roman letters.', lyr_pastehint: 'Paste your lyrics in the box — any language, it becomes Roman letters automatically.', l_templates: 'Style', l_aspect: 'Video shape', l_wm: 'Watermark name', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Particles', l_karaoke: 'Karaoke', l_typing: 'Typing sound',
+    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Gaana', lyr_search: 'Find lyrics', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'English letters', lyr_searching: 'Finding lyrics…', lyr_found: (t) => `Lyrics filled: ${t} (Roman letters)`, lyr_notfound: 'Online lyrics not found. If the mp3 is picked, tap 🎙 Make lyrics with Whisper below — or paste yourself.', lyr_pasted: 'Pasted. Converted to Roman letters.', lyr_pastehint: 'Paste your lyrics in the box — any language, it becomes Roman letters automatically.', l_templates: 'Style', l_aspect: 'Video shape', l_wm: 'Watermark name', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Particles', l_typing: 'Typing sound',
     h_look: 'Look', l_res: 'Video size', l_title: 'Name shown in the code (file name)',
     h_timing: 'Timing', m_tap: 'Tap along', m_tap2: 'Most accurate', m_auto: 'Auto', m_auto2: 'AI, experimental', m_even: 'Even', m_even2: 'Rough, instant',
     l_shift: 'Shift all timing', tapstart: 'Start tapping to the song',
@@ -53,7 +53,7 @@ const STR = {
     h_len: '',
     h_lyrics: 'Lyrics', ph_lyrics: 'Is hisse ke lyrics yahan paste karo, ek line me ek line.\n[Chorus] jaise label ignore ho jayenge.',
     h_lyr: '',
-    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Gaana', lyr_search: 'Lyrics lao', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'English letters', lyr_searching: 'Lyrics dhoondh raha hai…', lyr_found: (t) => `Lyrics aa gaye: ${t} (Roman letters me)`, lyr_notfound: 'Online lyrics nahi mile. Mp3 chuna hai toh neeche 🎙 Whisper se lyrics banao dabao — ya khud paste karo.', lyr_pasted: 'Paste ho gaya. Roman letters me badal diya.', lyr_pastehint: 'Box me lyrics paste karo — koi bhi language, apne aap Roman letters ban jayenge.', l_templates: 'Style', l_aspect: 'Video shape', l_wm: 'Watermark naam', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Particles', l_karaoke: 'Karaoke', l_typing: 'Typing sound',
+    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Gaana', lyr_search: 'Lyrics lao', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'English letters', lyr_searching: 'Lyrics dhoondh raha hai…', lyr_found: (t) => `Lyrics aa gaye: ${t} (Roman letters me)`, lyr_notfound: 'Online lyrics nahi mile. Mp3 chuna hai toh neeche 🎙 Whisper se lyrics banao dabao — ya khud paste karo.', lyr_pasted: 'Paste ho gaya. Roman letters me badal diya.', lyr_pastehint: 'Box me lyrics paste karo — koi bhi language, apne aap Roman letters ban jayenge.', l_templates: 'Style', l_aspect: 'Video shape', l_wm: 'Watermark naam', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Particles', l_typing: 'Typing sound',
     h_look: 'Look', l_res: 'Video size', l_title: 'Code me dikhne wala naam (file name)',
     h_timing: 'Timing', m_tap: 'Tap karo', m_tap2: 'Sabse sahi', m_auto: 'Auto (Whisper)', m_auto2: 'AI sync', m_even: 'Barabar baanto', m_even2: 'Jaldi, rough',
     l_shift: 'Saari timing shift karo', tapstart: 'Gaane ke saath tap shuru karo',
@@ -94,7 +94,7 @@ const STR = {
     h_len: '',
     h_lyrics: 'Lirik', ph_lyrics: 'Tempel lirik bagian ini di sini, satu baris per baris.\nLabel seperti [Chorus] diabaikan.',
     h_lyr: '',
-    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Lagu', lyr_search: 'Cari lirik', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'Huruf Roman', lyr_searching: 'Mencari lirik…', lyr_found: (t) => `Lirik terisi: ${t} (huruf Roman)`, lyr_notfound: 'Lirik online tidak ditemukan. Kalau mp3 sudah dipilih, ketuk 🎙 Buat lirik dengan Whisper di bawah — atau tempel sendiri.', lyr_pasted: 'Ditempel. Diubah ke huruf Roman.', lyr_pastehint: 'Tempel lirik di kotak — bahasa apa pun jadi huruf Roman.', l_templates: 'Style', l_aspect: 'Bentuk video', l_wm: 'Nama watermark', l_intro: 'Teks intro', l_outro: 'Teks outro', l_particles: 'Partikel', l_karaoke: 'Karaoke', l_typing: 'Suara ketik',
+    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Lagu', lyr_search: 'Cari lirik', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'Huruf Roman', lyr_searching: 'Mencari lirik…', lyr_found: (t) => `Lirik terisi: ${t} (huruf Roman)`, lyr_notfound: 'Lirik online tidak ditemukan. Kalau mp3 sudah dipilih, ketuk 🎙 Buat lirik dengan Whisper di bawah — atau tempel sendiri.', lyr_pasted: 'Ditempel. Diubah ke huruf Roman.', lyr_pastehint: 'Tempel lirik di kotak — bahasa apa pun jadi huruf Roman.', l_templates: 'Style', l_aspect: 'Bentuk video', l_wm: 'Nama watermark', l_intro: 'Teks intro', l_outro: 'Teks outro', l_particles: 'Partikel', l_typing: 'Suara ketik',
     h_look: 'Tampilan', l_res: 'Ukuran video', l_title: 'Nama yang tampil di kode (nama file)',
     h_timing: 'Timing', m_tap: 'Ketuk', m_tap2: 'Paling akurat', m_auto: 'Otomatis', m_auto2: 'AI, eksperimental', m_even: 'Rata', m_even2: 'Kasar, instan',
     l_shift: 'Geser semua timing', tapstart: 'Mulai mengetuk mengikuti lagu',
@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=33'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=35'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -1217,20 +1217,20 @@ $('romanize').addEventListener('change', () => {
   updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); rebuild(); scheduleAuto();
 });
 
-// ---- extras: templates, aspect, watermark/intro/outro, particles, karaoke ----
+// ---- extras: templates, aspect, watermark/intro/outro, particles ----
 const TEMPLATES = {
-  romantic: { preset: 'dracula', particles: true, karaoke: true, intro: 'for you ❤️' },
-  sad:      { preset: 'nord', particles: true, karaoke: true, intro: '' },
-  attitude: { preset: 'cyberpunk', particles: true, karaoke: true, intro: '' },
-  lofi:     { preset: 'mac', particles: true, karaoke: true, intro: 'lo-fi nights 🌙' },
+  romantic: { preset: 'dracula', particles: true, intro: 'for you ❤️' },
+  sad:      { preset: 'nord', particles: true, intro: '' },
+  attitude: { preset: 'cyberpunk', particles: true, intro: '' },
+  lofi:     { preset: 'mac', particles: true, intro: 'lo-fi nights 🌙' },
   // Instagram coding-trend method: blue gradient, tilted dark editor, song_name.py,
   // def song(you):, Python lyric lines, autocomplete, AssertionError: False inside code
-  trend:    { preset: 'trend', particles: true, karaoke: true, intro: '', outro: '', clearFx: true }
+  trend:    { preset: 'trend', particles: true, intro: '', outro: '', clearFx: true }
 };
 document.querySelectorAll('#templates button').forEach((b) => b.addEventListener('click', () => {
   const t = TEMPLATES[b.dataset.tpl]; if (!t) return;
   S.preset = t.preset; S.presetPicked = true; S.moodManual = true;
-  $('fxparticles').checked = t.particles; $('fxkaraoke').checked = t.karaoke;
+  $('fxparticles').checked = t.particles;
   if (t.clearFx) { $('intro').value = ''; $('outro').value = ''; $('wm').value = ''; }
   if (t.intro && !$('intro').value) $('intro').value = t.intro;
   if (t.outro && !$('outro').value) $('outro').value = t.outro;
@@ -1258,9 +1258,9 @@ $('aspect').addEventListener('change', () => {
   if ($('aspect').value !== '16:9' && layoutMode() === 'desktop') $('layoutmode').value = 'phone';
   applyLayoutMode();
 });
-['wm', 'intro', 'outro', 'fxparticles', 'fxkaraoke'].forEach((id) =>
+['wm', 'intro', 'outro', 'fxparticles'].forEach((id) =>
   $(id).addEventListener('input', () => { if (S.project) showAt(+$('scrub').value / 1000 * S.project.duration); }));
-let overlayEl = null, lastKaraokeWord = '';
+let overlayEl = null, lastTypingWord = '';
 function ensureOverlay() {
   if (!S.stage) { overlayEl = null; return null; }
   if (overlayEl && overlayEl.parentNode === S.stage) return overlayEl;
@@ -1279,24 +1279,42 @@ function updateOverlay(t) {
       const seed = Math.sin(i * 127.1) * 43758.5453, fx = seed - Math.floor(seed);
       const speed = 0.03 + (i % 5) * 0.012;
       const y = ((fx + t * speed) % 1) * H, x = fx * W + Math.sin(t * 1.3 + i) * 14;
-      const heart = i % 4 === 0, size = heart ? 20 : 5 + (i % 3) * 3;
-      html += heart
-        ? `<span style="position:absolute;left:${x}px;top:${y}px;font-size:${size}px;opacity:.34">❤️</span>`
-        : `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:#fff;opacity:.32"></span>`;
+      const size = 5 + (i % 3) * 3;
+      html += `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:#fff;opacity:.30"></span>`;
+    }
+  }
+  // v34 emoji pops: mood/lyrics ke hisaab se emoji bada hoke gayab,
+  // apne aap change hote rahe (preview + export dono, deterministic).
+  if ($('fxparticles').checked && window.SongMood && SongMood.planPops) {
+    const words = relWords() || [];
+    const moodText = [($('songname')||{}).value, ($('title')||{}).value, $('lyrics').value].join(' ');
+    const mood = SongMood.detect(moodText).mood;
+    const key = mood + '|' + dur + '|' + words.length + '|' + (words[0] ? words[0].w + words[0].start : '') + '|' + (words.length ? words[words.length-1].w + words[words.length-1].end : '') + '|' + $('lyrics').value.length;
+    if (updateOverlay._popKey !== key) { updateOverlay._popKey = key; updateOverlay._pops = SongMood.planPops(words, mood, dur); }
+    for (const pop of updateOverlay._pops || []) {
+      const u = (t - pop.t) / pop.dur;
+      if (u < 0 || u > 1) continue;
+      const back = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+      const inU = Math.min(1, u / 0.26);
+      const outU = u > 0.62 ? (u - 0.62) / 0.38 : 0;
+      const scale = Math.max(0.01, back(inU) * (1 - 0.45 * outU * outU));
+      const op = Math.min(1, u / 0.12) * (1 - outU * outU);
+      const fs = Math.round(W * pop.size);
+      const px = pop.x * W, py = pop.y * H - u * H * 0.035;
+      html += `<span style="position:absolute;left:${px}px;top:${py}px;font-size:${fs}px;line-height:1;opacity:${op.toFixed(3)};transform:translate(-50%,-50%) rotate(${(pop.rot * (1 - u * 0.6)).toFixed(1)}deg) scale(${scale.toFixed(3)});filter:drop-shadow(0 10px 26px rgba(0,0,0,.45)) drop-shadow(0 0 22px rgba(255,120,210,.55))">${pop.emoji}</span>`;
+      if (u < 0.55) html += `<span style="position:absolute;left:${px + fs * 0.55}px;top:${py - fs * 0.5}px;font-size:${Math.round(fs * 0.42)}px;line-height:1;opacity:${(op * 0.9).toFixed(3)};transform:translate(-50%,-50%) scale(${(0.4 + scale * 0.7).toFixed(3)})">✨</span>`;
     }
   }
   const intro = $('intro').value.trim(), outro = $('outro').value.trim(), wm = $('wm').value.trim();
   if (intro && t < 2.2) html += `<div style="position:absolute;left:0;right:0;top:${H * 0.1}px;text-align:center;color:#fff;font-size:${Math.round(W * 0.055)}px;font-weight:700;text-shadow:0 2px 18px rgba(0,0,0,.8);opacity:${Math.min(1, t / 0.4, (2.2 - t) / 0.5)}">${escHtml(intro)}</div>`;
   if (outro && t > dur - 2.6) html += `<div style="position:absolute;left:0;right:0;bottom:${H * 0.09}px;text-align:center;color:#fff;font-size:${Math.round(W * 0.045)}px;text-shadow:0 2px 18px rgba(0,0,0,.8);opacity:${Math.min(1, (t - (dur - 2.6)) / 0.5)}">${escHtml(outro)}</div>`;
   if (wm) html += `<div style="position:absolute;right:${Math.round(W * 0.035)}px;bottom:${Math.round(H * 0.025)}px;color:rgba(255,255,255,.75);font-size:${Math.round(W * 0.032)}px;text-shadow:0 1px 8px rgba(0,0,0,.9)">${escHtml(wm)}</div>`;
-  if ($('fxkaraoke').checked && S.asrRel) {
+  // v35: bada word pill popup removed (Oruthi/Ninte jaisa) — sirf
+  // typing sound ke liye current word track hota hai, screen par pill nahi.
+  if (S.asrRel && S.playing === 'play' && $('fxtyping').checked) {
     const rel = relWords() || [];
     const cur = rel.find((w) => t >= w.start && t <= w.end);
-    if (cur) {
-      const pop = 1 + Math.max(0, 0.35 - (t - cur.start) * 1.4);
-      html += `<div style="position:absolute;left:0;right:0;bottom:${H * 0.16}px;text-align:center"><span style="display:inline-block;transform:scale(${pop.toFixed(2)});background:linear-gradient(135deg,#38e8ff,#ff5cd6);color:#0b0d16;font-weight:800;font-size:${Math.round(W * 0.052)}px;padding:6px 18px;border-radius:999px">${escHtml(cur.w)}</span></div>`;
-      if (S.playing === 'play' && $('fxtyping').checked && cur.w !== lastKaraokeWord) { lastKaraokeWord = cur.w; typeClick(); }
-    }
+    if (cur && cur.w !== lastTypingWord) { lastTypingWord = cur.w; typeClick(); }
   }
   if (el._h !== html) { el.innerHTML = html; el._h = html; }
 }
@@ -1401,7 +1419,7 @@ function buildProjectFor(preset) {
   const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
   const { W, H } = aspectSize();
   const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30 });
-  if (layoutMode() === 'desktop') { mp.project.desktop = true; mp.project.style = Object.assign({}, mp.project.style || {}, { layout: 'ide', family: 'ide', cam: { tilt: { y: 0, x: 0, z: 0 }, baseTilt: { y: 0, x: 0, z: 0 }, drift: 0, shake: 0, kick: 0.3, punch: 0.015 }, font: { size: 40, lineH: 64, charsAcross: 34 } }); }
+  if (layoutMode() === 'desktop') { mp.project.desktop = true; mp.project.style = Object.assign({}, mp.project.style || {}, { layout: 'ide', family: 'ide', cam: { tilt: { y: 0, x: 0, z: 0 }, baseTilt: { y: 0, x: 0, z: 0 }, drift: 0, shake: 0, kick: 0.3, punch: 0.038 }, font: { size: 40, lineH: 64, charsAcross: 34 } }); }
   LCVCore.attachTypingSchedule(mp.project, rel);
   return mp.project;
 }
@@ -1902,7 +1920,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '29';
+  var APP_VERSION = '35';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);

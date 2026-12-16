@@ -1,3 +1,11 @@
+## v35
+- Bada word pill popup (Oruthi/Ninte jaisa gradient pill) video se removed. Emoji pops, typing speed aur zoom same.
+
+## v34
+- Typing speed up: lyrics chunk ke pehle ~62% me type complete, structural code bhi tez (sync start same).
+- Emoji pops: song mood + lyric word ke hisaab se emoji (❤️🥺🌙🔥👑…) pop-up hoke bada hota hai, phir gayab; apne aap change hote rehte hain (Particles toggle se band). Preview + MP4 dono me.
+- Zoom in/out zyada: har beat par smooth sine pulse + slow breathing zoom, jerk nahi.
+
 ## v32
 - Bina mp3 bhi 30s/60s/Full selector dikhta hai; 60s choose = exact 60s video (2x speed nahi), Full = synced pura gaana.
 - Synced clip auto-select: intro se sirf 4 lines wala mismatch fix, sabse zyada lyrics wala hissa clip banta hai (88 lines me se sahi window).
@@ -70,7 +78,7 @@ Timing ke 3 tareeke: Auto (Whisper AI), Tap along (sabse sahi), Even (quick).
   blur, autocomplete popup, `AssertionError: False` — Instagram coding trend)
 - **Video shape**: 9:16 Reel, 1:1 Square, 16:9 Wide
 - **Watermark naam, intro text, outro text**
-- **Falling particles** (stars/hearts), **word karaoke highlight + beat pop**
+- **Falling particles** (stars/hearts), **mood emoji pops + beat zoom**
 - **Typing sound** preview me (toggle)
 - Lyrics editor me **tabs (main.py / love.py / lyrics.txt), line numbers, minimap**
 

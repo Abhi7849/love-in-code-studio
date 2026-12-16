@@ -81,8 +81,18 @@
       text += c.text.slice(0, k);
       if (k < n) break;
     }
-    let frac = text.length;
-    for (const c of line.chunks) { if (t>c.t0 && t<c.t1) { frac += Math.min(1,(t-c.t0)/Math.max(1e-6,c.t1-c.t0)); break; } }
+    let frac = text.length, off = 0;
+    for (const c of line.chunks) {
+      if (t > c.t0 && t < c.t1) {
+        if (c.ct && c.ct.length === c.text.length) {
+          let k = 0; while (k < c.ct.length && c.ct[k] <= t) k++;
+          const prev = k ? c.ct[k - 1] : c.t0, next = k < c.ct.length ? c.ct[k] : c.t1;
+          frac = off + k + clamp((t - prev) / Math.max(1e-6, next - prev), 0, 1);
+        } else frac = off + Math.min(c.text.length, c.text.length * (t - c.t0) / Math.max(1e-6, c.t1 - c.t0));
+        break;
+      }
+      off += c.text.length;
+    }
     return { text, segs, complete: text.length === line.len, frac };
   }
 
@@ -152,7 +162,7 @@
     const intro = P.intro || { t0: 0.2, t1: Math.max(0.6, (lines[0] ? lines[0].ts : 1.5) - 0.2) };
     const headLine = wrap ? { chunks: [{ text: wrap.head, t0: intro.t0, t1: intro.t1 }], len: wrap.head.length, indent: 0, ts: 0, te: intro.t1 } : null;
     const tailLine = wrap ? { chunks: [{ text: wrap.tail, t0: -1, t1: -0.5 }], len: wrap.tail.length, indent: 0 } : null;
-    const OUT_DELAY = 0.15, OUT_SPEED = 0.018;
+    const OUT_DELAY = 0.12, OUT_SPEED = 0.012; // v34 output typing bhi tez
 
     // ---- DOM + metrics
     rootEl.innerHTML = '';
@@ -516,9 +526,13 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       // camera
       const i = idx(t);
       const z = camT.z[i], tx = camT.tx[i], ty = camT.ty[i];
+      // v34 zoom in/out zyada, smooth beat par: har beat par sine-envelope
+      // pulse (attack+release smooth, jerk nahi) + slow breathing zoom.
       let punch = 0;
-      for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.6) punch += Math.exp(-d / 0.18) * (0.7+0.3*Math.cos(d*18)); }
-      const zz = z * (1 + CAM.punch * punch);
+      for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.8) punch = Math.max(punch, Math.pow(Math.sin(Math.PI * d / 0.8), 2)); }
+      const breath = 0.024 * Math.sin(t * Math.PI * 2 / 4.8) + 0.012 * Math.sin(t * Math.PI * 2 / 2.7 + 1.3);
+      const zoomFx = clamp(CAM.punch * 1.55 * punch + breath, -0.035, 0.08);
+      const zz = z * (1 + zoomFx);
       const cx = W / 2, cy = H / 2;
       world.style.transform = `translate(${cx - (cx - tx) * (zz / z)}px,${cy - (cy - ty) * (zz / z)}px) scale(${zz})`;
 

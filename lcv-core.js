@@ -319,7 +319,7 @@
         if (ch[i].t0 != null) { prevEnd = ch[i].t1; i += 1; continue; }
         let j = i; while (j < ch.length && ch[j].t0 == null) j++;
         const n = ch.slice(i, j).reduce((s, c) => s + c.text.length, 0);
-        const d = clamp(n * 0.035, 0.1, 0.45);
+        const d = clamp(n * 0.022, 0.07, 0.28); // v34: structural code tez type ho
         let start, end;
         if (j < ch.length) { end = ch[j].t0; start = Math.max(prevEnd, end - d); if (end - start < 0.05) start = end - 0.05; }
         else { start = prevEnd; end = start + d; }
@@ -329,8 +329,9 @@
         prevEnd = end; i = j;
       }
     });
-    // v20 smooth typing: per-char easeInOut schedule inside each chunk
-    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; const dur=Math.max(0.08,c.t1-c.t0); c.ct=Array.from({length:n},(_,i)=>{const u=(i+1)/n; const e=u*u*(3-2*u); return +(c.t0+dur*(0.15*u+0.85*e)).toFixed(3);}); } });
+    // v34 typing speed up: chunk ke pehle ~62% me hi type complete (normal
+    // text jaisa slow nahi), ease-out so shuruaat tez, sync start same rahe.
+    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; const dur=Math.max(0.08,c.t1-c.t0)*0.62; c.ct=Array.from({length:n},(_,i)=>{const u=(i+1)/n; return +(c.t0+dur*Math.pow(u,0.78)).toFixed(3);}); } });
     // v30: chunks kabhi overlap na karein (typing garble hota tha)
     lines.forEach((l) => { if (l.blank) return; let prev = 0;
       for (const c of l.chunks) { if (c.t0 == null) continue;
@@ -766,7 +767,7 @@
           const w = words[a + k], tok = toks[k];
           if (!w || !isFinite(w.start) || !isFinite(w.end)) { ok = false; break; }
           const len = tok.e - tok.s, d = Math.max(0.05, w.end - w.start);
-          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + d * (j / len);
+          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + d * 0.62 * Math.pow((j + 1) / len, 0.78); // v34 tez typing, word end se pehle complete
         }
         if (!ok) continue;
         // spaces/punctuation between words appear together with the next word
