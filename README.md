@@ -1,3 +1,6 @@
+## v50
+- 🎵 Auto audio browser fix: latest_version ke pehle 302 redirect par CORS header nahi tha, isliye browser audio rok deta tha. Ab API se companion proxy URL seedha fetch hota hai (200 + CORS), piped delay hata diya, streaming fallback se Play bhi chalega.
+
 ## v49
 - 🎵 Gaana select karte hi lyrics + audio (m4a) automatic backend se; manual mp3 chuna ho toh wohi rahega.
 - ✍️ Lyrics chain: LRCLIB exact/search/relaxed → lyrics.ovh → YouTube captions → Whisper khud chal jata hai. 'Online lyrics nahi mile' message hata diya.

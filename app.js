@@ -474,7 +474,7 @@ function waveSync(start,len){
   updateRanges(); // sliders se S.start/S.len + wavesel + drawWave
 }
 function wavePlayLoop(seek){
-  if(!S.buf||!aud.src) return;
+  if(!aud.src) return;
   S.playing='listen'; applyLang();
   if(seek||aud.currentTime<S.start||aud.currentTime>=S.start+S.len){ try{aud.currentTime=S.start;}catch(e){} }
   aud.play().catch(()=>{});
@@ -1322,6 +1322,36 @@ function autoWhisperLyrics() {
 // v47: gaana select karte hi audio bhi automatic (m4a) backend se aa jaye.
 // Manual mp3 chuna hai toh wohi rahega, auto usko overwrite nahi karega.
 let autoAudioSeq = 0, autoAudioFor = '';
+// v50 ROOT CAUSE: latest_version ka pehla 302 (yt. -> yt-compN) par
+// Access-Control-Allow-Origin NAHI hai, isliye browser CORS se fetch rok
+// deta tha (curl ignore karta hai, isliye terminal test pass, browser fail).
+// Fix: API (ACAO:*) se adaptiveFormats lo, url ke issuer param se companion
+// host nikalo, seedha https://issuer/videoplayback?...&host=... fetch karo —
+// woh 200/206 + ACAO:* deta hai, koi redirect nahi. Piped pre-fetch (36s tak
+// delay) hata diya; woh ab aakhri fallback hai, parallel, chhota timeout.
+async function autoAudioUrls(videoId) {
+  const urls = [];
+  try {
+    const ctl = new AbortController(); const k = setTimeout(() => ctl.abort(), 15000);
+    const r = await fetch('https://yt.chocolatemoo53.com/api/v1/videos/' + videoId + '?fields=adaptiveFormats', { signal: ctl.signal });
+    clearTimeout(k);
+    if (r.ok) {
+      const j = await r.json();
+      const fmts = (j && j.adaptiveFormats) || [];
+      for (const itag of ['140', '251', '139']) {
+        const f = fmts.find((x) => String(x.itag) === itag && x.url);
+        if (!f) continue;
+        try {
+          const u = new URL(f.url);
+          const issuer = u.searchParams.get('issuer') || 'yt.chocolatemoo53.com';
+          urls.push('https://' + issuer + '/videoplayback?' + u.search.slice(1) + '&host=' + u.hostname);
+          urls.push('https://' + issuer + '/companion/latest_version?id=' + videoId + '&itag=' + itag + '&local=true');
+        } catch (e) {}
+      }
+    }
+  } catch (e) {}
+  return urls;
+}
 async function autoFetchAudio(song, videoId) {
   try {
     if (!videoId) return false;
@@ -1330,44 +1360,52 @@ async function autoFetchAudio(song, videoId) {
     const my = ++autoAudioSeq;
     const info = $('songinfo');
     if (info && !S.buf) { info.className = 'hint'; info.textContent = '🎵 Gaana audio la raha hu…'; }
-    const urls = [
-      'https://yt.chocolatemoo53.com/latest_version?id=' + videoId + '&itag=140&local=true',
-      'https://yt.chocolatemoo53.com/latest_version?id=' + videoId + '&itag=251&local=true',
-      'https://yt.chocolatemoo53.com/latest_version?id=' + videoId + '&itag=139&local=true',
-      'https://invidious.tiekoetter.com/latest_version?id=' + videoId + '&itag=140&local=true',
-      'https://invidious.nerdvpn.de/latest_version?id=' + videoId + '&itag=140&local=true',
-    ];
-    // v48: piped streams fallback (audioStreams url) bhi try karo
-    for (const h of ['pipedapi.ducks.party','api.piped.private.coffee','pipedapi.darkness.services']) {
+    const urls = await autoAudioUrls(videoId);
+    if (my !== autoAudioSeq) return false;
+    // Streaming fallback pehle set kar do: blob fail ho toh bhi Play chalega
+    // (media element ko CORS nahi chahiye). Buffer aane par objectURL lagega.
+    if (urls[0] && !S.buf) { try { aud.src = urls[0]; S.streamUrl = urls[0]; } catch (e) {} }
+    const tryUrls = async (list) => {
+      for (const u of list) {
+        try {
+          const ctl = new AbortController(); const killer = setTimeout(() => ctl.abort(), 60000);
+          const r = await fetch(u, { signal: ctl.signal });
+          clearTimeout(killer);
+          if (!r.ok) continue;
+          const blob = await r.blob();
+          if (my !== autoAudioSeq) return false;
+          if (!blob || blob.size < 200000) continue;
+          const ext = /webm|opus/.test(blob.type) ? 'webm' : 'm4a';
+          const name = String((song && (song.title || song.trackName)) || 'song')
+            .replace(/[^\p{L}\p{N} -]+/gu, '').trim().slice(0, 60) || 'song';
+          S.autoAudio = true; autoAudioFor = videoId;
+          await loadAudioFile(new File([blob], name + '.' + ext, { type: blob.type || 'audio/mp4' }));
+          if (S.buf) {
+            if (info) { info.className = 'hint ok'; info.textContent = '🎵 Gaana audio aa gaya — video ready banega'; }
+            return true;
+          }
+          S.autoAudio = false; autoAudioFor = '';
+        } catch (e) { /* next source, chup chaap */ }
+      }
+      return false;
+    };
+    if (await tryUrls(urls)) return true;
+    if (my !== autoAudioSeq) return false;
+    // Aakhri fallback: piped streams (parallel, 8s) — pehle ye sequential
+    // chalta tha aur audio ko 36s tak rok deta tha.
+    const piped = await Promise.all(['pipedapi.ducks.party','api.piped.private.coffee','pipedapi.darkness.services'].map(async (h) => {
       try {
-        const ctl2 = new AbortController(); const k2 = setTimeout(() => ctl2.abort(), 12000);
+        const ctl2 = new AbortController(); const k2 = setTimeout(() => ctl2.abort(), 8000);
         const rr = await fetch('https://' + h + '/streams/' + videoId, { signal: ctl2.signal });
         clearTimeout(k2);
-        if (rr.ok) { const jj = await rr.json(); const au = (jj.audioStreams || []).filter(a => a.url).sort((a,b)=>(b.bitrate||0)-(a.bitrate||0))[0]; if (au) urls.push(au.url); }
-      } catch (e) {}
-    }
-    for (const u of urls) { // v49 sequential but piped pehle nahi, invidious pehle hai
-      try {
-        const ctl = new AbortController(); const killer = setTimeout(() => ctl.abort(), 45000);
-        const r = await fetch(u, { signal: ctl.signal });
-        clearTimeout(killer);
-        if (!r.ok) continue;
-        const blob = await r.blob();
-        if (my !== autoAudioSeq) return false;
-        if (!blob || blob.size < 200000) continue;
-        const ext = /webm|opus/.test(blob.type) ? 'webm' : 'm4a';
-        const name = String((song && (song.title || song.trackName)) || 'song')
-          .replace(/[^\p{L}\p{N} -]+/gu, '').trim().slice(0, 60) || 'song';
-        S.autoAudio = true; autoAudioFor = videoId;
-        await loadAudioFile(new File([blob], name + '.' + ext, { type: blob.type || 'audio/mp4' }));
-        if (S.buf) {
-          if (info) { info.className = 'hint ok'; info.textContent = '🎵 Gaana audio aa gaya — video ready banega'; }
-          return true;
-        }
-        S.autoAudio = false; autoAudioFor = '';
-      } catch (e) { /* next source, chup chaap */ }
-    }
-    if (info && !S.buf) info.textContent = '';
+        if (!rr.ok) return '';
+        const jj = await rr.json();
+        const au = (jj.audioStreams || []).filter((a) => a.url).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
+        return au ? au.url : '';
+      } catch (e) { return ''; }
+    }));
+    if (await tryUrls(piped.filter(Boolean))) return true;
+    if (info && !S.buf) info.textContent = S.streamUrl ? '🎵 Gaana play hoga — export ke liye mp3 chuno' : '';
   } catch (e) { /* audio best-effort, mp3 option hamesha hai */ }
   return false;
 }
@@ -2085,7 +2123,7 @@ $('play').addEventListener('click', () => { if (S.playing === 'play') return sto
 function startPreview() {
   stopAll(); if (!S.project) return; let t0 = +$('scrub').value / 1000 * S.project.duration; if (t0 > S.project.duration - 0.3) t0 = 0;
   S.playing = 'play'; applyLang();
-  if (!S.buf) { const began = performance.now() - t0 * 1000; const tick = () => { if (S.playing !== 'play') return; const t = (performance.now() - began) / 1000; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick(); return; }
+  if (!S.buf && !aud.src) { const began = performance.now() - t0 * 1000; const tick = () => { if (S.playing !== 'play') return; const t = (performance.now() - began) / 1000; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick(); return; }
   try { aud.currentTime = S.start + t0; } catch(e) {}
   aud.play().catch(() => { const began = performance.now() - t0 * 1000; const tk = () => { if (S.playing !== 'play') return; const t=(performance.now()-began)/1000; if(t>=S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tk); }; tk(); });
   const tick = () => { if (S.playing !== 'play') return; const t = aud.currentTime - S.start; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick();
