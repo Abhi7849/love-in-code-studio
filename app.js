@@ -190,7 +190,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=31'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=32'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -288,7 +288,7 @@ async function loadAudioFile(f) {
     S.buf = await ctx.decodeAudioData(await f.arrayBuffer()); ctx.close && ctx.close();
   } catch (err) {
     S.buf = null; S.peaks = null;
-    $('wavecard').hidden = true; $('partbox').hidden = true;
+    $('wavecard').hidden = true; $('partbox').hidden = false; // v32 selector bina mp3 bhi
     $('songinfo').textContent = T('noaudio'); $('songinfo').className = 'hint err';
     rebuild(); return;
   }
@@ -339,13 +339,23 @@ function fillRange(el) {
   const min = +el.min || 0, max = +el.max || 100, v = +el.value;
   el.style.setProperty('--fill', max > min ? ((v - min) / (max - min) * 100) + '%' : '0%');
 }
+let syncedTiming = null; // {lines:[{t,text}], title, duration} LRCLIB synced
+function knownSongDur() {
+  if (S.buf && S.songDur > 0) return S.songDur;
+  if (syncedTiming) return syncedTiming.duration || (window.SyncedLyrics ? SyncedLyrics.fullDuration(syncedTiming.lines) : 0);
+  return 0;
+}
 function updateRanges() {
   // v31: bina mp3 songDur=0 hai — purana clamp len ko 30->5 kar deta tha.
-  // Bina gaane ke chuna duration (30/60) hi exact rahega, silent export hoga.
+  // v32: bina gaane ke bhi chuna duration exact (30/60/full=synced pura
+  // gaana) aur S.start reset NAHI — synced best clip wahi rahega, warna
+  // intro se sirf 4 lines aati thi. Video exact len ka, 2x speed nahi.
   if (!S.buf || !(S.songDur > 0)) {
-    S.start = 0;
-    S.len = S.durMode === 'full' ? Math.max(10, +$('len').value || 30) : Math.max(10, +(S.durMode || 30));
-    $('len').value = S.len; $('start').value = 0;
+    const kd = knownSongDur();
+    S.len = S.durMode === 'full' ? Math.max(10, kd || +$('len').value || 30) : Math.max(10, +(S.durMode || 30));
+    if (S.durMode === 'full') S.start = 0;
+    else if (kd > S.len) S.start = Math.max(0, Math.min(S.start || 0, kd - S.len));
+    $('len').value = S.len; $('start').value = S.start;
   } else {
     S.start = +$('start').value; S.len = +$('len').value;
     if (S.start + S.len > S.songDur) { S.len = Math.max(5, Math.floor(S.songDur - S.start)); $('len').value = S.len; }
@@ -354,7 +364,7 @@ function updateRanges() {
   fillRange($('start')); fillRange($('len'));
   $('wavesel').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)}`;
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on',
-    b.dataset.dur === 'full' ? (S.songDur > 0 && S.len >= Math.floor(S.songDur)) : +b.dataset.dur === S.len));
+    b.dataset.dur === 'full' ? S.durMode === 'full' : +b.dataset.dur === S.len));
   drawWave();
 }
 let rbTimer = null;
@@ -512,7 +522,7 @@ let asrWorker = null, asrPending = null, asrRunId = 0;
 
 // A timing result is only valid for the lyrics and clip it was detected from. Clear the old
 // "Done" message when either changes, so an Even/Tap export cannot silently reuse stale timing.
-let syncedTiming = null; // {lines:[{t,text}], title} from LRCLIB syncedLyrics
+// syncedTiming declared upar (knownSongDur use karta hai)
 // v27 background lyrics-match: onset envelope of the actual mp3 (cached),
 // used to offset-correct synced LRC timing invisibly. No UI.
 let onsetCache = { key: '', env: null, hop: 0.05 };
@@ -571,7 +581,21 @@ function trySyncedTiming() {
     const off = SyncedLyrics.estimateOffset(lines, oe.env, oe.hop);
     if (off) lines = lines.map((l) => ({ t: Math.max(0, l.t + off), text: l.text, end: l.end ? l.end + off : l.end }));
   }
-  const built = SyncedLyrics.buildSyncedWords(lines, S.start, S.len, tr);
+  // v32: clip synced lines ke hisaab se sahi select karo. Bina mp3 hamesha
+  // best window (intro wala 4-line mismatch khatm); mp3 ke saath sirf tab
+  // jab chune hisse me lyrics lagbhag hai hi nahi (<2 lines).
+  let built = SyncedLyrics.buildSyncedWords(lines, S.start, S.len, tr);
+  if (S.durMode !== 'full' && SyncedLyrics.bestClipStart && (!S.buf || built.usedLines < 2)) {
+    const bs = SyncedLyrics.bestClipStart(lines, S.len, knownSongDur());
+    if (Math.abs(bs - S.start) > 0.05) {
+      const alt = SyncedLyrics.buildSyncedWords(lines, bs, S.len, tr);
+      if (!S.buf ? alt.usedLines >= built.usedLines : alt.usedLines > built.usedLines) {
+        S.start = bs; built = alt;
+        if ($('start')) $('start').value = S.start;
+        updateRanges();
+      }
+    }
+  }
   if (built.usedLines < 2 || built.words.length < 4) return false;
   S.asrRel = built.words; S.asrInfo = T('syncedok', built.usedLines);
   S.method = 'auto'; markMethod();
@@ -721,7 +745,7 @@ $('asrgo').addEventListener('click', async () => {
       const m0 = $('asrmsg'); m0.className = 'hint'; m0.textContent = '🎵 Sahi lyrics online dhoondh raha hu…';
       try {
         const got = await fetchLyricsSmart(hint);
-        if (got) { setLyrics(got.plain, got.title, got.synced); if (trySyncedTiming()) return; }
+        if (got) { setLyrics(got.plain, got.title, got.synced, got.duration); if (trySyncedTiming()) return; }
       } catch (e) {}
     }
   }
@@ -884,7 +908,7 @@ function bestStartFor(len) {
 function setDuration(mode) {
   S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
-  if (!S.buf) { S.len = mode === 'full' ? Math.max(10, S.len || 30) : +mode; $('len').value = S.len; updateRanges(); rebuild(); return; }
+  if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); rebuild(); scheduleAuto(); return; }
   const len = mode === 'full' ? Math.floor(S.songDur) : Math.min(+mode, Math.floor(S.songDur));
   S.len = Math.max(10, len);
   S.start = mode === 'full' ? 0 : bestStartFor(S.len);
@@ -921,9 +945,9 @@ $('tapply').addEventListener('click', applyTimeRange);
 // ---- Step 2: Auto Generate lyrics (any language -> Roman) / Paste yourself ----
 let lyrOriginal = '', lyrAutoBusy = false;
 function romanOn() { const c = $('romanize'); return !c || c.checked; }
-function setLyrics(text, sourceName, syncedText) {
+function setLyrics(text, sourceName, syncedText, songDuration) {
   syncedTiming = syncedText && window.SyncedLyrics
-    ? { lines: SyncedLyrics.parseSyncedLyrics(syncedText), title: sourceName || '' } : null;
+    ? { lines: SyncedLyrics.parseSyncedLyrics(syncedText), title: sourceName || '', duration: +songDuration || 0 } : null;
   if (syncedTiming && syncedTiming.lines.length < 2) syncedTiming = null;
   lyrOriginal = String(text || '').trim();
   const shown = romanOn() && window.RomanLyrics ? RomanLyrics.toRoman(lyrOriginal) : lyrOriginal;
@@ -1102,7 +1126,7 @@ async function autoGenerateLyrics(nameHint) {
   try {
     const got = await fetchLyricsSmart(name);
     if (!got) { msg.className = 'hint err'; msg.textContent = T('lyr_notfound'); return; }
-    setLyrics(got.plain, got.title, got.synced);
+    setLyrics(got.plain, got.title, got.synced, got.duration);
     $('title').value = (got.track || name).slice(0, 28);
     msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
   } finally { lyrAutoBusy = false; }
@@ -1318,7 +1342,7 @@ async function ytFetchLyrics() {
     $('romanize').checked = true;
     const trendBtn = document.querySelector('#templates button[data-tpl="trend"]');
     if (trendBtn) trendBtn.click();
-    setLyrics(got.plain, got.title, got.synced);
+    setLyrics(got.plain, got.title, got.synced, got.duration);
     const synced = trySyncedTiming();
     rebuild(); scheduleAuto();
     msg.className = 'hint ok';

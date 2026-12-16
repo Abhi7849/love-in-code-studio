@@ -90,7 +90,30 @@
     if (!best || bestScore < Math.max(0.08, base * 1.35)) return 0;
     return Math.round(best * 100) / 100;
   }
-  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio, estimateOffset };
+  // v32: bina mp3 clip 0:00 se shuru karne par intro me sirf 3-4 synced
+  // lines aati thi (Kalyani pehli line ~0:20) jabki box me 88 lines.
+  // Best window = sabse zyada lyric words wala len-second hissa, line
+  // start se align (0.3s pehle taaki pehla word kate nahi).
+  function bestClipStart(lines, len, songDur) {
+    if (!lines || !lines.length || !(len > 0)) return 0;
+    const last = lines[lines.length - 1].t + 4;
+    const dur = songDur > 0 ? songDur : last;
+    if (len >= dur) return 0;
+    let best = 0, bestScore = -1;
+    for (const l of lines) {
+      const start = Math.max(0, Math.min(l.t - 0.3, dur - len));
+      let score = 0;
+      for (const x of lines) if (x.t >= start && x.t < start + len) score += 1 + String(x.text).split(/\s+/).filter(Boolean).length * 0.1;
+      if (score > bestScore + 1e-9) { bestScore = score; best = start; }
+    }
+    return Math.round(best * 10) / 10;
+  }
+  function fullDuration(lines) {
+    if (!lines || !lines.length) return 0;
+    const l = lines[lines.length - 1];
+    return Math.ceil((l.end && l.end > l.t ? l.end : l.t + 4));
+  }
+  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, fullDuration };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SyncedLyrics = api;
 })(typeof window !== 'undefined' ? window : globalThis);

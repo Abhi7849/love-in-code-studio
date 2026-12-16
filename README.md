@@ -1,3 +1,7 @@
+## v32
+- Bina mp3 bhi 30s/60s/Full selector dikhta hai; 60s choose = exact 60s video (2x speed nahi), Full = synced pura gaana.
+- Synced clip auto-select: intro se sirf 4 lines wala mismatch fix, sabse zyada lyrics wala hissa clip banta hai (88 lines me se sahi window).
+
 ## v31
 - Export hang fix: bina mp3 silent MP4, exact chuna duration (30s->5s collapse fix), turant progress, har step timeout + saaf error/recovery, black frame fix (SVG filter/&nbsp;).
 
