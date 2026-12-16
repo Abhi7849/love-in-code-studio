@@ -328,10 +328,17 @@
         for (let k = i; k < j; k++) { const share = ch[k].text.length / n * (end - start); ch[k].t0 = cur; ch[k].t1 = cur + share; cur += share; }
         prevEnd = end; i = j;
       }
-      for (let k = 1; k < ch.length; k++) if (ch[k].t0 < ch[k - 1].t1 - 0.01) warn(`line ${li}: chunk ${k} starts before chunk ${k - 1} ends`);
     });
     // v20 smooth typing: per-char easeInOut schedule inside each chunk
     lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; const dur=Math.max(0.08,c.t1-c.t0); c.ct=Array.from({length:n},(_,i)=>{const u=(i+1)/n; const e=u*u*(3-2*u); return +(c.t0+dur*(0.15*u+0.85*e)).toFixed(3);}); } });
+    // v30: chunks kabhi overlap na karein (typing garble hota tha)
+    lines.forEach((l) => { if (l.blank) return; let prev = 0;
+      for (const c of l.chunks) { if (c.t0 == null) continue;
+        if (c.t0 < prev) { const shift = prev - c.t0; c.t0 = prev; c.t1 += shift;
+          if (c.ct) c.ct = c.ct.map((t) => +(t + shift).toFixed(3)); }
+        prev = Math.max(prev, c.t1); } });
+    lines.forEach((line, li) => { if (line.blank) return; const ch = line.chunks;
+      for (let k = 1; k < ch.length; k++) if (ch[k].t0 < ch[k - 1].t1 - 0.01) warn(`line ${li}: chunk ${k} starts before chunk ${k - 1} ends`); });
     lines.forEach((l, li) => {
       if (!l.blank) return;
       const nx = lines.slice(li + 1).find((x) => !x.blank);

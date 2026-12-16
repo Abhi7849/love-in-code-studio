@@ -1,3 +1,6 @@
+## v30
+Multi-language test loop (Hindi/Malayalam/Tamil/Telugu/English/Kannada): exact-title search (Perfect != Perfect Two, Butta Bomma != Butta), remix/live penalty, track_name search, fetch retry + fewer parallel requests (faster), 2-word title split fix, 'song' noise strip, Roman readability (mujhko/koi, no triple letters), typing chunk overlap fix.
+
 ## v29
 Synced LRCLIB lyrics priority; Whisper sirf timing, lyrics replace nahi; repetition/hallucination guard.
 

@@ -204,8 +204,21 @@
       res += ch;
     }
     // tidy: double spaces, stray combining marks, long-vowel hyphen from kana
-    return res.replace(/([aeiou])-/g, '$1$1').replace(/[̀-ͯ]/g, '')
+    res = res.replace(/([aeiou])-/g, '$1$1').replace(/[̀-ͯ]/g, '')
               .replace(/[ \t]{2,}/g, ' ').replace(/ +\n/g, '\n');
+    // v30 readability: no triple letters (kaalllani -> kaallani), and common
+    // Hindi roman spellings jaise hum type karte hain (mujhko, koi, hi, na)
+    res = res.replace(/([a-zA-Z])\1\1+/g, '$1$1');
+    if (/[\u0900-\u097F]/.test(String(text))) {
+      var fix = { mujhako:'mujhko', tujhako:'tujhko', itanaa:'itna', kitanaa:'kitna',
+        koee:'koi', hee:'hi', kee:'ki', naa:'na', bataae:'batae', lagaae:'lagae',
+        rabbaa:'rabba', banaane:'banane', dhadkan:'dhadkan' };
+      res = res.replace(/[A-Za-z]+/g, function (w) {
+        var f = fix[w.toLowerCase()];
+        return f ? (w[0] === w[0].toUpperCase() ? f[0].toUpperCase() + f.slice(1) : f) : w;
+      });
+    }
+    return res;
   }
 
   return { toRoman: toRoman, hasNonLatin: hasNonLatin, scriptOf: scriptOf };

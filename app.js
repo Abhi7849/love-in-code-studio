@@ -949,7 +949,7 @@ function stripTitleNoise(s) {
     .replace(/\[[^\]]*\]/g, ' ')
     .replace(/\((?:official|lyric|lyrics|audio|video|music|hd|4k|full|visualizer|mv)[^)]*\)/gi, ' ')
     .replace(/\b(official\s+)?(music\s+)?(video|audio)\b/gi, ' ')
-    .replace(/\b(lyric\s*video|lyrics|full\s+song|video\s+song|visualizer|hd|4k|mv)\b/gi, ' ')
+    .replace(/\b(lyric\s*video|lyrics|full\s+song|video\s+song|visualizer|hd|4k|mv|song|gaana)\b/gi, ' ')
     .replace(/\s+/g, ' ').trim();
 }
 function parseSongQuery(raw, authorHint) {
@@ -981,7 +981,7 @@ function parseSongQuery(raw, authorHint) {
     addTrack(main);
     // "Tum Hi Ho Arijit Singh" typed as one phrase: guess track/artist splits
     const words = main.split(/\s+/).filter(Boolean);
-    if (words.length === 2) { addTrack(words[0]); addArtist(words[1]); }
+    // v30: 2-word titles (Butta Bomma) split mat karo, galat gaana aata tha
     if (words.length >= 3) {
       addTrack(words.slice(0, -2).join(' ')); addArtist(words.slice(-2).join(' '));
       addTrack(words.slice(0, -1).join(' ')); addArtist(words.slice(-1).join(' '));
@@ -992,13 +992,18 @@ function parseSongQuery(raw, authorHint) {
   return { tracks, artists };
 }
 async function fetchJsonTimeout(url, ms) {
-  const ctl = new AbortController();
-  const timer = setTimeout(() => ctl.abort(), ms || 9000);
-  try {
-    const r = await fetch(url, { signal: ctl.signal });
-    if (!r.ok) return null;
-    return await r.json();
-  } catch (e) { return null; } finally { clearTimeout(timer); }
+  // v30: ek retry — parallel search me kabhi timeout/429 se sahi gaana miss ho jata tha
+  for (let attempt = 0; attempt < 2; attempt++) {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), ms || 9000);
+    try {
+      const r = await fetch(url, { signal: ctl.signal });
+      if (r.ok) return await r.json();
+      if (r.status !== 429 && r.status < 500) return null;
+    } catch (e) { /* retry below */ } finally { clearTimeout(timer); }
+    await new Promise((res) => setTimeout(res, 700));
+  }
+  return null;
 }
 function scoreLyricsHit(hit, parsed) {
   if (!hit || !(hit.plainLyrics || hit.syncedLyrics)) return -1;
@@ -1006,11 +1011,17 @@ function scoreLyricsHit(hit, parsed) {
   let score = 0;
   const wordIn = (hay, needle) => needle.length >= 3 &&
     (' ' + hay + ' ').includes(' ' + needle + ' ');
+  // v30: exact title must beat partial titles (Perfect != Perfect Two,
+  // Butta Bomma != Butta); remix/live/cover versions penalised unless asked.
   for (const t of parsed.tracks) {
-    const nt = normKey(t);
-    if (ht === nt) score = Math.max(score, 50);
-    else if (ht && nt && (wordIn(ht, nt) || wordIn(nt, ht))) score = Math.max(score, 32);
+    const nt = normKey(t); if (!ht || !nt) continue;
+    if (ht === nt) score = Math.max(score, 60);
+    else if (wordIn(ht, nt)) score = Math.max(score, 60 - 9 * (ht.split(' ').length - nt.split(' ').length));
+    else if (wordIn(nt, ht)) score = Math.max(score, 42 - 9 * (nt.split(' ').length - ht.split(' ').length));
   }
+  const verWords = ['remix','slowed','reverb','sped','lofi','acoustic','cover','live','karaoke','instrumental','version'];
+  const askedVer = parsed.tracks.some((t) => verWords.some((v) => normKey(t).split(' ').includes(v)));
+  if (!askedVer && verWords.some((v) => ht.split(' ').includes(v))) score -= 42;
   for (const a of parsed.artists) {
     const na = normKey(a);
     if (na && ha && (ha === na || wordIn(ha, na) || wordIn(na, ha))) { score += 30; break; }
@@ -1028,15 +1039,17 @@ async function fetchLyricsSmart(raw, authorHint) {
     if (!seen.has(k)) { seen.add(k); tries.push(params); }
   };
   for (const track of parsed.tracks.slice(0, 3))
-    for (const artist of parsed.artists.slice(0, 6))
+    for (const artist of parsed.artists.slice(0, 4))
       addTry(new URLSearchParams({ track_name: track, artist_name: artist }));
   for (const track of parsed.tracks.slice(0, 2)) {
+    // v30: track_name-only search finds exact-title songs that q= misses
+    addTry(new URLSearchParams({ track_name: track }));
     if (parsed.artists[0]) addTry(new URLSearchParams({ q: track + ' ' + parsed.artists[0] }));
     addTry(new URLSearchParams({ q: track }));
   }
   let best = null, bestScore = -1;
-  for (let i = 0; i < tries.length && bestScore < 85; i += 6) {
-    const batch = tries.slice(i, i + 6);
+  for (let i = 0; i < tries.length && bestScore < 88; i += 3) {
+    const batch = tries.slice(i, i + 3);
     const all = await Promise.all(batch.map((params) =>
       fetchJsonTimeout('https://lrclib.net/api/search?' + params)));
     for (const results of all) {
@@ -1046,7 +1059,7 @@ async function fetchLyricsSmart(raw, authorHint) {
       }
     }
   }
-  const need = parsed.artists.length ? 65 : 50;
+  const need = parsed.artists.length ? 68 : 58;
   if (best && bestScore >= need) {
     const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
     return { plain, synced: best.syncedLyrics || '', duration: best.duration || 0, track: best.trackName || parsed.tracks[0],

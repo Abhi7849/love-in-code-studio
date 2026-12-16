@@ -1,1 +1,1 @@
-{"version": "29", "note": "v29: synced LRCLIB lyrics priority, Whisper timing only, hallucination repetition guard, readable typing"}
+{"version": "30", "note": "v30: multi-language test loop - exact-title lyrics search, remix penalty, retry, roman readability, no typing overlap"}
