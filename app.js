@@ -1252,6 +1252,16 @@ function renderAgents() {
   $('agentmsg').className = 'hint' + (active ? ' ok' : '');
   const inp = $('apikey');
   if (inp) inp.placeholder = active ? '•••••••• (saved hai, badalne ke liye nayi key daalo)' : 'Apni API key yahan paste karo';
+  const status = $('apikeystatus');
+  if (status) {
+    status.textContent = active ? '● Key is browser me saved hai' : '○ Key saved nahi hai';
+    status.className = 'secure-key-status' + (active ? ' on' : '');
+  }
+}
+function maskApiKeyInput() {
+  const inp = $('apikey'), btn = $('apikeytoggle');
+  if (inp) inp.type = 'password';
+  if (btn) { btn.textContent = '👁 Dikhao'; btn.setAttribute('aria-pressed', 'false'); }
 }
 function showAgent(ag, card) {
   document.querySelectorAll('.agent-card').forEach((x) => x.classList.toggle('sel', x === card));
@@ -1272,25 +1282,37 @@ if ($('agentgrid')) {
   const star = AGENTS.find((a) => a.name === 'Best Editing');
   const starCard = document.querySelector('.agent-card.star');
   if (star && starCard) showAgent(star, starCard);
+  let remaskTimer = null;
+  $('apikeytoggle').addEventListener('click', () => {
+    const inp = $('apikey'), btn = $('apikeytoggle');
+    const show = inp.type === 'password';
+    inp.type = show ? 'text' : 'password';
+    btn.textContent = show ? '🙈 Chhupao' : '👁 Dikhao';
+    btn.setAttribute('aria-pressed', String(show));
+    clearTimeout(remaskTimer);
+    if (show) remaskTimer = setTimeout(maskApiKeyInput, 15000); // khud mask ho jaye
+    inp.focus();
+  });
+  $('apikey').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('apikeysave').click(); } });
   $('apikeysave').addEventListener('click', () => {
     const v = $('apikey').value.trim();
     if (!v) { toast('Pehle API key paste karo'); return; }
     try {
-      localStorage.setItem(AGENT_KEY, v);
+      localStorage.setItem(AGENT_KEY, v); // sirf is browser ka localStorage
       localStorage.setItem(AGENT_PROVIDER, $('apiprovider').value);
     } catch (e) { toast('Browser storage band hai, key save nahi hui'); return; }
-    $('apikey').value = '';
+    $('apikey').value = ''; maskApiKeyInput();
     renderAgents(); toast('Agents ACTIVE ✅ Key sirf is browser me hai');
   });
   $('apikeyremove').addEventListener('click', () => {
-    try { localStorage.removeItem(AGENT_KEY); } catch (e) {}
-    $('apikey').value = ''; renderAgents(); toast('Key hata di, agents OFF');
+    try { localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); } catch (e) {}
+    $('apikey').value = ''; maskApiKeyInput(); renderAgents(); toast('Key delete ho gayi, agents OFF');
   });
 }
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '5';
+  var APP_VERSION = '6';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);

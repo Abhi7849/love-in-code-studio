@@ -441,3 +441,10 @@ body.taplock{overflow:hidden}
 .error-log{white-space:pre-wrap;word-break:break-word;font-family:monospace;font-size:12px;line-height:1.55;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);border-radius:12px;padding:11px 13px;max-height:190px;overflow:auto}
 
 .btn.pulse{animation:pulseGlow 1s ease-in-out 4}@keyframes pulseGlow{50%{box-shadow:0 0 0 6px rgba(255,92,214,.45)}}
+.secure-key-box{border:1px solid rgba(61,255,158,.45);background:linear-gradient(160deg,rgba(61,255,158,.07),rgba(255,92,214,.05));border-radius:16px;padding:14px;margin-top:4px}
+.secure-key-head{display:flex;flex-wrap:wrap;gap:8px;align-items:center;justify-content:space-between;font-weight:800;margin-bottom:6px}
+.secure-key-status{font-size:11px;font-weight:800;opacity:.75}
+.secure-key-status.on{color:#3dff9e;opacity:1}
+.secure-key-row{display:flex;gap:8px}
+.secure-key-row input{flex:1;min-width:0}
+.secure-key-warn{margin-top:10px}

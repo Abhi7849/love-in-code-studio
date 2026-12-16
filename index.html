@@ -273,20 +273,26 @@
         <p class="hint" style="margin:0 0 10px">Har agent ka kaam, skill aur example — card tap karo, poori detail neeche dikhegi. ⭐ Best Editing tumhara reel master hai.</p>
         <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
-        <label class="l" for="apiprovider">API provider chuno</label>
-        <select id="apiprovider" style="width:100%">
-          <option value="openai">OpenAI</option>
-          <option value="gemini">Google Gemini</option>
-          <option value="claude">Anthropic Claude</option>
-          <option value="other">Other</option>
-        </select>
-        <label class="l" for="apikey">API key</label>
-        <input id="apikey" type="password" autocomplete="off" spellcheck="false" placeholder="Apni API key yahan paste karo" style="width:100%">
-        <div class="row" style="margin-top:10px">
-          <button class="btn primary" id="apikeysave" type="button">Key save karo · Agents ACTIVE</button>
-          <button class="btn ghost" id="apikeyremove" type="button">Key hatao</button>
+        <div class="secure-key-box" aria-label="Secure API key store">
+          <div class="secure-key-head"><span>🔐 Secure API Key Store</span><span id="apikeystatus" class="secure-key-status">○ Key saved nahi hai</span></div>
+          <label class="l" for="apiprovider">API provider chuno</label>
+          <select id="apiprovider" style="width:100%">
+            <option value="openai">OpenAI</option>
+            <option value="gemini">Google Gemini</option>
+            <option value="claude">Anthropic Claude</option>
+            <option value="other">Other</option>
+          </select>
+          <label class="l" for="apikey">API key (masked)</label>
+          <div class="secure-key-row">
+            <input id="apikey" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Apni API key yahan paste karo" aria-describedby="apikeywarn">
+            <button class="btn ghost" id="apikeytoggle" type="button" aria-pressed="false" aria-label="API key dikhao ya chhupao">👁 Dikhao</button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <button class="btn primary" id="apikeysave" type="button">🔒 Secure save · Agents ACTIVE</button>
+            <button class="btn ghost" id="apikeyremove" type="button">🗑 Key delete karo</button>
+          </div>
+          <p class="hint secure-key-warn" id="apikeywarn">⚠️ <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai — GitHub/code me kabhi commit nahi hoti, kahin upload/send nahi hoti. <b>Key chat, screenshot ya kisi ko mat bhejo;</b> galti se bhej di ho toh use revoke karke nayi banao. Shared/public computer par key mat daalo — kaam ho jaye toh “Key delete karo” dabao.</p>
         </div>
-        <p class="hint" style="margin-top:10px">🔒 <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai. GitHub/code me kabhi commit nahi hoti, kahin upload/send nahi hoti. Kisi ko key mat bhejo. Shared/public computer par key mat daalo — kaam ho jaye toh “Key hatao” dabao.</p>
         <div id="agentmsg" class="hint" aria-live="polite"></div>
       </section>
 

@@ -84,3 +84,8 @@ as Love in Code Studio by [Abhishek Pradhan](https://github.com/Abhi7849).
 
 - 🚀 Auto Improve Agent: health check (version/errors/features), safe settings auto-fix, improvement ideas queue (browser localStorage only, no personal data sent).
 - Sirf YouTube/song link paste karo: Roman lyrics, synced timing (jab mile), Python Trend reel template aur preview auto start. Audio ke liye sirf mp3 chunna padega.
+
+## Secure API Key Store (2026-12-16)
+
+- 🔐 Masked password box with 👁 show / 🙈 hide (auto re-masks after 15 seconds), secure save and 🗑 delete buttons, and a saved/not-saved status.
+- The key is stored **only in your browser's localStorage** — never committed, uploaded, or sent anywhere. Never paste your key in chat or screenshots; if you did, revoke it and create a new one.
