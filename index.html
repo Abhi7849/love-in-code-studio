@@ -205,8 +205,8 @@
             <input id="outro" type="text" placeholder="made with love" maxlength="40">
           </div>
         </div>
-        <label class="check"><input type="checkbox" id="fxparticles" checked><span data-t="l_particles"></span></label>
-        <label class="check"><input type="checkbox" id="fxkaraoke" checked><span data-t="l_karaoke"></span></label>
+        <label class="check"><input type="checkbox" id="fxparticles"><span data-t="l_particles"></span></label>
+        <label class="check"><input type="checkbox" id="fxkaraoke"><span data-t="l_karaoke"></span></label>
         <label class="check"><input type="checkbox" id="fxtyping"><span data-t="l_typing"></span></label>
       </section>
 
@@ -270,7 +270,9 @@
           <h2><i>Agents Team + API Key</i></h2>
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
+        <p class="hint" style="margin:0 0 10px">Har agent ka kaam, skill aur example — card tap karo, poori detail neeche dikhegi. ⭐ Best Editing tumhara reel master hai.</p>
         <div id="agentgrid" class="agent-grid" aria-label="12 agents"></div>
+        <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <label class="l" for="apiprovider">API provider chuno</label>
         <select id="apiprovider" style="width:100%">
           <option value="openai">OpenAI</option>
@@ -286,6 +288,26 @@
         </div>
         <p class="hint" style="margin-top:10px">🔒 <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai. GitHub/code me kabhi commit nahi hoti, kahin upload/send nahi hoti. Kisi ko key mat bhejo. Shared/public computer par key mat daalo — kaam ho jaye toh “Key hatao” dabao.</p>
         <div id="agentmsg" class="hint" aria-live="polite"></div>
+      </section>
+
+      <section class="card step" id="shealth">
+        <div class="step-head">
+          <span class="step-num">🩺</span>
+          <h2><i>Auto Update + Error Finder</i></h2>
+          <span class="step-check" aria-hidden="true">✓</span>
+        </div>
+        <p class="hint" id="vermsg">Version check ho raha hai…</p>
+        <div id="updatebanner" class="update-banner" hidden>
+          <span>✨ Naya version aa gaya hai!</span>
+          <button class="btn primary" id="updatereload" type="button">Reload karke update karo</button>
+        </div>
+        <p class="hint">Koi error aaye toh yahan friendly message milega aur khud retry hoga. Error log sirf is page par rehta hai — kahin bheja nahi jata.</p>
+        <div id="errorlog" class="error-log">✅ Abhi tak koi error nahi mila.</div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn ghost" id="copyerrors" type="button">Error log copy karo</button>
+          <button class="btn ghost" id="clearerrors" type="button">Log saaf karo</button>
+          <button class="btn ghost" id="checkupdate" type="button">Update check karo</button>
+        </div>
       </section>
     </div>
 
@@ -350,12 +372,12 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script src="engine.js"></script>
-<script src="lcv-core.js"></script>
+<script src="engine.js?v=2"></script>
+<script src="lcv-core.js?v=2"></script>
 <script src="roman.js?v=2"></script>
 <script src="synced.js?v=1"></script>
 <script src="mp4mux.js"></script>
 <script src="exporter.js"></script>
-<script src="app.js?v=3"></script>
+<script src="app.js?v=4"></script>
 </body>
 </html>

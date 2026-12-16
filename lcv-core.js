@@ -148,6 +148,8 @@
       return ps[0].toLowerCase() + ps.slice(1).map(cap).join('');
     };
     const sOf = (ws) => ws.map(strip).join(' ').trim();
+    const snake = (ws) => ws.map((w) => strip(w).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')).filter(Boolean).join('_') || 'you';
+    const snakeTitle = (text) => (text.match(/[A-Za-z0-9]+/g) || ['song']).map((x) => x.toLowerCase()).join('_');
     const hexid = (k) => md5hex(`${seed}-${k}`).slice(0, 7);
 
     // group into lyric lines
@@ -242,6 +244,45 @@
       }[pat];
     }
 
+
+    // Reel method (Logosi coding trend): lyrics typed as Python inside
+    // def song(you): -- short snake_case method lines, i.method(you),
+    // for/if lines, a # comment, AssertionError pill, return i.miss(you).
+    function trendLine(k, idx, ws, n, last) {
+      if (n > 2 && strip(ws[0]).toLowerCase() === 'i') { ws = ws.slice(1); idx = idx.slice(1); n = idx.length; }
+      const clean = ws.map(strip).filter(Boolean);
+      if (!clean.length) return [1, [{ text: '# ...', w: span(idx) }]];
+      if (last) {
+        const m = Math.min(2, n);
+        const ch = [{ text: 'return i.' }, { text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) }];
+        if (n > m) ch.push({ text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: ')' });
+        else ch.push({ text: '(you)' });
+        return [1, ch];
+      }
+      const pat = k % 5;
+      if (n <= 3 && pat === 3) return [1, [{ text: '# ' }, { text: sOf(ws).toLowerCase() + '...', w: span(idx) }]];
+      if (pat === 2 && n >= 4) {
+        const m = Math.min(3, n - 1);
+        return [1, [{ text: 'for ' }, { text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) },
+          { text: ' in ' }, { text: snake(ws.slice(m)), w: span(idx.slice(m)) }, { text: ':' }]];
+      }
+      if (pat === 4 && n >= 3) {
+        const m = Math.min(2, n - 1);
+        return [1, [{ text: 'if i.' }, { text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) },
+          { text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: '):' }]];
+      }
+      if (pat === 1 && n >= 3) {
+        const m = Math.min(2, n - 1);
+        return [1, [{ text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) },
+          { text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: ')' }]];
+      }
+      const m = Math.min(3, n);
+      const ch = [{ text: 'i.' }, { text: snake(ws.slice(0, m)), w: span(idx.slice(0, m)) }];
+      if (n > m) ch.push({ text: '(' }, { text: Q(ws.slice(m)), w: span(idx.slice(m)) }, { text: ')' });
+      else ch.push({ text: '(you)' });
+      return [1, ch];
+    }
+
     const lines = [];
     const nTotal = codeLines.length;
     codeLines.forEach(([idx, cont, gNo], k) => {
@@ -251,7 +292,15 @@
         if (allw[idx[0]].start - allw[prevIdx[prevIdx.length - 1]].end > 1.1 && !cont && FAM !== 'term') lines.push({ blank: true });
       }
       let ln;
-      if (FAM === 'ide' || FAM === 'vim') {
+      if (FAM === 'trend') {
+        const [indent, ch] = trendLine(k, idx, ws, n, lastLine);
+        ln = { indent, chunks: ch };
+        const mNeg = sOf(ws).match(NEG) || sOf(ws).match(/\b(don'?t|do not|never|no more)\b/i);
+        if (mNeg && !lastLine && errUsed < 1) {
+          for (const c of ch) if (c.w) c.err = true;
+          ln.error = 'AssertionError: False'; errUsed += 1;
+        }
+      } else if (FAM === 'ide' || FAM === 'vim') {
         const [indent, ch] = ideLine(k, gNo, idx, ws, n, cont, lastLine);
         ln = { indent, chunks: ch };
         const mNeg = sOf(ws).match(NEG);
@@ -271,7 +320,14 @@
     });
 
     let events = null;
-    if ((FAM === 'ide' || FAM === 'vim') && nTotal >= 4) {
+    if (FAM === 'trend' && nTotal >= 2) {
+      const idx = codeLines[nTotal - 1][0];
+      const first = snake(W(idx).slice(0, 1));
+      const t = allw[idx[0]].start - start + 0.35;
+      events = [{ type: 'autocomplete', t: round2(Math.max(0.5, t)), dur: round2(Math.max(1.6, allw[idx[idx.length - 1]].end - allw[idx[0]].start + 1.2)),
+        footer: 'method · ' + snakeTitle(title) + '.py',
+        items: [{ label: first, detail: '(you)' }, { label: 'move_on', detail: '(from_you)' }, { label: 'mute', detail: '(memories)' }] }];
+    } else if ((FAM === 'ide' || FAM === 'vim') && nTotal >= 4) {
       const mid = Math.floor(nTotal / 2);
       const idx = codeLines[mid][0];
       const mod = (i) => ((i % nTotal) + nTotal) % nTotal;
@@ -285,7 +341,8 @@
     const story = { preset, title, audio: { file: audio.split(/[\\/]/).pop(), start }, size: { width: 1080, height: 1920, fps: 30 }, lines };
     if (dur) story.audio.duration = dur;
     const draft = PD.draft || {}, ext = draft.ext || '.ts';
-    if (draft.wrapper) Object.assign(story, { file: fname + ext, folder: 'PROJECT', branch: 'main', otherTab: 'index' + ext, wrapper: { head: `async function ${fname}(you) {`, tail: '}' } });
+    if (draft.python) Object.assign(story, { file: snakeTitle(title) + '.py', wrapper: { head: `def ${snakeTitle(title)}(you):`, tail: '' } });
+    else if (draft.wrapper) Object.assign(story, { file: fname + ext, folder: 'PROJECT', branch: 'main', otherTab: 'index' + ext, wrapper: { head: `async function ${fname}(you) {`, tail: '}' } });
     else if (FAM === 'glitch') Object.assign(story, { file: 'note_to_self.js', wrapper: null });
     else if (FAM === 'term') Object.assign(story, { file: 'zsh', wrapper: null });
     else Object.assign(story, { file: fname + ext, wrapper: null });
@@ -354,7 +411,8 @@
     const dfl = pd.defaults || {};
     const minT = firstStart + 3;
     let camDef;
-    if (dfl.camera === 'ide') camDef = [{ t: Math.max(minT, duration * 0.38), dur: 1.5 }, { t: Math.max(minT + 4, duration * 0.7), dur: 1.5 }, { t: duration - 4.2, dur: 4.2 }];
+    if (dfl.camera === 'none') camDef = [];
+    else if (dfl.camera === 'ide') camDef = [{ t: Math.max(minT, duration * 0.38), dur: 1.5 }, { t: Math.max(minT + 4, duration * 0.7), dur: 1.5 }, { t: duration - 4.2, dur: 4.2 }];
     else camDef = [{ t: Math.max(minT, duration * 0.5), dur: 1.1 }, { t: duration - 3.2, dur: 3.2 }];
     const camera = dflt(story.camera, camDef);
     const prof = dfl.events || 'none';

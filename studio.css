@@ -434,3 +434,8 @@ body.taplock{overflow:hidden}
 .agent-ico{font-size:20px}.agent-card b{font-size:13px}.agent-card small{opacity:.72;font-size:11px;line-height:1.35}
 .agent-status{font-size:10px;font-weight:800;letter-spacing:.06em;opacity:.55}
 .agent-status.on{color:#3dff9e;opacity:1}
+.agent-detail{border:1px solid rgba(255,213,79,.45);background:linear-gradient(160deg,rgba(255,213,79,.08),rgba(255,92,214,.06));border-radius:14px;padding:12px 14px;margin:0 0 12px;font-size:13px;line-height:1.5}
+.agent-detail>b{font-size:15px}
+.agent-detail p{margin:5px 0;opacity:.92}
+.update-banner{display:flex;flex-wrap:wrap;gap:10px;align-items:center;justify-content:space-between;border:1px solid rgba(61,255,158,.5);background:rgba(61,255,158,.08);border-radius:14px;padding:12px 14px;margin:10px 0;font-weight:700}
+.error-log{white-space:pre-wrap;word-break:break-word;font-family:monospace;font-size:12px;line-height:1.55;border:1px solid rgba(255,255,255,.12);background:rgba(0,0,0,.25);border-radius:12px;padding:11px 13px;max-height:190px;overflow:auto}

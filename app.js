@@ -5,7 +5,7 @@ const STR = {
   en: {
     sub: 'Turn any song into a vertical video where the lyrics are typed as code. Everything runs in your browser. Nothing is uploaded.',
     local: '100% local', hero_a: 'Turn lyrics into', hero_b: 'code that sings.',
-    meta1: '15 look presets', meta2: 'Renders in your browser', meta3: 'No upload. No install.',
+    meta1: '16 look presets', meta2: 'Renders in your browser', meta3: 'No upload. No install.',
     h_song: 'Song', l_yt: 'Or paste a YouTube link — lyrics fill automatically', ytgo: 'Get lyrics from link', h_yt: 'The song title and lyrics (LRCLIB) are fetched from the link. Audio cannot be downloaded in the browser — pick the mp3 above, or use tools/yt_helper.py in the repo on your own computer.', ytbad: 'That YouTube link was not recognised. Paste a valid link.', ytsearch: 'Finding the song…', ytnolyrics: 'Online lyrics not found for this song. Pick the mp3 above, then tap 🎙 Make lyrics with Whisper in Step 2 — it listens to the song and writes Roman lyrics automatically. Or paste lyrics yourself.', ytgot: (t) => `Lyrics ready: ${t}. Now pick the mp3 and the video builds itself.`, ytgot2: (t) => `Lyrics ready: ${t}. Building your video…`, pick: 'Choose audio file (mp3, m4a, wav)', drop: 'or drop an audio file here', l_start: 'Start at', l_dur: 'Video length (30/60 auto-picks the best part)', dur_full: 'Full song', l_tstart: 'From', l_tend: 'To', tapply: 'Use this part', tbad: 'Enter a valid range inside the song, e.g. 1:03 to 1:33.', tok: (a,b) => `Part set: ${a} to ${b}.`, l_len: 'Length', listen: 'Listen to this part', stop: 'Stop',
     wave_sel: 'Selected part', exp_note: 'keep this screen on',
     h_len: 'Tip: 20 to 45 seconds works best. Pick the hook or the chorus.',
@@ -45,7 +45,7 @@ const STR = {
   hi: {
     sub: 'Gaana daalo, lyrics daalo — Whisper timing sync karega aur vertical video banega jisme lyrics VS Code me code ki tarah type honge, gaane ke saath-saath. Sab tumhare browser me hota hai, kuch upload nahi hota.',
     local: '100% phone par', hero_a: 'Lyrics ko banao', hero_b: 'gaata hua code.',
-    meta1: '15 look presets', meta2: 'Browser me hi render', meta3: 'No upload. No install.',
+    meta1: '16 look presets', meta2: 'Browser me hi render', meta3: 'No upload. No install.',
     h_song: '1 · Gaana chuno', l_yt: 'Ya YouTube link paste karo — lyrics apne aap aa jayenge', ytgo: 'Link se lyrics lao', h_yt: 'Link se gaane ka naam aur lyrics (LRCLIB) auto aa jayenge. Gaane ki audio browser me download nahi hoti — mp3 upar se chuno, ya repo ke tools/yt_helper.py se apne computer par download karo.', ytbad: 'Ye YouTube link samajh nahi aaya. Sahi link paste karo.', ytsearch: 'Gaana dhoondh raha hai…', ytnolyrics: 'Online lyrics nahi mile. Upar gaane ki mp3 chuno, phir Step 2 me 🎙 Whisper se lyrics banao dabao — gaana sun ke lyrics auto ban jayenge (Roman me). Ya khud paste kar do.', ytgot: (t) => `Lyrics aa gaye: ${t}. Ab mp3 chuno, video apne aap banega.`, ytgot2: (t) => `Lyrics aa gaye: ${t}. Video ban raha hai…`, pick: 'Gaana chuno (mp3, m4a, wav)', drop: 'ya audio file yahan chhodo', l_start: 'Start yahan se', l_dur: 'Video kitna lamba? (30/60 me best hissa apne aap)', dur_full: 'Pura gaana', l_tstart: 'Kahan se', l_tend: 'Kahan tak', tapply: 'Ye hissa lo', tbad: 'Time sahi daalo, jaise 1:03 se 1:33 (gaane ke andar hona chahiye).', tok: (a,b) => `Hissa set: ${a} se ${b} tak.`, l_len: 'Length', listen: 'Ye hissa suno', stop: 'Ruko',
     wave_sel: 'Chuna hua hissa', exp_note: 'screen on rakho',
     h_len: 'Tip: 20 se 45 second best hai. Hook ya chorus wala hissa chuno.',
@@ -85,7 +85,7 @@ const STR = {
   id: {
     sub: 'Ubah lagu jadi video vertikal di mana liriknya diketik sebagai kode. Semua berjalan di browser kamu. Tidak ada yang diunggah.',
     local: '100% lokal', hero_a: 'Ubah lirik jadi', hero_b: 'kode yang bernyanyi.',
-    meta1: '15 preset tampilan', meta2: 'Render di browser kamu', meta3: 'Tanpa upload. Tanpa install.',
+    meta1: '16 preset tampilan', meta2: 'Render di browser kamu', meta3: 'Tanpa upload. Tanpa install.',
     h_song: 'Lagu', l_yt: 'Atau tempel link YouTube — lirik terisi otomatis', ytgo: 'Ambil lirik dari link', h_yt: 'Judul dan lirik (LRCLIB) diambil dari link. Audio tidak bisa diunduh di browser — pilih mp3 di atas, atau pakai tools/yt_helper.py di komputermu.', ytbad: 'Link YouTube tidak dikenali.', ytsearch: 'Mencari lagu…', ytnolyrics: 'Lirik online tidak ditemukan. Pilih mp3 di atas, lalu ketuk 🎙 Buat lirik dengan Whisper di Langkah 2 — lagu didengarkan dan lirik Roman dibuat otomatis. Atau tempel sendiri.', ytgot: (t) => `Lirik siap: ${t}. Pilih mp3-nya, video dibuat otomatis.`, ytgot2: (t) => `Lirik siap: ${t}. Membuat video…`, pick: 'Pilih file audio (mp3, m4a, wav)', drop: 'atau lepas file audio di sini', l_start: 'Mulai dari', l_dur: 'Durasi video (30/60 pilih bagian terbaik)', dur_full: 'Lagu penuh', l_tstart: 'Dari', l_tend: 'Sampai', tapply: 'Pakai bagian ini', tbad: 'Masukkan rentang yang valid, mis. 1:03 sampai 1:33.', tok: (a,b) => `Bagian diatur: ${a} sampai ${b}.`, l_len: 'Durasi', listen: 'Dengarkan bagian ini', stop: 'Berhenti',
     wave_sel: 'Bagian terpilih', exp_note: 'biarkan layar menyala',
     h_len: 'Tips: 20 sampai 45 detik paling bagus. Pilih bagian hook atau reff.',
@@ -145,7 +145,7 @@ function localStorageGet(k) { try { return localStorage.getItem(k); } catch (e) 
 function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
-const S = { presets: null, preset: 'clean', presetPicked: false, method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
+const S = { presets: null, preset: 'trend', presetPicked: false, method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
             start: 0, len: 30, shift: 0, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -186,7 +186,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=2'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -925,14 +925,15 @@ const TEMPLATES = {
   sad:      { preset: 'nord', particles: true, karaoke: true, intro: '' },
   attitude: { preset: 'cyberpunk', particles: false, karaoke: true, intro: '' },
   lofi:     { preset: 'mac', particles: true, karaoke: false, intro: 'lo-fi nights 🌙' },
-  // Instagram coding-trend method: light editor, song_name.py, def song(you):,
-  // lyrics as function body, autocomplete, AssertionError punchline at the end
-  trend:    { preset: 'light', particles: false, karaoke: true, intro: '', outro: 'AssertionError: False' }
+  // Instagram coding-trend method: blue gradient, tilted dark editor, song_name.py,
+  // def song(you):, Python lyric lines, autocomplete, AssertionError: False inside code
+  trend:    { preset: 'trend', particles: false, karaoke: false, intro: '', outro: '', clearFx: true }
 };
 document.querySelectorAll('#templates button').forEach((b) => b.addEventListener('click', () => {
   const t = TEMPLATES[b.dataset.tpl]; if (!t) return;
   S.preset = t.preset; S.presetPicked = true;
   $('fxparticles').checked = t.particles; $('fxkaraoke').checked = t.karaoke;
+  if (t.clearFx) { $('intro').value = ''; $('outro').value = ''; $('wm').value = ''; }
   if (t.intro && !$('intro').value) $('intro').value = t.intro;
   if (t.outro && !$('outro').value) $('outro').value = t.outro;
   markPreset(); rebuild();
@@ -1188,7 +1189,7 @@ $('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
 // ------------------------------------------------------------------ boot
 markMethod(); updateLyrNums(); fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
 loadPresets().then(() => { rebuild(); }).catch((e) => { console.error(e); $('pvempty').textContent = 'Could not load presets.json: ' + e.message; });
-window.__lcvApp = S;   // handy for debugging
+window.__lcvApp = S; window.__lcvRebuild = rebuild; window.__lcvToast = toast;   // error-finder recovery hooks
 })();
 
 // ---- Agents team + API key (key ONLY in this browser's localStorage) ----
@@ -1197,18 +1198,18 @@ window.__lcvApp = S;   // handy for debugging
 // feature calls an AI provider, it must use the provider chosen here and
 // only after the user taps that feature.
 const AGENTS = [
-  ['Solver', '🧩', 'Problem tod ke step-by-step hal'],
-  ['Checker/Verify', '✔️', 'Kaam check karke proof deta hai'],
-  ['Research', '🔎', 'Jaankari dhundh ke laata hai'],
-  ['Coding', '💻', 'Code likhta aur fix karta hai'],
-  ['Best Editing', '⭐', 'Reel/video edit ka master'],
-  ['Memory', '🧠', 'Purani baatein yaad rakhta hai'],
-  ['Planner', '🗓️', 'Plan aur steps banata hai'],
-  ['Browser', '🌐', 'Website par kaam karta hai'],
-  ['Design', '🎨', 'Look, colour, layout'],
-  ['Data', '📊', 'Numbers aur list sambhalta hai'],
-  ['Voice', '🎙️', 'Bolna aur sunna'],
-  ['Reel/Social', '📱', 'Caption, hashtag, reel ideas'],
+  { name: 'Solver', ico: '🧩', role: 'Problem tod ke step-by-step hal', skill: 'Maths, logic, debug — badi problem ko chhote steps me todna', when: 'Jab samajh na aaye kahan se shuru karun', ex: '"Ye error kyun aa raha hai, step by step samjhao"' },
+  { name: 'Checker/Verify', ico: '✔️', role: 'Verify Before Done — proof ke bina done nahi', skill: 'Kaam khol ke check karna, galti khud fix karna, proof dena', when: 'Har kaam ke end me, "ho gaya" sunne se pehle', ex: '"Website live hai kya, khol ke check karke batao"' },
+  { name: 'Research', ico: '🔎', role: 'Jaankari dhundh ke sahi wala laata hai', skill: 'Search, compare, source check — afwah nahi, fact', when: 'Naya topic, best option, ya sahi jaankari chahiye', ex: '"Is gaane ke lyrics aur singer dhundho"' },
+  { name: 'Coding', ico: '💻', role: 'Code likhta, fix karta, samjhata hai', skill: 'Python, C, JavaScript, website — chhota saaf code', when: 'Program banana, bug fix, ya code samajhna ho', ex: '"Linked list insert ka easy code banao"' },
+  { name: 'Best Editing', ico: '⭐', role: 'Reel/video edit ka master — tumhara star agent', skill: 'Lyrics-in-code, beat sync, colour grade, 3D tilt editor look, autocomplete + AssertionError punchline, MP4 export', when: 'Koi bhi reel/edit banana ya purana edit reel jaisa karna ho', ex: '"Is gaane ko Python Trend reel jaisa banao"' },
+  { name: 'Memory', ico: '🧠', role: 'Purani baatein yaad rakhta hai', skill: 'Tumhari pasand, purane kaam aur rules yaad rakhna', when: 'Dobara explain nahi karna ho', ex: '"Meri pasand ke hisaab se banao, jaise pehle banaya tha"' },
+  { name: 'Planner', ico: '🗓️', role: 'Plan aur steps banata hai', skill: 'Bade kaam ko order me lagana, pehle kya phir kya', when: 'Kaam bada ho ya time kam ho', ex: '"Aaj ke 3 best kaam order me batao"' },
+  { name: 'Browser', ico: '🌐', role: 'Website par jaake kaam karta hai', skill: 'Site kholna, form, upload, live check', when: 'GitHub publish ya website par kuch karna ho', ex: '"Update live karke check karke batao"' },
+  { name: 'Design', ico: '🎨', role: 'Look, colour, layout ka ustaad', skill: 'Theme, gradient, font, spacing — dikhne me best', when: 'Website/poster/reel ka look sudharna ho', ex: '"Is page ko aur sundar banao"' },
+  { name: 'Data', ico: '📊', role: 'Numbers aur list sambhalta hai', skill: 'Table, count, sort, report banana', when: 'List lambi ho ya hisaab chahiye', ex: '"Ye list saaf karke top 5 batao"' },
+  { name: 'Voice', ico: '🎙️', role: 'Bolna aur sunna', skill: 'Voice note, gaana sun ke lyrics/timing nikalna (Whisper)', when: 'Type nahi karna ho ya audio se kaam ho', ex: '"Mp3 sun ke lyrics likh do"' },
+  { name: 'Reel/Social', ico: '📱', role: 'Caption, hashtag, reel ideas', skill: 'Trend samajhna, caption + hashtag, reply style', when: 'Post/reel daalna ho ya idea chahiye', ex: '"Is reel ke liye caption aur hashtag do"' },
 ];
 const AGENT_KEY = 'lcv_agent_api_key', AGENT_PROVIDER = 'lcv_agent_provider';
 function agentKeySaved() { try { return !!localStorage.getItem(AGENT_KEY); } catch (e) { return false; } }
@@ -1216,7 +1217,7 @@ function renderAgents() {
   const grid = $('agentgrid'); if (!grid) return;
   const active = agentKeySaved();
   grid.innerHTML = '';
-  AGENTS.forEach(([name, ico, role]) => {
+  AGENTS.forEach((ag) => { const { name, ico, role } = ag;
     const d = document.createElement('button');
     d.type = 'button'; d.className = 'agent-card' + (name === 'Best Editing' ? ' star' : '');
     d.innerHTML = '<span class="agent-ico"></span><b></b><small></small><span class="agent-status"></span>';
@@ -1226,11 +1227,7 @@ function renderAgents() {
     const st = d.querySelector('.agent-status');
     st.textContent = active ? '● ACTIVE' : '○ OFF';
     st.className = 'agent-status' + (active ? ' on' : '');
-    d.addEventListener('click', () => {
-      document.querySelectorAll('.agent-card').forEach((x) => x.classList.toggle('sel', x === d));
-      $('agentmsg').textContent = name + ' — ' + role + (active ? ' · ACTIVE hai ✅' : ' · API key daalo toh ACTIVE hoga');
-      $('agentmsg').className = 'hint' + (active ? ' ok' : '');
-    });
+    d.addEventListener('click', () => showAgent(ag, d));
     grid.appendChild(d);
   });
   const prov = $('apiprovider');
@@ -1242,8 +1239,25 @@ function renderAgents() {
   const inp = $('apikey');
   if (inp) inp.placeholder = active ? '•••••••• (saved hai, badalne ke liye nayi key daalo)' : 'Apni API key yahan paste karo';
 }
+function showAgent(ag, card) {
+  document.querySelectorAll('.agent-card').forEach((x) => x.classList.toggle('sel', x === card));
+  const active = agentKeySaved();
+  const det = $('agentdetail');
+  if (det) {
+    det.innerHTML = '';
+    const h = document.createElement('b'); h.textContent = ag.ico + ' ' + ag.name + (ag.name === 'Best Editing' ? ' ⭐ Star Agent' : '') + (active ? ' · ● ACTIVE' : ' · ○ OFF');
+    const rows = [['Kaam', ag.role], ['Skill', ag.skill], ['Kab use karein', ag.when], ['Example task', ag.ex]];
+    det.appendChild(h);
+    rows.forEach(([k, v]) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = k + ': '; p.append(b, document.createTextNode(v)); det.appendChild(p); });
+  }
+  $('agentmsg').textContent = ag.name + (active ? ' ACTIVE hai ✅' : ' — API key daalo toh ACTIVE hoga');
+  $('agentmsg').className = 'hint' + (active ? ' ok' : '');
+}
 if ($('agentgrid')) {
   renderAgents();
+  const star = AGENTS.find((a) => a.name === 'Best Editing');
+  const starCard = document.querySelector('.agent-card.star');
+  if (star && starCard) showAgent(star, starCard);
   $('apikeysave').addEventListener('click', () => {
     const v = $('apikey').value.trim();
     if (!v) { toast('Pehle API key paste karo'); return; }
@@ -1259,3 +1273,74 @@ if ($('agentgrid')) {
     $('apikey').value = ''; renderAgents(); toast('Key hata di, agents OFF');
   });
 }
+
+// ---- Auto update check + Error finder (no personal data sent anywhere) ----
+(function () {
+  var APP_VERSION = '4';
+  var errors = [];
+  function logError(kind, msg) {
+    var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
+    if (errors[errors.length - 1] === line) return;
+    errors.push(line); if (errors.length > 30) errors.shift();
+    var el = document.getElementById('errorlog');
+    if (el) el.textContent = errors.join('\n');
+  }
+  var retried = false;
+  function friendly(kind, msg) {
+    logError(kind, msg);
+    if (window.__lcvToast) window.__lcvToast('⚠️ Chhoti si gadbad hui, khud theek karne ki koshish kar raha hu…');
+    if (!retried) {
+      retried = true;
+      setTimeout(function () {
+        try {
+          if (window.__lcvRebuild) window.__lcvRebuild();
+          logError('recovery', 'auto-retry ho gaya (preview dobara banaya)');
+          if (window.__lcvToast) window.__lcvToast('✅ Retry ho gaya. Phir bhi dikkat ho toh Error log copy karke bhej do.');
+        } catch (e) { logError('recovery-fail', e && e.message); }
+      }, 600);
+    }
+  }
+  window.addEventListener('error', function (e) { friendly('error', (e.message || 'script error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
+  window.addEventListener('unhandledrejection', function (e) { friendly('promise', e.reason && (e.reason.message || e.reason)); });
+
+  function checkUpdate(manual) {
+    return fetch('version.json?t=' + Date.now(), { cache: 'no-store' })
+      .then(function (r) { return r.json(); })
+      .then(function (v) {
+        var el = document.getElementById('vermsg');
+        if (v && String(v.version) !== APP_VERSION) {
+          var b = document.getElementById('updatebanner'); if (b) b.hidden = false;
+          if (el) el.textContent = '✨ Naya version ' + v.version + ' available hai (tumhara version ' + APP_VERSION + ').';
+          logError('update', 'naya version ' + v.version + ' mila');
+        } else if (el) el.textContent = '✅ Tum latest version (' + APP_VERSION + ') par ho. Update auto-check on hai.';
+      })
+      .catch(function () {
+        var el = document.getElementById('vermsg');
+        if (el) el.textContent = 'Version check nahi ho paya (net slow hoga) — kaam phir bhi chalega.';
+        if (manual) logError('update-check', 'version.json nahi mila');
+      });
+  }
+  if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
+    navigator.serviceWorker.register('sw.js').then(function (reg) {
+      reg.addEventListener('updatefound', function () {
+        var b = document.getElementById('updatebanner'); if (b) b.hidden = false;
+      });
+    }).catch(function (e) { logError('service-worker', e && e.message); });
+  }
+  checkUpdate(false);
+  setInterval(function () { checkUpdate(false); }, 5 * 60 * 1000);
+  var rb = document.getElementById('updatereload');
+  if (rb) rb.addEventListener('click', function () { location.reload(); });
+  var cu = document.getElementById('checkupdate');
+  if (cu) cu.addEventListener('click', function () { checkUpdate(true); if (window.__lcvToast) window.__lcvToast('Update check ho raha hai…'); });
+  var ce = document.getElementById('copyerrors');
+  if (ce) ce.addEventListener('click', function () {
+    var txt = errors.length ? errors.join('\n') : 'Koi error nahi mila.';
+    if (navigator.clipboard) navigator.clipboard.writeText(txt).then(function () { if (window.__lcvToast) window.__lcvToast('Error log copy ho gaya 📋'); });
+  });
+  var cl = document.getElementById('clearerrors');
+  if (cl) cl.addEventListener('click', function () {
+    errors = []; retried = false;
+    var el = document.getElementById('errorlog'); if (el) el.textContent = '✅ Log saaf. Abhi tak koi error nahi mila.';
+  });
+})();
