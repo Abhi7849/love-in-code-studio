@@ -1238,6 +1238,18 @@ function loadApiKeys() {
   } catch (e) { return []; }
 }
 function saveApiKeys(arr) { localStorage.setItem(KEYS_STORE, JSON.stringify(arr)); }
+// Key ke prefix se provider pehchano — galat provider chuna ho toh khud sahi kar do
+function detectKeyProvider(v) {
+  if (/^(AQ\.|AIza)/.test(v)) return 'gemini';
+  if (/^sk-ant-/.test(v)) return 'claude';
+  if (/^sk-or-/.test(v)) return 'openrouter';
+  if (/^gsk_/.test(v)) return 'groq';
+  if (/^hf_/.test(v)) return 'huggingface';
+  if (/^(ghp_|gho_|github_pat_)/.test(v)) return 'github';
+  if (/^sk-/.test(v)) return 'openai';
+  return null;
+}
+const PROVIDER_LABEL = { gemini: 'Google Gemini', openai: 'OpenAI', claude: 'Anthropic Claude', groq: 'Groq', openrouter: 'OpenRouter', huggingface: 'Hugging Face', github: 'GitHub Token', other: 'Other' };
 function agentKeySaved() { return loadApiKeys().length > 0; }
 let editingKeyId = null;
 function renderAgents() {
@@ -1380,9 +1392,14 @@ if ($('agentgrid')) {
     if (!v) { say('⚠️ Pehle API key paste karo, phir Key add karo dabao'); $('apikey').focus(); return; }
     if (v.length < 8) { say('⚠️ Ye key bahut chhoti lag rahi hai — poori key paste karo'); return; }
     let provider = $('apiprovider').value;
-    if (/^(AQ\.|AIza)/.test(v) && provider === 'other') { provider = 'gemini'; $('apiprovider').value = 'gemini'; }
-    const name = ($('apikeyname').value.trim() || $('apiprovider').selectedOptions[0].textContent + ' key');
-    let total = 0;
+    const detected = detectKeyProvider(v);
+    let providerNote = '';
+    if (detected && detected !== provider) {
+      providerNote = ' Provider khud sahi kiya: ' + PROVIDER_LABEL[detected] + ' (key se pehchana).';
+      provider = detected; $('apiprovider').value = detected;
+    }
+    const name = ($('apikeyname').value.trim() || PROVIDER_LABEL[provider] + ' key');
+    let total = 0, verified = false;
     try {
       const keys = loadApiKeys();
       const dup = keys.findIndex((x) => x.key === v);
@@ -1396,12 +1413,19 @@ if ($('agentgrid')) {
         keys.push({ id: 'k' + Date.now() + Math.random().toString(36).slice(2,7), name, provider, key: v });
       }
       saveApiKeys(keys);
-      total = loadApiKeys().length; // dobara padh ke verify
-      if (!total) throw new Error('verify fail');
-    } catch (e) { say('⚠️ Key save nahi hui — browser storage band/incognito ho sakta hai. Normal tab me kholo aur phir try karo'); return; }
-    $('apikey').value = ''; $('apikeyname').value=''; maskApiKeyInput();
+      // localStorage se dobara padh ke verify: yehi key, sahi provider ke saath mili?
+      const back = JSON.parse(localStorage.getItem(KEYS_STORE) || '[]');
+      verified = Array.isArray(back) && back.some((x) => x && x.key === v && x.provider === provider);
+      total = Array.isArray(back) ? back.length : 0;
+      if (!verified) throw new Error('verify fail');
+    } catch (e) { say('⚠️ Key save verify nahi hui — browser storage band/incognito ho sakta hai. Normal tab me kholo aur phir try karo'); return; }
+    // Verified! Box empty kar do taaki dusri key turant add ho sake
+    $('apikey').value = ''; $('apikeyname').value = ''; maskApiKeyInput();
     try { renderAgents(); } catch (e) {}
-    say('✅ Key save ho gayi! Ab kul ' + total + ' key(s) saved hain, agents ACTIVE hain', true);
+    // renderAgents ke baad bhi box empty pakka rakho, focus naam par = agli key ready
+    $('apikey').value = ''; $('apikeyname').value = '';
+    say('✅ Verified — "' + name + '" (' + PROVIDER_LABEL[provider] + ') save ho gayi! Kul ' + total + ' key(s), agents ACTIVE. Box empty hai — dusri key add karo.' + providerNote, true);
+    $('apikeyname').focus();
   });
   $('apikeyremove').addEventListener('click', () => {
     try { localStorage.removeItem(KEYS_STORE); localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); } catch (e) {} editingKeyId=null;
@@ -1441,7 +1465,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '9';
+  var APP_VERSION = '10';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
