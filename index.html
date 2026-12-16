@@ -1,0 +1,279 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="theme-color" content="#06070c">
+<title>Love in Code Studio — lyrics typed as code</title>
+<meta name="description" content="Love in Code Studio by Abhishek: gaana daalo, lyrics daalo, Whisper sync karega aur vertical video banega jisme lyrics code ki tarah type hote hain. Sab browser me, kuch upload nahi hota.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338e8ff'/%3E%3Cstop offset='1' stop-color='%23ff5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M18 43V21l20 11-20 11z' fill='%2306070c'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="studio.css">
+</head>
+<body>
+<div class="bg-fx" aria-hidden="true"></div>
+
+<header class="topbar">
+  <div class="topbar-in">
+    <div class="brand">
+      <span class="brand-mark">&gt;_</span>
+      <span class="brand-name">Love in <b>Code</b> Studio</span>
+    </div>
+    <div class="top-actions">
+      <span class="local-badge"><i></i><span data-t="local"></span></span>
+      <div class="lang" role="group" aria-label="Language">
+        <button data-l="hi" type="button">Hinglish</button>
+        <button data-l="en" type="button">EN</button>
+        <button data-l="id" type="button">ID</button>
+      </div>
+      <a class="icon-btn" href="https://github.com/BalRpehh/lyric-code-video" target="_blank" rel="noopener" aria-label="GitHub repository">
+        <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
+      </a>
+    </div>
+  </div>
+</header>
+
+<main class="app">
+  <section class="hero">
+    <div class="hero-copy">
+      <p class="eyebrow">lyrics → code → video</p>
+      <h1><span data-t="hero_a"></span> <em class="grad" data-t="hero_b"></em></h1>
+      <p class="sub" data-t="sub"></p>
+      <ul class="hero-meta">
+        <li data-t="meta1"></li>
+        <li data-t="meta2"></li>
+        <li data-t="meta3"></li>
+      </ul>
+    </div>
+    <div class="hero-art" aria-hidden="true">
+      <div class="mini-win">
+        <div class="mini-bar"><i></i><i></i><i></i><span>note_to_self.ts</span></div>
+        <div class="mini-code">
+          <div><span class="ln">1</span><span class="kw">when</span>(i.<span class="fn">said</span>(<span class="str">"the lights go down"</span>))</div>
+          <div><span class="ln">2</span><span class="fn">soWhat</span>.<span class="kw">if</span>(we.<span class="fn">move</span>)</div>
+          <div><span class="ln">3</span><span class="com">// and the whole room hums</span></div>
+          <div><span class="ln">4</span><span class="kw">return</span> i.<span class="fn">say</span>(<span class="str">"when you say my name"</span>)<span class="cursor"></span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <div class="layout">
+    <div class="col-controls">
+      <section class="card step" id="s1">
+        <div class="step-head">
+          <span class="step-num">01</span>
+          <h2><i data-t="h_song"></i></h2>
+          <span class="step-check" aria-hidden="true">✓</span>
+        </div>
+        <div class="dropzone" id="dropzone">
+          <div class="dz-icon">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          </div>
+          <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
+          <button class="btn primary wide" id="pick" type="button"><span class="lbl"></span></button>
+          <p class="hint" data-t="drop" style="margin-top:9px"></p>
+        </div>
+        <div id="ytbox" style="margin-top:12px">
+          <label class="l" for="yturl"><span data-t="l_yt"></span></label>
+          <input id="yturl" type="url" inputmode="url" placeholder="https://youtube.com/watch?v=..." style="width:100%">
+          <button class="btn ghost wide" id="ytgo" type="button" style="margin-top:8px"><span class="lbl"></span></button>
+          <p class="hint" data-t="h_yt" style="margin-top:8px"></p>
+          <div id="ytmsg" class="hint" aria-live="polite"></div>
+        </div>
+        <div id="songinfo" class="hint" aria-live="polite"></div>
+        <div id="partbox" hidden>
+          <div class="wave-card" id="wavecard" hidden>
+            <div class="wave-top"><b id="wavename">song.mp3</b><span id="wavedur">0:00</span></div>
+            <canvas id="wave" height="54" aria-hidden="true"></canvas>
+            <div class="wave-meta"><span data-t="wave_sel"></span><span class="sel" id="wavesel">0:00 – 0:30</span></div>
+          </div>
+          <label class="l"><span data-t="l_dur"></span></label>
+          <div class="row" id="durbtns" role="group" aria-label="Duration">
+            <button class="btn ghost" type="button" data-dur="30">30s</button>
+            <button class="btn ghost" type="button" data-dur="60">60s</button>
+            <button class="btn ghost" type="button" data-dur="full"><span data-t="dur_full"></span></button>
+          </div>
+          <label class="l" for="start"><span data-t="l_start"></span><b id="startv">0:00</b></label>
+          <input type="range" id="start" min="0" max="100" step="0.5" value="0">
+          <label class="l" for="len"><span data-t="l_len"></span><b id="lenv">30 s</b></label>
+          <input type="range" id="len" min="10" max="600" step="1" value="30">
+          <div class="row" style="margin-top:10px">
+            <button class="btn ghost" id="listen" type="button"><span class="lbl"></span></button>
+          </div>
+          <div class="row" style="margin-top:10px">
+            <label class="l" for="tstart"><span data-t="l_tstart"></span></label>
+            <input id="tstart" type="text" inputmode="numeric" placeholder="1:03" style="width:76px">
+            <label class="l" for="tend"><span data-t="l_tend"></span></label>
+            <input id="tend" type="text" inputmode="numeric" placeholder="1:33" style="width:76px">
+            <button class="btn ghost" id="tapply" type="button"><span class="lbl"></span></button>
+          </div>
+          <div id="tmsg" class="hint" aria-live="polite"></div>
+          <p class="hint" data-t="h_len"></p>
+        </div>
+      </section>
+
+      <section class="card step" id="s2">
+        <div class="step-head">
+          <span class="step-num">02</span>
+          <h2><i data-t="h_lyrics"></i></h2>
+          <span class="step-check" aria-hidden="true">✓</span>
+        </div>
+        <div class="editor">
+          <div class="editor-bar">
+            <span class="dot"></span><span class="dot"></span><span class="dot"></span>
+            <span class="editor-file">lyrics.txt</span>
+            <span class="editor-stat" id="lyrstat"></span>
+          </div>
+          <textarea id="lyrics" spellcheck="false" aria-label="Lyrics"></textarea>
+        </div>
+        <p class="hint" id="lyrinfo" aria-live="polite"></p>
+        <p class="hint" data-t="h_lyr"></p>
+      </section>
+
+      <section class="card step" id="s3">
+        <div class="step-head">
+          <span class="step-num">03</span>
+          <h2><i data-t="h_look"></i></h2>
+          <span class="step-check" aria-hidden="true">✓</span>
+        </div>
+        <div class="presets" id="chips" role="listbox" aria-label="Presets"></div>
+        <p class="desc" id="pdesc"></p>
+        <div class="field-grid" style="margin-top:12px">
+          <div>
+            <label class="l" for="res" data-t="l_res"></label>
+            <select id="res">
+              <option value="540">540 × 960 (fast)</option>
+              <option value="720" selected>720 × 1280</option>
+              <option value="1080">1080 × 1920 (HD, slow on phones)</option>
+            </select>
+          </div>
+          <div>
+            <label class="l" for="title" data-t="l_title"></label>
+            <input id="title" type="text" value="song">
+          </div>
+        </div>
+        <p id="fileprev"></p>
+      </section>
+
+      <section class="card step" id="s4">
+        <div class="step-head">
+          <span class="step-num">04</span>
+          <h2><i data-t="h_timing"></i></h2>
+          <span class="step-check" aria-hidden="true">✓</span>
+        </div>
+        <div class="methods" id="seg">
+          <button class="method" type="button" data-m="tap"><span class="m-ico">◎</span><b data-t="m_tap"></b><small data-t="m_tap2"></small></button>
+          <button class="method" type="button" data-m="auto"><span class="m-ico">✦</span><b data-t="m_auto"></b><small data-t="m_auto2"></small></button>
+          <button class="method" type="button" data-m="even"><span class="m-ico">≡</span><b data-t="m_even"></b><small data-t="m_even2"></small></button>
+        </div>
+        <div class="panel" id="tapbox">
+          <button class="btn pink wide" id="tapstart" type="button"><span class="lbl"></span></button>
+          <label class="l" for="shift"><span data-t="l_shift"></span><b id="shiftv">0.00 s</b></label>
+          <input type="range" id="shift" min="-0.6" max="0.6" step="0.05" value="0">
+        </div>
+        <div class="panel" id="autobox" hidden>
+          <div class="field-grid">
+            <select id="asrmodel">
+              <option value="Xenova/whisper-tiny">Whisper tiny (~40 MB, fast)</option>
+              <option value="Xenova/whisper-base" selected>Whisper base (~80 MB, better)</option>
+              <option value="Xenova/whisper-small">Whisper small (~250 MB, most accurate, slow)</option>
+            </select>
+            <select id="asrlang">
+              <option value="">Auto language</option>
+              <option value="hi">Hindi</option>
+              <option value="ta">Tamil</option>
+              <option value="te">Telugu</option>
+              <option value="kn">Kannada</option>
+              <option value="ml">Malayalam</option>
+              <option value="bn">Bengali</option>
+              <option value="pa">Punjabi</option>
+              <option value="ur">Urdu</option>
+              <option value="en">English</option>
+              <option value="id">Indonesia</option>
+              <option value="es">Español</option>
+              <option value="pt">Português</option>
+              <option value="ja">日本語</option>
+              <option value="ko">한국어</option>
+            </select>
+            <select id="asrdev">
+              <option value="auto" data-t="asrdev_auto">Auto device</option>
+              <option value="wasm" data-t="asrdev_cpu">CPU (safe)</option>
+              <option value="webgpu" data-t="asrdev_gpu">GPU (fast)</option>
+            </select>
+          </div>
+          <button class="btn pink wide" id="asrgo" type="button" style="margin-top:10px"><span class="lbl"></span></button>
+          <div class="bar"><div id="asrbar"></div></div>
+          <div class="hint" id="asrmsg" aria-live="polite"></div>
+        </div>
+        <div id="timemsg" class="hint" aria-live="polite"></div>
+      </section>
+    </div>
+
+    <aside class="studio">
+      <section class="card studio-card" id="s5">
+        <div class="studio-head">
+          <span class="step-num">05</span>
+          <h2><i data-t="h_prev"></i></h2>
+          <span class="studio-tag"><i></i>9:16 · 30 FPS</span>
+        </div>
+        <div class="phone">
+          <div id="pvwrap"><div id="root"></div><div id="pvempty" data-t="pv_empty"></div></div>
+        </div>
+        <div class="transport">
+          <button class="btn ghost" id="play" type="button" disabled><span class="lbl"></span></button>
+          <input type="range" id="scrub" min="0" max="1000" value="0" disabled aria-label="Timeline">
+          <span class="time"><b id="curt">0:00</b> / <span id="durt">0:30</span></span>
+        </div>
+        <button class="btn wide" id="make" type="button" disabled><span class="lbl"></span></button>
+        <label class="check"><input type="checkbox" id="inclaudio" checked><span data-t="l_audio"></span></label>
+        <p class="hint" id="capmsg" aria-live="polite"></p>
+        <div id="expbox" hidden>
+          <div class="exp-top"><b id="exppct">0%</b><span data-t="exp_note"></span></div>
+          <div class="bar"><div id="expbar"></div></div>
+          <div class="hint" id="expmsg" aria-live="polite"></div>
+          <button class="btn ghost wide" id="cancel" type="button" style="margin-top:6px"><span class="lbl"></span></button>
+        </div>
+        <div id="result" hidden>
+          <div class="result-head"><i></i><b data-t="expdone"></b></div>
+          <video id="outv" controls playsinline></video>
+          <div class="row">
+            <a class="btn primary" id="dl" download="love-in-code.mp4"><span class="lbl"></span></a>
+            <button class="btn pink" id="share" type="button" hidden><span class="lbl"></span></button>
+          </div>
+          <p class="hint" id="resmsg"></p>
+        </div>
+      </section>
+    </aside>
+  </div>
+
+  <footer class="foot">
+    <span data-t="foot"></span>
+    <span><a href="https://github.com/BalRpehh/lyric-code-video" target="_blank" rel="noopener">github.com/BalRpehh/lyric-code-video</a> · MIT</span>
+  </footer>
+</main>
+
+<div id="tap" role="dialog" aria-modal="true" aria-label="Tap sync">
+  <div class="tap-inner">
+    <div class="tap-head">
+      <div><p class="eyebrow">TAP SYNC</p><b id="tapttl"></b></div>
+      <div class="tap-actions">
+        <button class="btn ghost" id="tapundo" type="button"><span class="lbl"></span></button>
+        <button class="btn primary" id="tapclose" type="button"><span class="lbl"></span></button>
+      </div>
+    </div>
+    <div class="tap-progress"><i id="tapprog"></i></div>
+    <div class="tap-meta"><span id="taphint"></span><span id="taptime"></span></div>
+    <div id="taplines"></div>
+    <div class="tap-foot"><button id="tapbtn" type="button"><span class="lbl"></span></button></div>
+  </div>
+</div>
+<div id="toast" role="status" aria-live="polite"></div>
+<audio id="aud" preload="auto"></audio>
+
+<script src="engine.js"></script>
+<script src="lcv-core.js"></script>
+<script src="mp4mux.js"></script>
+<script src="exporter.js"></script>
+<script src="app.js"></script>
+</body>
+</html>
