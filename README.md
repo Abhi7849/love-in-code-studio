@@ -1,3 +1,7 @@
+## v37
+- Emoji pops preview me dikh nahi rahe the — fix: pops ghane (har ~1.35s, 1.9s lambe, bade) + intro pop, Particles toggle se alag hamesha on, timing ready na ho toh wordsEven fallback, overlay z-index/emoji font pakka.
+- Editor zoom far-out + khaali blue fix: focus zoom fitZ se 1.5x bada (reel jaisa bada font, camera cursor ke saath pan), zoom-out window zf ke 55% se neeche nahi, panel top frame se chipka (upar khaali blue nahi).
+
 ## v36
 - Emoji pops expanded: love ke liye saare hearts (❤️💖💕💗💓💞💘💝🩷) + stars/sparkles (⭐🌟✨💫🌠) + phool + pyaar faces; sad/attitude/lo-fi/energetic/trend ke bhi bade mood sets. Keyword (dil/raat/baarish/king/dance…) par usi theme ke emojis rotate hote hain.
 

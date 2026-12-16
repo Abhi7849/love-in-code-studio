@@ -363,19 +363,26 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     // ---- camera precompute (exponential smoothing, deterministic)
     const RATE = 60, DT = 1 / RATE;
     const SIDE = desktop ? Math.round(W * 0.19) : 0;
-    // v28 readability: zoom out enough that the LONGEST line (gutter+indent+text)
-    // fits fully in the area right of the Explorer sidebar - no truncation.
+    // v37 zoom sane: v28 ka fitZ (longest line pura fit) editor ko bahut
+    // far-out/tiny kar deta tha, chaaron taraf khaali blue. Ab focus zoom
+    // fitZ se 1.5x tak bada (reel jaisa bada font; lambi line ka right
+    // hissa camera cursor ke saath pan karke dikhata hai), aur zoom-out
+    // window bhi zf ke 55% se neeche nahi jata.
     const fitZ = (W - SIDE - 56) / (X0 + longest * cw + 30);
-    const zf = Math.min((W - SIDE) / (cw * S.font.charsAcross), fitZ);
-    const zo = Math.min((W * (isWin ? 0.8 : 0.9)) / worldW, (H * 0.62) / worldH);
+    const zChars = (W - SIDE) / (cw * S.font.charsAcross);
+    const zf = Math.min(zChars, Math.max(fitZ, fitZ * 1.5));
+    const zo = Math.max(Math.min((W * (isWin ? 0.8 : 0.9)) / worldW, (H * 0.62) / worldH), zf * 0.55);
     const N = Math.ceil(P.duration * RATE) + 2;
     const camT = { tx: new Float32Array(N), ty: new Float32Array(N), z: new Float32Array(N), w: new Float32Array(N) };
     (function () {
+      // v37: pan range — cursor lambi line ke end tak jaye toh camera
+      // saath pan kare (line start Explorer ke neeche nahi, l<=0), aur
+      // vertical focus panel ko frame ke upar se chipka rakhe taaki
+      // shuru me upar khaali blue na bane.
+      const lMin = Math.min(0, (W - SIDE) / zf - (X0 + longest * cw + 60));
       const target = (t) => {
         const s = activeState(t);
-        // anchor inside available width; clamp l<=0 so line numbers + line
-        // start are never panned under the Explorer / off the left edge.
-        const l = clamp(s.x - S.view.xAnchor * (W - SIDE) / zf, -40, 0);
+        const l = clamp(s.x - S.view.xAnchor * (W - SIDE) / zf, lMin, 0);
         return { l, tp: s.y - S.view.yAnchor * H / zf };
       };
       let g = target(0), vl = g.l, vt = g.tp;
@@ -388,8 +395,11 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         for (const c of camWin) w = Math.max(w, smooth((t - c.a) / 0.6) * (1 - smooth((t - c.b) / 0.6)));
         const z = Math.exp(lerp(Math.log(zf), Math.log(zo), w));
         camT.z[i] = z; camT.w[i] = w;
+        // focus ty clamp: panel top frame ke 8% se neeche nahi (khaali
+        // blue khatm), aur panel bottom frame ke 55% se upar nahi.
+        const tyFocus = clamp(-vt * zf, Math.min(H * 0.08, H * 0.55 - worldH * zf), H * 0.08);
         camT.tx[i] = SIDE + lerp(-vl * zf, (W - SIDE - worldW * zo) / 2, w);
-        camT.ty[i] = lerp(-vt * zf, (H - worldH * zo) / 2, w);
+        camT.ty[i] = lerp(tyFocus, (H - worldH * zo) / 2, w);
       }
     })();
     const idx = (t) => clamp(Math.round(t * RATE), 1, N - 2);

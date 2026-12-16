@@ -1265,7 +1265,7 @@ function ensureOverlay() {
   if (!S.stage) { overlayEl = null; return null; }
   if (overlayEl && overlayEl.parentNode === S.stage) return overlayEl;
   overlayEl = document.createElement('div');
-  overlayEl.setAttribute('style', 'position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:monospace;z-index:5');
+  overlayEl.setAttribute('style', "position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:'Apple Color Emoji','Segoe UI Emoji','Noto Color Emoji',monospace;z-index:20");
   S.stage.appendChild(overlayEl);
   return overlayEl;
 }
@@ -1285,11 +1285,14 @@ function updateOverlay(t) {
   }
   // v34 emoji pops: mood/lyrics ke hisaab se emoji bada hoke gayab,
   // apne aap change hote rahe (preview + export dono, deterministic).
-  if ($('fxparticles').checked && window.SongMood && SongMood.planPops) {
-    const words = relWords() || [];
+  // v37: pops Particles toggle se alag hamesha on (toggle band/collapsed
+  // state me pops gayab ho jate the), aur timing ready na ho toh bhi
+  // wordsEven fallback — jaise project banta hai, waise hi pops banein.
+  if (window.SongMood && SongMood.planPops) {
+    const words = relWords() || (LCVCore.linesOf($('lyrics').value, true).length ? LCVCore.wordsEven(LCVCore.linesOf($('lyrics').value, true), S.len) : []);
     const moodText = [($('songname')||{}).value, ($('title')||{}).value, $('lyrics').value].join(' ');
     const mood = SongMood.detect(moodText).mood;
-    const key = mood + '|' + dur + '|' + words.length + '|' + (words[0] ? words[0].w + words[0].start : '') + '|' + (words.length ? words[words.length-1].w + words[words.length-1].end : '') + '|' + $('lyrics').value.length;
+    const key = mood + '|' + dur + '|' + S.start + '|' + S.len + '|' + words.length + '|' + (words[0] ? words[0].w + words[0].start : '') + '|' + (words.length ? words[words.length-1].w + words[words.length-1].end : '') + '|' + $('lyrics').value.length;
     if (updateOverlay._popKey !== key) { updateOverlay._popKey = key; updateOverlay._pops = SongMood.planPops(words, mood, dur); }
     for (const pop of updateOverlay._pops || []) {
       const u = (t - pop.t) / pop.dur;
