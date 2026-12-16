@@ -91,3 +91,14 @@ as Love in Code Studio by [Abhishek Pradhan](https://github.com/Abhi7849).
 - The key is stored **only in your browser's localStorage** — never committed, uploaded, or sent anywhere. Never paste your key in chat or screenshots; if you did, revoke it and create a new one.
 
 - 🔐 Secure API Key Store: sabhi API keys naam + provider ke saath add/edit/delete, masked, sirf browser localStorage me — kahin send/commit nahi.
+
+## Agents connect — saved key se task chalao (2026-12-16)
+
+- ▶️ **Agent ko task do** box: agent + saved key chuno, task likho, chalao.
+  Browser seedha chune hue provider ko call karta hai — Gemini, OpenAI,
+  Claude, Groq, OpenRouter, Hugging Face (jahan browser/CORS allow kare).
+  Model naam badal sakte ho, default apne aap aata hai.
+- Key sirf usi provider ko jati hai — kahin aur send/commit/log nahi hoti.
+  GitHub Token / "Other" se chat nahi chalta, site saaf bata deti hai.
+- Galat key (401), limit (429), galat model (404) ya network/CORS par
+  saaf Hinglish error milta hai, key error me bhi nahi dikhti.

@@ -298,9 +298,26 @@
             <button class="btn ghost" id="apikeyremove" type="button">🗑 Sab keys delete karo</button>
           </div>
           <div id="apikeylist" class="api-key-list" aria-label="Saved API keys"></div>
-          <p class="hint secure-key-warn" id="apikeywarn">⚠️ <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai — GitHub/code me kabhi commit nahi hoti, kahin upload/send nahi hoti. <b>Key chat, screenshot ya kisi ko mat bhejo;</b> galti se bhej di ho toh use revoke karke nayi banao. Shared/public computer par key mat daalo — kaam ho jaye toh har key delete kar do. Jitni chaaho utni keys naam dekar save kar sakte ho.</p>
+          <p class="hint secure-key-warn" id="apikeywarn">⚠️ <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai — GitHub/code me kabhi commit nahi hoti. Agent chalane par key sirf tumhare chune hue provider ko jati hai, kahin aur nahi. <b>Key chat, screenshot ya kisi ko mat bhejo;</b> galti se bhej di ho toh use revoke karke nayi banao. Shared/public computer par key mat daalo — kaam ho jaye toh har key delete kar do. Jitni chaaho utni keys naam dekar save kar sakte ho.</p>
         </div>
         <div id="agentmsg" class="hint" aria-live="polite"></div>
+        <div class="agent-task-box" aria-label="Agent ko task do">
+          <div class="secure-key-head"><span>▶️ Agent ko task do — key connect hai</span></div>
+          <p class="hint">Agent + saved key chuno, task likho, chalao. Tumhara browser seedha usi provider ko call karega — key sirf wahi jayegi, kahin aur nahi, log bhi nahi hogi.</p>
+          <label class="l" for="taskagent">Agent chuno</label>
+          <select id="taskagent" style="width:100%"></select>
+          <label class="l" for="taskkey">Saved key chuno</label>
+          <select id="taskkey" style="width:100%"></select>
+          <label class="l" for="taskmodel">Model (provider ka default apne aap)</label>
+          <input id="taskmodel" type="text" autocomplete="off" placeholder="Model naam">
+          <label class="l" for="tasktext">Task likho</label>
+          <textarea id="tasktext" rows="3" placeholder="Jaise: Is gaane ke liye caption aur hashtag do"></textarea>
+          <div class="row" style="margin-top:10px">
+            <button class="btn primary" id="taskrun" type="button">▶️ Agent chalao</button>
+            <button class="btn ghost" id="taskcopy" type="button">Jawab copy karo</button>
+          </div>
+          <div id="taskout" class="agent-task-out" aria-live="polite">Key add karo, phir yahan agent ka jawab aayega.</div>
+        </div>
       </section>
 
       <section class="card step" id="shealth">
@@ -405,6 +422,7 @@
 <script src="synced.js?v=1"></script>
 <script src="mp4mux.js"></script>
 <script src="exporter.js"></script>
-<script src="app.js?v=4"></script>
+<script src="agents-api.js?v=1"></script>
+<script src="app.js?v=5"></script>
 </body>
 </html>

@@ -450,3 +450,6 @@ body.taplock{overflow:hidden}
 .secure-key-warn{margin-top:10px}
 
 .api-key-list{margin-top:12px;display:grid;gap:8px}.api-key-item{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px}.api-key-info{display:grid;gap:2px;min-width:0}.api-key-info small{opacity:.75}.api-key-shown{word-break:break-all;font-size:12px}.api-key-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}
+.agent-task-box{border:1px solid rgba(255,92,214,.45);background:linear-gradient(160deg,rgba(255,92,214,.08),rgba(61,255,158,.05));border-radius:16px;padding:14px;margin-top:14px}
+.agent-task-box textarea{width:100%;box-sizing:border-box}
+.agent-task-out{margin-top:12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;min-height:44px}

@@ -1206,10 +1206,8 @@ window.__lcvApp = S; window.__lcvRebuild = rebuild; window.__lcvToast = toast;  
 })();
 
 // ---- Agents team + API key (key ONLY in this browser's localStorage) ----
-// The key is never committed, never uploaded, and no API call is made from
-// this section. It only marks the team ACTIVE on this device. If a future
-// feature calls an AI provider, it must use the provider chosen here and
-// only after the user taps that feature.
+// Key kabhi commit/upload/log nahi hoti. Agent chalane par browser seedha
+// sirf user ke chune hue provider ko call karta hai (agents-api.js).
 const AGENTS = [
   { name: 'Solver', ico: '🧩', role: 'Problem tod ke step-by-step hal', skill: 'Maths, logic, debug — badi problem ko chhote steps me todna', when: 'Jab samajh na aaye kahan se shuru karun', ex: '"Ye error kyun aa raha hai, step by step samjhao"' },
   { name: 'Checker/Verify', ico: '✔️', role: 'Verify Before Done — proof ke bina done nahi', skill: 'Kaam khol ke check karna, galti khud fix karna, proof dena', when: 'Har kaam ke end me, "ho gaya" sunne se pehle', ex: '"Website live hai kya, khol ke check karke batao"' },
@@ -1259,7 +1257,7 @@ function renderAgents() {
     d.addEventListener('click', () => showAgent(ag, d));
     grid.appendChild(d);
   });
-  renderApiKeyList();
+  renderApiKeyList(); refreshTaskBox();
   $('agentmsg').textContent = active
     ? '✅ 13 agents ACTIVE hain. ' + loadApiKeys().length + ' key(s) sirf is browser me saved hain.'
     : 'API key daalte hi 13 agents ACTIVE ho jayenge.';
@@ -1310,6 +1308,33 @@ function renderApiKeyList() {
     row.append(info, actions); box.appendChild(row);
   });
 }
+function refreshTaskBox() {
+  const agSel = $('taskagent'), keySel = $('taskkey');
+  if (!agSel || !keySel) return;
+  if (!agSel.options.length) AGENTS.forEach((ag) => {
+    const o = document.createElement('option'); o.value = ag.name; o.textContent = ag.ico + ' ' + ag.name; agSel.appendChild(o);
+  });
+  const prev = keySel.value;
+  keySel.innerHTML = '';
+  const keys = loadApiKeys();
+  if (!keys.length) {
+    const o = document.createElement('option'); o.value = ''; o.textContent = '— pehle upar key add karo —'; keySel.appendChild(o);
+  } else keys.forEach((k) => {
+    const o = document.createElement('option'); o.value = k.id;
+    o.textContent = '🔑 ' + (k.name || 'Key') + ' (' + k.provider + ' · ••••' + String(k.key).slice(-4) + ')';
+    keySel.appendChild(o);
+  });
+  if ([...keySel.options].some((o) => o.value === prev)) keySel.value = prev;
+  syncTaskModel();
+}
+function syncTaskModel() {
+  const keySel = $('taskkey'), model = $('taskmodel');
+  if (!keySel || !model || !window.LCVAgentsApi) return;
+  const entry = loadApiKeys().find((k) => k.id === keySel.value);
+  const p = entry && LCVAgentsApi.PROVIDERS[entry.provider];
+  model.value = p ? p.model : '';
+  model.placeholder = p && p.chat ? 'Model naam' : 'Is provider se chat nahi chalega';
+}
 function maskApiKeyInput() {
   const inp = $('apikey'), btn = $('apikeytoggle');
   if (inp) inp.type = 'password';
@@ -1326,6 +1351,7 @@ function showAgent(ag, card) {
     det.appendChild(h);
     rows.forEach(([k, v]) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = k + ': '; p.append(b, document.createTextNode(v)); det.appendChild(p); });
   }
+  if ($('taskagent')) $('taskagent').value = ag.name;
   $('agentmsg').textContent = ag.name + (active ? ' ACTIVE hai ✅' : ' — API key daalo toh ACTIVE hoga');
   $('agentmsg').className = 'hint' + (active ? ' ok' : '');
 }
@@ -1368,11 +1394,41 @@ if ($('agentgrid')) {
     try { localStorage.removeItem(KEYS_STORE); localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); } catch (e) {} editingKeyId=null;
     $('apikey').value = ''; maskApiKeyInput(); renderAgents(); toast('Sab keys delete ho gayi, agents OFF');
   });
+  if ($('taskkey')) $('taskkey').addEventListener('change', syncTaskModel);
+  if ($('taskcopy')) $('taskcopy').addEventListener('click', () => {
+    const t = $('taskout').dataset.answer || '';
+    if (t && navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Jawab copy ho gaya'));
+    else toast('Pehle agent chalao');
+  });
+  if ($('taskrun')) $('taskrun').addEventListener('click', async () => {
+    const out = $('taskout'), btn = $('taskrun');
+    const entry = loadApiKeys().find((k) => k.id === $('taskkey').value);
+    const ag = AGENTS.find((a) => a.name === $('taskagent').value) || AGENTS[0];
+    const task = $('tasktext').value.trim();
+    if (!entry) { out.textContent = '⚠️ Pehle upar Secure Store me key add karo, phir yahan chuno.'; return; }
+    if (!task) { out.textContent = '⚠️ Task likho, phir Agent chalao dabao.'; $('tasktext').focus(); return; }
+    if (!window.LCVAgentsApi) { out.textContent = '⚠️ Connector load nahi hua — page reload karo.'; return; }
+    const system = 'Tum "' + ag.name + '" agent ho Love in Code Studio me. Kaam: ' + ag.role +
+      '. Skill: ' + ag.skill + '. User Abhishek hai, Hinglish me short saaf jawab do. ' +
+      'Jo kaam tum yahan se asal me nahi kar sakte (website kholna, file banana, publish), woh jhooth me "ho gaya" mat bolo — steps batao.';
+    btn.disabled = true; btn.textContent = '⏳ Agent soch raha hai…';
+    out.textContent = ag.ico + ' ' + ag.name + ' chal raha hai (' + entry.provider + ')…';
+    try {
+      const answer = await LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key,
+        model: $('taskmodel').value, system, task });
+      out.dataset.answer = answer;
+      out.textContent = ag.ico + ' ' + ag.name + ' ka jawab:\n\n' + answer;
+      toast('Agent ka jawab aa gaya ✅');
+    } catch (e) {
+      delete out.dataset.answer;
+      out.textContent = '⚠️ ' + LCVAgentsApi.redact(e && e.message || e, entry.key);
+    } finally { btn.disabled = false; btn.textContent = '▶️ Agent chalao'; }
+  });
 }
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '7';
+  var APP_VERSION = '8';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
