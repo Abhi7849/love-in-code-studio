@@ -505,13 +505,58 @@ let asrWorker = null, asrPending = null, asrRunId = 0;
 // A timing result is only valid for the lyrics and clip it was detected from. Clear the old
 // "Done" message when either changes, so an Even/Tap export cannot silently reuse stale timing.
 let syncedTiming = null; // {lines:[{t,text}], title} from LRCLIB syncedLyrics
+// v27 background lyrics-match: onset envelope of the actual mp3 (cached),
+// used to offset-correct synced LRC timing invisibly. No UI.
+let onsetCache = { key: '', env: null, hop: 0.05 };
+function songOnsetEnv() {
+  if (!S.buf) return null;
+  const key = S.fileName + '|' + S.songDur;
+  if (onsetCache.key === key && onsetCache.env) return onsetCache;
+  try {
+    const ch = S.buf.getChannelData(0), sr = S.buf.sampleRate, hopS = 0.05;
+    const hop = Math.max(1, Math.round(sr * hopS)), n = Math.ceil(ch.length / hop);
+    const env = new Float32Array(n); let prev = 0, mx = 0;
+    for (let i = 0; i < n; i++) {
+      let s = 0; const a = i * hop, b = Math.min(ch.length, a + hop);
+      for (let j = a; j < b; j += 4) s += ch[j] * ch[j];
+      const rms = Math.sqrt(s / Math.max(1, (b - a) / 4));
+      env[i] = Math.max(0, rms - prev); prev = rms; if (env[i] > mx) mx = env[i];
+    }
+    if (mx > 0) for (let i = 0; i < n; i++) env[i] /= mx;
+    onsetCache = { key, env, hop: hopS };
+    return onsetCache;
+  } catch (e) { return null; }
+}
+let syncedRefineToken = 0;
+function refineSyncedInBackground(words) {
+  // Onset-snap synced word starts against the real audio, then rebuild.
+  if (!S.buf || !window.LCVCore) return;
+  const token = ++syncedRefineToken;
+  const key = S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim();
+  const sr = 16000;
+  const ctx = new OfflineAudioContext(1, Math.ceil(S.len * sr), sr), src = ctx.createBufferSource();
+  src.buffer = S.buf; src.connect(ctx.destination); src.start(0, S.start, S.len);
+  ctx.startRendering().then((buf) => {
+    if (token !== syncedRefineToken) return;
+    if (key !== S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim()) return;
+    const refined = LCVCore.refineWordTimings(buf.getChannelData(0), sr, words, { maxShift: 0.18 });
+    S.asrRel = refined; rebuild();
+  }).catch(() => {});
+}
 function trySyncedTiming() {
   if (!syncedTiming || !window.SyncedLyrics) return false;
   const box = $('lyrics').value.trim();
   if (!box) return false;
   const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
   if (SyncedLyrics.overlapRatio(syncedTiming.lines, box, tr) < 0.45 && SyncedLyrics.overlapRatio(syncedTiming.lines, box) < 0.45) return false;
-  const built = SyncedLyrics.buildSyncedWords(syncedTiming.lines, S.start, S.len, tr);
+  // v27: auto offset-correct LRC stamps against this mp3's onsets
+  let lines = syncedTiming.lines;
+  const oe = songOnsetEnv();
+  if (oe && SyncedLyrics.estimateOffset) {
+    const off = SyncedLyrics.estimateOffset(lines, oe.env, oe.hop);
+    if (off) lines = lines.map((l) => ({ t: Math.max(0, l.t + off), text: l.text, end: l.end ? l.end + off : l.end }));
+  }
+  const built = SyncedLyrics.buildSyncedWords(lines, S.start, S.len, tr);
   if (built.usedLines < 2 || built.words.length < 4) return false;
   S.asrRel = built.words; S.asrInfo = T('syncedok', built.usedLines);
   S.method = 'auto'; markMethod();
@@ -519,6 +564,7 @@ function trySyncedTiming() {
   if (bar) bar.style.width = '100%';
   if (msg) { msg.className = 'hint ok'; msg.textContent = S.asrInfo; }
   updateTimeMsg(); rebuild();
+  refineSyncedInBackground(built.words); // v27 invisible onset snap
   return true;
 }
 function clearAsrResult() {
@@ -733,6 +779,7 @@ $('asrgo').addEventListener('click', async () => {
       const al = LCVCore.alignLyrics(lyr, words, { split: true, fuzzy: true });
       rel = al.words; S.asrInfo = T('asrok', al.matched, al.total);
     } else { rel = words; S.asrInfo = T('asrdone', words.length); }
+    if (LCVCore.redistributeInactive) rel = LCVCore.redistributeInactive(pcm, sr, rel); // v27 VAD gate
     rel = LCVCore.refineWordTimings(pcm, sr, rel, { maxShift: 0.16 });
     const shift = pStart - S.start, inRange = [];
     for (const w of rel) {

@@ -31,11 +31,19 @@
       // words before the clip cut are skipped proportionally
       const frac = Math.min(0.9, Math.max(0, (a - t) / Math.max(0.6, lineEnd - t)));
       const startIdx = Math.floor(frac * ws.length);
-      const span = (b - a) / Math.max(1, ws.length - startIdx);
+      // v27: syllable/length-weighted spans (long words get more time, like
+      // forced alignment), never equal slices across the whole line gap.
+      const wts = ws.slice(startIdx).map((w) => {
+        const syl = (w.toLowerCase().match(/[aeiouy]+/g) || []).length;
+        return Math.max(0.6, Math.min(4, syl) + Math.min(1.2, w.length * 0.12));
+      });
+      const wsum = wts.reduce((x, y) => x + y, 0) || 1;
+      let cur = a - clipStart;
       for (let k = startIdx; k < ws.length; k++) {
-        const s = a - clipStart + (k - startIdx) * span;
-        words.push({ w: ws[k], start: Math.round(s * 100) / 100,
-                     end: Math.round(Math.min(clipLen, s + span * 0.92) * 100) / 100, line: lineNo });
+        const span = (b - a) * wts[k - startIdx] / wsum;
+        words.push({ w: ws[k], start: Math.round(cur * 100) / 100,
+                     end: Math.round(Math.min(clipLen, cur + span * 0.92) * 100) / 100, line: lineNo });
+        cur += span;
       }
       lineNo++; usedLines++;
     }
@@ -53,7 +61,36 @@
     let hit = 0; for (const w of syn) if (box.has(w)) hit++;
     return hit / syn.length;
   }
-  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio };
+  // v27 (WhisperX/aeneas lesson): LRC stamps belong to another release; the
+  // user's mp3 may start later/earlier. Estimate one global offset by
+  // scoring audio onset strength at shifted line starts. Only accept a
+  // confident shift, else 0 — never make correct timing worse.
+  // onset: Float32Array-ish, hop: seconds per sample. lines absolute secs.
+  function estimateOffset(lines, onset, hop, opts) {
+    if (!lines || lines.length < 3 || !onset || !onset.length || !(hop > 0)) return 0;
+    const maxShift = (opts && opts.maxShift) || 2.5;
+    const at = (t) => {
+      const i = Math.round(t / hop);
+      let m = 0;
+      for (let j = Math.max(0, i - 1); j <= Math.min(onset.length - 1, i + 1); j++) m = Math.max(m, onset[j] || 0);
+      return m;
+    };
+    const score = (shift) => {
+      let s = 0, n = 0;
+      for (const l of lines) { if (l.t + shift < 0) continue; s += at(l.t + shift); n++; }
+      return n ? s / n : 0;
+    };
+    const base = score(0);
+    let best = 0, bestScore = base;
+    for (let sh = -maxShift; sh <= maxShift + 1e-9; sh += hop) {
+      if (Math.abs(sh) < 0.12) continue;
+      const s = score(sh);
+      if (s > bestScore) { bestScore = s; best = sh; }
+    }
+    if (!best || bestScore < Math.max(0.08, base * 1.35)) return 0;
+    return Math.round(best * 100) / 100;
+  }
+  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio, estimateOffset };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SyncedLyrics = api;
 })(typeof window !== 'undefined' ? window : globalThis);

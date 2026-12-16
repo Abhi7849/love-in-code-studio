@@ -1,3 +1,6 @@
+## v27
+Lyrics automatic match aur sahi (sab background, frontend same): synced timing ka offset mp3 ke hisaab se auto-correct, word starts onset par snap, Whisper se miss hue words sirf awaaz wale hisse me (instrumental gap me nahi), Roman spelling variants (hee/hi, kee/ki) bhi match.
+
 ## v26
 - 60s/full choose karne par video exact utna hi (file load par 30s reset nahi), lyrics timing chune hue hisse se match, purani timing stale guard, export se pehle fresh rebuild.
 

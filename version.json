@@ -1,1 +1,1 @@
-{"version": "26", "note": "v26: chosen 60s/full exact duration, lyrics timing matched to selected part, no 30s reset"}
+{"version": "27", "note": "v27: automatic lyrics match - synced offset auto-correct, onset snap, VAD redistribution, phonetic fuzzy"}

@@ -480,6 +480,17 @@
     }
     return 1 - prev[lb] / Math.max(la, lb);
   }
+  // v27 (MFA lesson): same sound, different spelling must match — Roman
+  // Hindi/Tamil lyrics vs Whisper's English spelling (ph=f, v=w, ee=i...).
+  function phoneticNorm(s) {
+    return String(s || '')
+      .replace(/ph/g, 'f').replace(/bh/g, 'b').replace(/dh/g, 'd')
+      .replace(/th/g, 't').replace(/kh/g, 'k').replace(/gh/g, 'g')
+      .replace(/chh/g, 'ch').replace(/v/g, 'w').replace(/z/g, 'j')
+      .replace(/q/g, 'k').replace(/ee/g, 'i').replace(/oo/g, 'u')
+      .replace(/ai/g, 'e').replace(/au/g, 'o')
+      .replace(/(.)\1+/g, '$1').replace(/h$/, '');
+  }
   function gapMatches(B, A, b0, b1, a0, a1) {
     const n = b1 - b0, m = a1 - a0;
     if (n <= 0 || m <= 0) return [];
@@ -490,8 +501,8 @@
         let best = sc[i - 1][j], dir = 0;                     // 0 = skip a lyric word
         if (sc[i][j - 1] > best + 1e-9) { best = sc[i][j - 1]; dir = 1; }   // 1 = skip an ASR word
         const x = B[b0 + i - 1], y = A[a0 + j - 1];
-        const sim = editSim(x, y);
-        const ok = sim === 1 || (Math.min(x.length, y.length) >= 4 && sim >= 0.7);
+        const sim = Math.max(editSim(x, y), editSim(phoneticNorm(x), phoneticNorm(y)));
+        const ok = sim === 1 || (Math.min(x.length, y.length) >= 3 && sim >= 0.7);
         if (ok) {
           const v = sc[i - 1][j - 1] + (sim === 1 ? 1.25 : sim);
           if (v > best + 1e-9) { best = v; dir = 2; }
@@ -530,6 +541,8 @@
       t1[bi] = a.end == null ? +a.start + 0.3 : +a.end;
       matched++; lenSum += Math.max(1, B[bi].length);
     }
+    const anchored = new Set();
+    for (let k = 0; k < B.length; k++) if (t0[k] != null) anchored.add(k);
     const durs = [];
     for (let k = 0; k < B.length; k++) if (t0[k] != null) durs.push(Math.max(0.1, t1[k] - t0[k]));
     durs.sort((x, y) => x - y);
@@ -583,8 +596,61 @@
       t1[k] = Math.max(t0[k] + 0.1, t1[k] == null ? t0[k] + 0.3 : t1[k]);
       if (k + 1 < B.length && t0[k + 1] != null) t1[k] = Math.min(t1[k], Math.max(t0[k] + 0.1, t0[k + 1] - 0.01));
     }
-    const words = lyric.map(([w, l], k) => ({ w, start: round2(t0[k]), end: round2(Math.max(t1[k], t0[k] + 0.1)), line: l }));
+    const words = lyric.map(([w, l], k) => ({ w, start: round2(t0[k]), end: round2(Math.max(t1[k], t0[k] + 0.1)), line: l, anchored: anchored.has(k) }));
     return { words, matched, total: B.length, fuzzy: true };
+  }
+
+  // v27 (WhisperX VAD lesson): words Whisper missed must not be spread
+  // across instrumental/silent gaps. Redistribute each unanchored run over
+  // voice-active time only, between its anchored neighbours. PCM and word
+  // times share a clock. No clear activity pattern -> words unchanged.
+  function redistributeInactive(pcm, sampleRate, words) {
+    const out = words.map((w) => Object.assign({}, w));
+    if (!pcm || !pcm.length || !out.length || !(sampleRate > 0)) return out;
+    if (!out.some((w) => w.anchored) || !out.some((w) => !w.anchored)) return out;
+    const hop = Math.max(1, Math.round(sampleRate * 0.02));
+    const n = Math.max(2, Math.ceil(pcm.length / hop));
+    const env = new Float32Array(n);
+    for (let i = 0; i < n; i++) {
+      let s = 0; const a = i * hop, b = Math.min(pcm.length, a + hop);
+      for (let j = a; j < b; j++) s += pcm[j] * pcm[j];
+      env[i] = Math.sqrt(s / Math.max(1, b - a));
+    }
+    const sorted = [...env].sort((x, y) => x - y);
+    const floor = sorted[Math.floor(n * 0.2)] || 0, peak = sorted[Math.floor(n * 0.95)] || 0;
+    if (peak <= floor * 1.5 + 1e-6) return out; // flat audio: no VAD signal
+    const thr = floor + (peak - floor) * 0.25;
+    const activeAt = (t) => env[Math.max(0, Math.min(n - 1, Math.floor(t * sampleRate / hop)))] > thr;
+    let i = 0;
+    while (i < out.length) {
+      if (out[i].anchored) { i++; continue; }
+      let j = i; while (j < out.length && !out[j].anchored) j++;
+      const lo = i > 0 ? out[i - 1].end : Math.max(0, out[i].start - 0.5);
+      const hi = j < out.length ? out[j].start : out[j - 1].end + 0.5;
+      if (hi - lo > 0.8) {
+        // cumulative active time inside [lo,hi]; map words through it
+        const steps = Math.max(2, Math.floor((hi - lo) / 0.02));
+        const cum = new Float64Array(steps + 1);
+        for (let sIdx = 0; sIdx < steps; sIdx++) cum[sIdx + 1] = cum[sIdx] + (activeAt(lo + (sIdx + 0.5) * (hi - lo) / steps) ? 1 : 0);
+        const totalActive = cum[steps];
+        if (totalActive > steps * 0.05 && totalActive < steps * 0.95) {
+          const inv = (frac) => {
+            const target = frac * totalActive;
+            let a2 = 0, b2 = steps;
+            while (a2 < b2) { const m = (a2 + b2) >> 1; if (cum[m] < target) a2 = m + 1; else b2 = m; }
+            return lo + (a2 / steps) * (hi - lo);
+          };
+          const cnt = j - i;
+          for (let k = i; k < j; k++) {
+            const s = inv((k - i) / cnt), e = inv((k - i + 1) / cnt);
+            out[k].start = round2(s);
+            out[k].end = round2(Math.max(s + 0.08, e - 0.02));
+          }
+        }
+      }
+      i = j;
+    }
+    return out;
   }
 
   // Snap word starts to nearby energy onsets (10 ms hop). Whisper word stamps are often 100-200 ms
@@ -810,5 +876,5 @@
     return { story, project: built.project, warnings: built.warnings };
   }
 
-  return { resolvePreset, draftStory, buildProject, alignLyrics, alignLyricsFuzzy, refineWordTimings, asrWindow, attachTypingSchedule, matchingBlocks, parseLyrics, linesOf, splitPhrases, wordsFromTaps, wordsEven, makeProject, PyRandom, md5hex, round2 };
+  return { resolvePreset, draftStory, buildProject, alignLyrics, alignLyricsFuzzy, refineWordTimings, redistributeInactive, phoneticNorm, asrWindow, attachTypingSchedule, matchingBlocks, parseLyrics, linesOf, splitPhrases, wordsFromTaps, wordsEven, makeProject, PyRandom, md5hex, round2 };
 });
