@@ -1,3 +1,6 @@
+## v31
+- Export hang fix: bina mp3 silent MP4, exact chuna duration (30s->5s collapse fix), turant progress, har step timeout + saaf error/recovery, black frame fix (SVG filter/&nbsp;).
+
 ## v30
 Multi-language test loop (Hindi/Malayalam/Tamil/Telugu/English/Kannada): exact-title search (Perfect != Perfect Two, Butta Bomma != Butta), remix/live penalty, track_name search, fetch retry + fewer parallel requests (faster), 2-word title split fix, 'song' noise strip, Roman readability (mujhko/koi, no triple letters), typing chunk overlap fix.
 

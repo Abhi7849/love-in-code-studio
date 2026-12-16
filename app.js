@@ -190,7 +190,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=18'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=31'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -340,13 +340,21 @@ function fillRange(el) {
   el.style.setProperty('--fill', max > min ? ((v - min) / (max - min) * 100) + '%' : '0%');
 }
 function updateRanges() {
-  S.start = +$('start').value; S.len = +$('len').value;
-  if (S.start + S.len > S.songDur) { S.len = Math.max(5, Math.floor(S.songDur - S.start)); $('len').value = S.len; }
+  // v31: bina mp3 songDur=0 hai — purana clamp len ko 30->5 kar deta tha.
+  // Bina gaane ke chuna duration (30/60) hi exact rahega, silent export hoga.
+  if (!S.buf || !(S.songDur > 0)) {
+    S.start = 0;
+    S.len = S.durMode === 'full' ? Math.max(10, +$('len').value || 30) : Math.max(10, +(S.durMode || 30));
+    $('len').value = S.len; $('start').value = 0;
+  } else {
+    S.start = +$('start').value; S.len = +$('len').value;
+    if (S.start + S.len > S.songDur) { S.len = Math.max(5, Math.floor(S.songDur - S.start)); $('len').value = S.len; }
+  }
   $('startv').textContent = fmt(S.start); $('lenv').textContent = S.len + ' s';
   fillRange($('start')); fillRange($('len'));
   $('wavesel').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)}`;
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on',
-    b.dataset.dur === 'full' ? S.len >= Math.floor(S.songDur || 0) : +b.dataset.dur === S.len));
+    b.dataset.dur === 'full' ? (S.songDur > 0 && S.len >= Math.floor(S.songDur)) : +b.dataset.dur === S.len));
   drawWave();
 }
 let rbTimer = null;
@@ -876,7 +884,7 @@ function bestStartFor(len) {
 function setDuration(mode) {
   S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
-  if (!S.buf) { S.len = mode === 'full' ? S.len : +mode; return; }
+  if (!S.buf) { S.len = mode === 'full' ? Math.max(10, S.len || 30) : +mode; $('len').value = S.len; updateRanges(); rebuild(); return; }
   const len = mode === 'full' ? Math.floor(S.songDur) : Math.min(+mode, Math.floor(S.songDur));
   S.len = Math.max(10, len);
   S.start = mode === 'full' ? 0 : bestStartFor(S.len);
@@ -1444,25 +1452,25 @@ async function updateCaps() {
 }
 $('inclaudio').addEventListener('change', updateCaps);
 $('make').addEventListener('click', async () => {
-  if (!S.buf && !S.project) return; stopAll();
+  stopAll();
   updateRanges(); // sliders/waveform ki latest value hi sach hai
   if (S.method === 'auto' && S.buf && $('lyrics').value.trim() && !S.asrRel) {
     if (!trySyncedTiming()) { scheduleAuto(); toast('⏳ Lyrics timing match ho raha hai, phir download dabao'); return; }
   }
   if (!S.project || S.project.duration !== S.len || (S.project.audio && S.project.audio.start !== S.start)) rebuild();
-  if (!S.project) return;
+  if (!S.project) { toast('⚠️ Pehle lyrics daalo, phir video banao'); return; }
   S.abort = new AbortController(); $('result').hidden = true; $('expbox').hidden = false; $('make').disabled = true;
-  $('expmsg').className = 'hint'; $('expbar').style.width = '0%'; $('exppct').textContent = '0%';
+  $('expmsg').className = 'hint'; $('expmsg').textContent = '⏳ Video ban raha hai…'; $('expbar').style.width = '1%'; $('exppct').textContent = '1%'; $('expbox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   let lock = null; try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ }
   const t0 = performance.now();
   try {
-    const inc = $('inclaudio').checked;
+    const inc = $('inclaudio').checked && !!S.buf; // bina mp3 = silent video, hang nahi
     const r = await LCVExport.exportMP4({
       stage: S.stage, render: (t) => { S.lcv.renderFrame(t); updateOverlay(t); }, width: S.project.width, height: S.project.height, fps: S.project.fps, duration: S.project.duration,
       audioBuffer: inc ? S.buf : null, audioStart: S.start, signal: S.abort.signal,
       audioGain: (S.cipher && S.cipher.needed) ? S.cipher.gain : 1,
       onEnhance: (m) => { const el = $('capmsg'); if (el && m) el.textContent = m; },
-      onProgress: (p) => {
+      onProgress: (p, note) => {
         $('expbar').style.width = (p * 100).toFixed(1) + '%';
         $('exppct').textContent = Math.round(p * 100) + '%';
         const el = (performance.now() - t0) / 1000; $('expmsg').textContent = T('exp', p) + (p > 0.05 ? ` · ~${Math.max(0, Math.round(el / p - el))} s` : '');
@@ -1479,10 +1487,11 @@ $('make').addEventListener('click', async () => {
     $('exppct').textContent = '100%'; $('expbar').style.width = '100%';
     $('result').hidden = false; $('expbox').hidden = true; $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
   } catch (err) {
+    $('expbox').hidden = false;
     $('expmsg').className = 'hint err';
     $('expmsg').textContent = err && err.message === 'ABORTED' ? T('aborted') : T('expfail') + (err && err.message === 'NO_H264' ? T('capnoh264') : (err && err.message || err));
     console.error(err);
-  } finally { if (lock) try { lock.release(); } catch (e) { /* ignore */ } $('make').disabled = !S.project; mount(); updateStepStates(); }
+  } finally { if (lock) try { lock.release(); } catch (e) { /* ignore */ } mount(); if (S.project) showAt(S.project.duration * 0.45); $('make').disabled = !S.project; updateStepStates(); }
 });
 $('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
 

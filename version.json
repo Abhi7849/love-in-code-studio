@@ -1,1 +1,1 @@
-{"version": "30", "note": "v30: multi-language test loop - exact-title lyrics search, remix penalty, retry, roman readability, no typing overlap"}
+{"version": "31", "note": "v31: export hang fix - silent export bina mp3, exact duration no 30->5 collapse, progress+timeouts+error recovery, black frame fix"}

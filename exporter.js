@@ -2,6 +2,19 @@
 (function (root) {
   'use strict';
   const XHTML = 'http://www.w3.org/1999/xhtml';
+  // v31: koi bhi step hang nahi hoga — har wait ka timeout + saaf error.
+  function withTimeout(promise, ms, code) {
+    let timer = null;
+    const timeout = new Promise((_, reject) => { timer = setTimeout(() => reject(new Error(code)), ms); });
+    return Promise.race([Promise.resolve(promise), timeout]).finally(() => clearTimeout(timer));
+  }
+  async function waitQueue(getSize, max, ms, code) {
+    const t0 = Date.now();
+    while (getSize() > max) {
+      if (Date.now() - t0 > ms) throw new Error(code);
+      await new Promise((r) => setTimeout(r, 2));
+    }
+  }
 
   // ---- DOM stage -> canvas (SVG foreignObject). The engine itself is not modified.
   function snapshotURL(stage, W, H) {
@@ -15,15 +28,36 @@
       dst[i].replaceWith(im);
     });
     clone.setAttribute('xmlns', XHTML);
-    const xml = new XMLSerializer().serializeToString(clone);
+    // v31 black-frame fix: SVG-as-image me url(#filter) aur &nbsp; entity
+    // poora frame blank/black kar sakte hain — clone me dono hatao, size/bg explicit.
+    clone.querySelectorAll('*').forEach((el) => {
+      const st = el.getAttribute && el.getAttribute('style');
+      if (st && /url\(#/.test(st)) el.setAttribute('style', st.replace(/filter\s*:[^;]+;?/g, ''));
+    });
+    clone.querySelectorAll('svg').forEach((el) => el.remove());
+    let bg = '#10131c';
+    try { const cs = getComputedStyle(stage); if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') bg = cs.backgroundColor; } catch (e) {}
+    clone.setAttribute('style', `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:${bg};margin:0;`);
+    clone.dataset.lcvBg = bg;
+    const xml = new XMLSerializer().serializeToString(clone)
+      .replace(/&nbsp;/g, '&#160;').replace(/\u00a0/g, '&#160;');
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
   async function drawStage(ctx, stage, W, H, filter) {
+    const url = snapshotURL(stage, W, H);
     const img = new Image();
-    img.src = snapshotURL(stage, W, H);
-    await img.decode();
-    ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    const loaded = new Promise((resolve, reject) => {
+      img.onload = () => resolve();
+      img.onerror = () => reject(new Error('EXPORT_FRAME_LOAD'));
+      img.src = url;
+      if (img.decode) img.decode().then(resolve).catch(() => { /* onload/onerror decide karega */ });
+    });
+    await withTimeout(loaded, 8000, 'EXPORT_FRAME_TIMEOUT');
+    if (!img.naturalWidth) throw new Error('EXPORT_FRAME_BLANK');
+    let bg = '#10131c';
+    try { const cs = getComputedStyle(stage); if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') bg = cs.backgroundColor; } catch (e) {}
+    ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // CIPHER CORE visual filter (export canvas only, original stage safe)
     try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.03)' + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {} // auto colour grade
     ctx.drawImage(img, 0, 0, W, H);
@@ -94,10 +128,14 @@
    */
   async function exportMP4(opts) {
     const { stage, render, width: W, height: H, fps, duration, onProgress, signal } = opts;
-    const cipher = await cipherFilter(stage, render, W, H, duration);
+    if (!stage || typeof render !== 'function') throw new Error('EXPORT_NO_STAGE');
+    if (!(W > 0 && H > 0 && fps > 0 && duration > 0) || !isFinite(duration)) throw new Error('EXPORT_BAD_DURATION');
+    onProgress && onProgress(0.01, 'start'); // turant progress, hang jaisa nahi lagega
+    const cipher = await withTimeout(cipherFilter(stage, render, W, H, duration), 10000, 'EXPORT_ANALYSE_TIMEOUT')
+      .catch(() => ({ filter: 'none', needed: false, why: 'analyse skip, original kept' }));
     if (opts.onEnhance) opts.onEnhance(cipher.needed ? '✨ Auto quality: video ' + cipher.why + ' theek karke export hoga (original safe hai).' : '✨ Auto quality check: video pehle se sahi hai, koi badlav nahi.');
     const bitrate = Math.round(W * H * fps * 0.11);
-    const vcfg = await pickVideoConfig(W, H, fps, bitrate);
+    const vcfg = await withTimeout(pickVideoConfig(W, H, fps, bitrate), 8000, 'EXPORT_CODEC_TIMEOUT').catch(() => null);
     if (!vcfg) throw new Error('NO_H264');
     const test = opts.__testAAC || null;   // test hook: pre-encoded AAC frames
     const acfg = test ? { codec: 'mp4a.40.2', sampleRate: 48000, numberOfChannels: 2, bitrate: 128000 } : (opts.audioBuffer ? await pickAudioConfig() : null);
@@ -132,37 +170,47 @@
       aenc.configure(Object.assign({}, acfg, { aac: { format: 'aac' } }));
     }
 
-    // ---- video frames
+    // ---- video frames (exact duration: frames = round(duration*fps))
+    let lastProg = 0;
+    try {
     for (let n = 0; n < frames; n++) {
-      if (signal && signal.aborted) { venc.close(); if (aenc) aenc.close(); throw new Error('ABORTED'); }
+      if (signal && signal.aborted) throw new Error('ABORTED');
       if (err) throw err;
       render(n / fps);
-      await drawStage(ctx, stage, W, H, cipher.filter);
+      try { await drawStage(ctx, stage, W, H, cipher.filter); }
+      catch (e) { // ek retry bina filter ke, phir saaf error (hang nahi)
+        if (signal && signal.aborted) throw new Error('ABORTED');
+        await drawStage(ctx, stage, W, H, 'none').catch(() => { throw new Error((e && e.message || 'EXPORT_FRAME') + ' frame ' + (n + 1) + '/' + frames); });
+      }
       const vf = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 / fps), duration: Math.round(1e6 / fps) });
       venc.encode(vf, { keyFrame: n % (fps * 2) === 0 });
       vf.close();
-      while (venc.encodeQueueSize > 12) await new Promise((r) => setTimeout(r, 1));
-      if (n % 6 === 0 || n === frames - 1) {
-        onProgress && onProgress((n + 1) / frames * (acfg ? 0.92 : 0.98));
+      await waitQueue(() => venc.encodeQueueSize, 12, 20000, 'EXPORT_ENCODER_TIMEOUT');
+      const now = Date.now();
+      if (n === 0 || n === frames - 1 || now - lastProg > 250) {
+        lastProg = now;
+        onProgress && onProgress(0.01 + (n + 1) / frames * ((acfg ? 0.92 : 0.98) - 0.01), 'frame ' + (n + 1) + '/' + frames);
         await new Promise((r) => setTimeout(r, 0));   // let the UI breathe
       }
     }
-    await venc.flush(); venc.close();
+    onProgress && onProgress(acfg ? 0.92 : 0.98, 'finish');
+    await withTimeout(venc.flush(), 30000, 'EXPORT_FLUSH_TIMEOUT');
+    } finally { try { venc.close(); } catch (e) {} }
 
     // ---- audio
     if (test) { aOut = test.frames.map((f) => Uint8Array.from(atob(f), (c) => c.charCodeAt(0))); asc = new Uint8Array(test.asc); }
     else if (acfg) {
       onProgress && onProgress(0.93);
-      const ab = await prepareAudio(opts.audioBuffer, opts.audioStart || 0, duration, opts.audioGain || 1);
+      const ab = await withTimeout(prepareAudio(opts.audioBuffer, opts.audioStart || 0, duration, opts.audioGain || 1), 30000, 'EXPORT_AUDIO_TIMEOUT');
       const L = ab.getChannelData(0), R = ab.getChannelData(1), total = ab.length, step = 4096;
       for (let off = 0; off < total; off += step) {
         const nf = Math.min(step, total - off), data = new Float32Array(nf * 2);
         data.set(L.subarray(off, off + nf), 0); data.set(R.subarray(off, off + nf), nf);
         const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: nf, numberOfChannels: 2, timestamp: Math.round(off / 48000 * 1e6), data });
         aenc.encode(ad); ad.close();
-        while (aenc.encodeQueueSize > 8) await new Promise((r) => setTimeout(r, 2));
+        await waitQueue(() => aenc.encodeQueueSize, 8, 20000, 'EXPORT_AUDIO_ENCODER_TIMEOUT');
       }
-      await aenc.flush(); aenc.close();
+      await withTimeout(aenc.flush(), 30000, 'EXPORT_AUDIO_FLUSH_TIMEOUT'); aenc.close();
     }
     if (err) throw err;
     if (!avcC) throw new Error('NO_AVCC');
@@ -177,5 +225,5 @@
     return { blob: mux.finish(), hasAudio: !!(acfg && aOut.length), bytes: vOut.reduce((s, x) => s + x[0].length, 0) };
   }
 
-  root.LCVExport = { exportMP4, capabilities, drawStage, snapshotURL };
+  root.LCVExport = { exportMP4, capabilities, drawStage, snapshotURL, withTimeout };
 })(typeof self !== 'undefined' ? self : this);
