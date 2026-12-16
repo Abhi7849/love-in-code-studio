@@ -1,1 +1,1 @@
-{"version": "8", "note": "Agents connected to saved API keys"}
+{"version": "9", "note": "API key store fix: verify save, clear message"}

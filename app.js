@@ -1373,22 +1373,35 @@ if ($('agentgrid')) {
   });
   $('apikey').addEventListener('keydown', (e) => { if (e.key === 'Enter') { e.preventDefault(); $('apikeysave').click(); } });
   $('apikeysave').addEventListener('click', () => {
-    const v = $('apikey').value.trim();
-    if (!v) { toast('Pehle API key paste karo'); return; }
+    const msg = $('apikeymsg');
+    const say = (t, ok) => { if (msg) { msg.textContent = t; msg.className = 'hint' + (ok ? ' ok' : ''); } toast(t); };
+    // paste saaf karo: quotes/spaces/newline hatao, AQ. wali Gemini key pehchano
+    const v = $('apikey').value.trim().replace(/^["']|["']$/g, '').replace(/\s+/g, '');
+    if (!v) { say('⚠️ Pehle API key paste karo, phir Key add karo dabao'); $('apikey').focus(); return; }
+    if (v.length < 8) { say('⚠️ Ye key bahut chhoti lag rahi hai — poori key paste karo'); return; }
+    let provider = $('apiprovider').value;
+    if (/^(AQ\.|AIza)/.test(v) && provider === 'other') { provider = 'gemini'; $('apiprovider').value = 'gemini'; }
     const name = ($('apikeyname').value.trim() || $('apiprovider').selectedOptions[0].textContent + ' key');
+    let total = 0;
     try {
       const keys = loadApiKeys();
+      const dup = keys.findIndex((x) => x.key === v);
       if (editingKeyId) {
         const i = keys.findIndex((x)=>x.id===editingKeyId);
-        if (i>=0) keys[i] = { ...keys[i], name, provider: $('apiprovider').value, key: v };
+        if (i>=0) keys[i] = { ...keys[i], name, provider, key: v };
         editingKeyId = null; $('apikeysave').textContent = '🔒 Key add karo · Agents ACTIVE';
+      } else if (dup >= 0) {
+        keys[dup] = { ...keys[dup], name, provider };
       } else {
-        keys.push({ id: 'k' + Date.now() + Math.random().toString(36).slice(2,7), name, provider: $('apiprovider').value, key: v });
+        keys.push({ id: 'k' + Date.now() + Math.random().toString(36).slice(2,7), name, provider, key: v });
       }
       saveApiKeys(keys);
-    } catch (e) { toast('Browser storage band hai, key save nahi hui'); return; }
+      total = loadApiKeys().length; // dobara padh ke verify
+      if (!total) throw new Error('verify fail');
+    } catch (e) { say('⚠️ Key save nahi hui — browser storage band/incognito ho sakta hai. Normal tab me kholo aur phir try karo'); return; }
     $('apikey').value = ''; $('apikeyname').value=''; maskApiKeyInput();
-    renderAgents(); toast('Key save ho gayi ✅ Agents ACTIVE, key sirf is browser me hai');
+    try { renderAgents(); } catch (e) {}
+    say('✅ Key save ho gayi! Ab kul ' + total + ' key(s) saved hain, agents ACTIVE hain', true);
   });
   $('apikeyremove').addEventListener('click', () => {
     try { localStorage.removeItem(KEYS_STORE); localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); } catch (e) {} editingKeyId=null;
@@ -1428,7 +1441,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '8';
+  var APP_VERSION = '9';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
