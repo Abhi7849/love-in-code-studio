@@ -141,8 +141,8 @@
       const vf = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 / fps), duration: Math.round(1e6 / fps) });
       venc.encode(vf, { keyFrame: n % (fps * 2) === 0 });
       vf.close();
-      while (venc.encodeQueueSize > 6) await new Promise((r) => setTimeout(r, 2));
-      if (n % 3 === 0 || n === frames - 1) {
+      while (venc.encodeQueueSize > 12) await new Promise((r) => setTimeout(r, 1));
+      if (n % 6 === 0 || n === frames - 1) {
         onProgress && onProgress((n + 1) / frames * (acfg ? 0.92 : 0.98));
         await new Promise((r) => setTimeout(r, 0));   // let the UI breathe
       }

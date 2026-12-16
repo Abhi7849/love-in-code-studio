@@ -1233,15 +1233,17 @@ function mount() {
     $('curt').textContent = '0:00'; $('durt').textContent = fmt(S.len);
     $('scrub').value = 0; fillRange($('scrub')); return;
   }
-  overlayEl = null; root.style.width = S.project.width + 'px'; root.style.height = S.project.height + 'px';
+  overlayEl = null; lastShownFrame = -1; root.style.width = S.project.width + 'px'; root.style.height = S.project.height + 'px';
   S.lcv = LCV.create(S.project, root); S.stage = root.firstElementChild;       // measured un-scaled, scaled afterwards
   fitPreview(); showAt(S.project.duration * 0.45); updateCaps();
 }
 let waveTimer = null;
 function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.16) contrast(1.06) brightness(1.03)'; } // auto colour grade preview (export same in exporter.js)
 window.addEventListener('resize', () => { fitPreview(); clearTimeout(waveTimer); waveTimer = setTimeout(drawWave, 120); });
+var lastShownFrame = -1;
 function showAt(t) {
-  if (S.lcv) { S.lcv.renderFrame(Math.max(0, Math.min(t, S.project.duration))); updateOverlay(Math.max(0, Math.min(t, S.project.duration))); }
+  const frame = Math.round(t * 30);
+  if (S.lcv && frame !== lastShownFrame) { lastShownFrame = frame; const ct = Math.max(0, Math.min(t, S.project.duration)); S.lcv.renderFrame(ct); updateOverlay(ct); }
   $('scrub').value = S.project ? Math.round(t / S.project.duration * 1000) : 0;
   fillRange($('scrub')); $('curt').textContent = fmt(t);
 }
@@ -1694,7 +1696,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '19';
+  var APP_VERSION = '22';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);

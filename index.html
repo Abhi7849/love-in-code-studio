@@ -7,7 +7,9 @@
 <title>Love in Code Studio — lyrics typed as code</title>
 <meta name="description" content="Love in Code Studio by Abhishek: gaana daalo, lyrics daalo, Whisper sync karega aur vertical video banega jisme lyrics code ki tarah type hote hain. Sab browser me, kuch upload nahi hota.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338e8ff'/%3E%3Cstop offset='1' stop-color='%23ff5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M18 43V21l20 11-20 11z' fill='%2306070c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=21">
+<link rel="stylesheet" href="studio.css?v=22">
+<link rel="preload" as="script" href="engine.js?v=22">
+<link rel="preload" as="script" href="app.js?v=22">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -19,7 +21,7 @@
       <span class="brand-name">Love in <b>Code</b> Studio</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v21</span>
+      <span class="local-badge" id="appversion" title="App version">v22</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <div class="lang" role="group" aria-label="Language">
         <button data-l="hi" type="button">Hinglish</button>
@@ -94,6 +96,7 @@
             <button class="btn ghost" type="button" data-dur="60">60s</button>
             <button class="btn ghost" type="button" data-dur="full"><span data-t="dur_full"></span></button>
           </div>
+          <details class="simple-more"><summary>Part khud badlo (optional)</summary>
           <label class="l" for="start"><span data-t="l_start"></span><b id="startv">0:00</b></label>
           <input type="range" id="start" min="0" max="100" step="0.5" value="0">
           <label class="l" for="len"><span data-t="l_len"></span><b id="lenv">30 s</b></label>
@@ -110,6 +113,7 @@
           </div>
           <div id="tmsg" class="hint" aria-live="polite"></div>
           <p class="hint" data-t="h_len"></p>
+          </details>
         </div>
       </section>
 
@@ -167,8 +171,11 @@
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
         <p class="hint" id="moodmsg" aria-live="polite">🎵 Gaana/lyrics daalte hi mood ke hisaab se look automatic lagega.</p>
+        <details class="simple-more"><summary>Saare looks dekho (optional)</summary>
         <div class="presets" id="chips" role="listbox" aria-label="Presets"></div>
         <p class="desc" id="pdesc"></p>
+        </details>
+        <details class="simple-more"><summary>Extra settings (optional)</summary>
         <div class="field-grid" style="margin-top:12px">
           <div>
             <label class="l" for="res" data-t="l_res"></label>
@@ -184,6 +191,7 @@
           </div>
         </div>
         <p id="fileprev"></p>
+        </details>
         <label class="l"><span data-t="l_templates"></span></label>
         <div class="row" id="templates" role="group" aria-label="Templates">
           <button class="btn ghost" type="button" data-tpl="romantic">❤️ Romantic</button>
@@ -198,6 +206,7 @@
           <button class="btn ghost" type="button" data-layout="desktop">🖥️ Desktop VS Code (16:9)</button>
         </div>
         <select id="layoutmode" hidden><option value="phone" selected>Phone</option><option value="desktop">Desktop VS Code</option></select>
+        <details class="simple-more"><summary>Naam / intro / effects (optional)</summary>
         <div class="field-grid" style="margin-top:12px">
           <input type="hidden" id="aspect" value="9:16">
           <div>
@@ -216,6 +225,7 @@
         <label class="check"><input type="checkbox" id="fxparticles" checked><span data-t="l_particles"></span></label>
         <label class="check"><input type="checkbox" id="fxkaraoke" checked><span data-t="l_karaoke"></span></label>
         <label class="check"><input type="checkbox" id="fxtyping"><span data-t="l_typing"></span></label>
+        </details>
       </section>
 
       <section class="card step" id="s4">
@@ -247,6 +257,8 @@
         <div id="timemsg" class="hint" aria-live="polite"></div>
       </section>
 
+      <details class="advanced-box" id="advancedbox">
+        <summary>⚙️ Advanced (optional)<small>Agents · API keys · auto-fix — roz ke kaam ke liye kholna zaroori nahi</small></summary>
       <section class="card step" id="sagents">
         <div class="step-head">
           <span class="step-num">🤖</span>
@@ -257,7 +269,7 @@
         <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 Secure API Key Store — sabhi keys <small id="keystoreversion">v21</small></span><span id="apikeystatus" class="secure-key-status">○ Koi key saved nahi hai</span></div>
+          <div class="secure-key-head"><span>🔐 Secure API Key Store — sabhi keys <small id="keystoreversion">v22</small></span><span id="apikeystatus" class="secure-key-status">○ Koi key saved nahi hai</span></div>
           <label class="l" for="apikeyname">Key ka naam (apna naam do)</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Jaise: Meri Gemini key, College OpenAI">
           <label class="l" for="apiprovider">API provider chuno</label>
@@ -285,7 +297,7 @@
         </div>
         <div id="agentmsg" class="hint" aria-live="polite"></div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Bas task likho — agent apne aap chalega <small>v21</small></span></div>
+          <div class="secure-key-head"><span>▶️ Bas task likho — agent apne aap chalega <small>v22</small></span></div>
           <p class="hint">Koi agent ya key chunna nahi hai. Task likho ya YouTube link paste karo — sahi agent aur saved key apne aap chun ke kaam start ho jayega. <b>Saved API keys update me delete nahi hoti</b> — woh sirf tumhare browser me safe rehti hain.</p>
           <p class="hint" id="autotaskstatus" aria-live="polite">🤖 Auto mode ready hai.</p>
           <label class="l" for="tasktext">Task likho (likhte hi auto chalega)</label>
@@ -298,7 +310,7 @@
         </div>
       </section>
 
-      <section class="card step" id="shealth" hidden>
+      <section class="card step" id="shealth">
         <div class="step-head">
           <span class="step-num">🩺</span>
           <h2><i>Auto Update + Error Finder</i></h2>
@@ -318,7 +330,7 @@
         </div>
       </section>
 
-      <section class="card step" id="simprove" hidden>
+      <section class="card step" id="simprove">
         <div class="step-head"><span class="step-num">🚀</span><h2><i>Auto Improve Agent</i></h2><span class="step-check" aria-hidden="true">✓</span></div>
         <p class="hint">Ye agent khud site ki health check karta hai — version, errors, features — safe settings khud theek karta hai, aur bade ideas queue me daal deta hai. Koi personal data kahin nahi jata.</p>
         <div id="improvehealth" class="error-log">Health check chal raha hai…</div>
@@ -331,6 +343,7 @@
         <div class="row"><input id="improveidea" type="text" placeholder="Jaise: chorus par colour change" style="flex:2 1 160px"><button class="btn ghost" id="improveadd" type="button">Queue me daalo</button></div>
         <div id="improvequeue" class="error-log" style="margin-top:10px"></div>
       </section>
+      </details>
     </div>
 
     <aside class="studio">
@@ -403,21 +416,22 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script src="engine.js?v=21"></script>
-<script src="lcv-core.js?v=21"></script>
-<script src="roman.js?v=21"></script>
-<script src="synced.js?v=21"></script>
-<script src="mp4mux.js?v=21"></script>
-<script src="exporter.js?v=21"></script>
-<script src="agents-api.js?v=21"></script>
-<script src="cipher-core.js?v=21"></script>
-<script src="whisper-chain.js?v=21"></script>
-<script src="transcript.js?v=21"></script>
-<script src="bg-skills.js?v=21"></script>
-<script src="bg-engine.js?v=21"></script>
-<script src="mood.js?v=21"></script>
-<script src="app.js?v=21"></script>
-<script src="keystore-fallback.js?v=21"></script>
-<script src="agenttask-fallback.js?v=21"></script>
+<script defer src="engine.js?v=22"></script>
+<script defer src="lcv-core.js?v=22"></script>
+<script defer src="roman.js?v=22"></script>
+<script defer src="synced.js?v=22"></script>
+<script defer src="mp4mux.js?v=22"></script>
+<script defer src="exporter.js?v=22"></script>
+<script defer src="mood.js?v=22"></script>
+<script defer src="app.js?v=22"></script>
+<script>
+/* v22 speed: heavy/non-critical background scripts idle-load, UI pehle */
+(function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
+function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=22';sc.async=false;document.body.appendChild(sc);});}
+function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
+if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
+document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);
+window.__lcvLoadBackground=load;})();
+</script>
 </body>
 </html>

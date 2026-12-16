@@ -224,3 +224,7 @@ Smooth eased typing, full VS Code chrome (sidebar/tabs/breadcrumb/status bar/min
 
 ## v21 — Look automatic by song mood
 Step 3 look auto-selects from song title/lyrics mood: romantic→Dracula, sad→Nord, attitude→Cyberpunk, lo-fi→Mac, energetic→Synthwave, else Python Trend. Manual look tap always wins.
+
+
+## v22 — Simple UI
+Step 1–5 clean with big clear buttons. Advanced/backend/agents/API-key/error/auto-improve sections are collapsed under “⚙️ Advanced (optional)”; all features and saved keys are preserved.
