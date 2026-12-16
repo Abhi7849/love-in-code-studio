@@ -11,6 +11,7 @@ const STR = {
     h_len: 'Tip: 20 to 45 seconds works best. Pick the hook or the chorus.',
     h_lyrics: 'Lyrics', ph_lyrics: 'Paste the lyrics for this part here, one line per line.\n[Chorus] style labels are ignored.',
     h_lyr: 'Your own wording is used in the video. Only paste lyrics you have the right to use.',
+    lyr_auto: 'Auto Generate lyrics', lyr_paste: 'Paste lyrics yourself', l_songname: 'Song name (any language)', lyr_search: 'Find lyrics', h_lyrauto: 'Type the song name, paste a YouTube link above, or just pick the mp3 — lyrics fill this box automatically, in English (Roman) letters.', l_roman: 'Show lyrics in English letters (Roman) — Hindi/Tamil/Telugu/Kannada etc. auto-converted', lyr_searching: 'Finding lyrics…', lyr_found: (t) => `Lyrics filled: ${t} (Roman letters)`, lyr_notfound: 'Lyrics not found for that name. Try song + singer, or paste yourself.', lyr_pasted: 'Pasted. Converted to Roman letters.', lyr_pastehint: 'Paste your lyrics in the box — any language, it becomes Roman letters automatically.', l_templates: 'Template gallery (one tap look)', l_aspect: 'Video shape', l_wm: 'Watermark name', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Falling particles (stars/hearts)', l_karaoke: 'Word karaoke highlight + beat pop', l_typing: 'Typing sound in preview',
     h_look: 'Look', l_res: 'Video size', l_title: 'Name shown in the code (file name)',
     h_timing: 'Timing', m_tap: 'Tap along', m_tap2: 'Most accurate', m_auto: 'Auto', m_auto2: 'AI, experimental', m_even: 'Even', m_even2: 'Rough, instant',
     l_shift: 'Shift all timing', tapstart: 'Start tapping to the song',
@@ -50,6 +51,7 @@ const STR = {
     h_len: 'Tip: 20 se 45 second best hai. Hook ya chorus wala hissa chuno.',
     h_lyrics: '2 · Lyrics daalo', ph_lyrics: 'Is hisse ke lyrics yahan paste karo, ek line me ek line.\n[Chorus] jaise label ignore ho jayenge.',
     h_lyr: 'Video me tumhare hi words aayenge. Sirf wahi lyrics daalo jinka haq tumhare paas ho.',
+    lyr_auto: 'Auto Generate lyrics', lyr_paste: 'Khud paste karo', l_songname: 'Gaana ka naam (koi bhi language)', lyr_search: 'Lyrics lao', h_lyrauto: 'Gaana ka naam likho, upar YouTube link paste karo, ya sirf mp3 chuno — lyrics is box me apne aap aa jayenge, English (Roman) letters me.', l_roman: 'Lyrics English letters (Roman) me dikhao — Hindi/Tamil/Telugu/Kannada sab auto badal jayega', lyr_searching: 'Lyrics dhoondh raha hai…', lyr_found: (t) => `Lyrics aa gaye: ${t} (Roman letters me)`, lyr_notfound: 'Is naam se lyrics nahi mile. Gaana + singer likh ke try karo, ya khud paste karo.', lyr_pasted: 'Paste ho gaya. Roman letters me badal diya.', lyr_pastehint: 'Box me lyrics paste karo — koi bhi language, apne aap Roman letters ban jayenge.', l_templates: 'Template gallery (ek tap look)', l_aspect: 'Video shape', l_wm: 'Watermark naam', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Girte particles (stars/hearts)', l_karaoke: 'Word karaoke highlight + beat pop', l_typing: 'Preview me typing awaaz',
     h_look: '3 · Look chuno', l_res: 'Video size', l_title: 'Code me dikhne wala naam (file name)',
     h_timing: '4 · Timing sync karo', m_tap: 'Tap karo', m_tap2: 'Sabse sahi', m_auto: 'Auto (Whisper)', m_auto2: 'AI sync', m_even: 'Barabar baanto', m_even2: 'Jaldi, rough',
     l_shift: 'Saari timing shift karo', tapstart: 'Gaane ke saath tap shuru karo',
@@ -89,6 +91,7 @@ const STR = {
     h_len: 'Tips: 20 sampai 45 detik paling bagus. Pilih bagian hook atau reff.',
     h_lyrics: 'Lirik', ph_lyrics: 'Tempel lirik bagian ini di sini, satu baris per baris.\nLabel seperti [Chorus] diabaikan.',
     h_lyr: 'Lirik buatanmu dipakai persis di video. Tempel hanya lirik yang boleh kamu pakai.',
+    lyr_auto: 'Buat lirik otomatis', lyr_paste: 'Tempel lirik sendiri', l_songname: 'Nama lagu (bahasa apa pun)', lyr_search: 'Cari lirik', h_lyrauto: 'Ketik nama lagu, tempel link YouTube di atas, atau pilih mp3 — lirik terisi otomatis dalam huruf Roman.', l_roman: 'Tampilkan lirik dalam huruf Roman (otomatis)', lyr_searching: 'Mencari lirik…', lyr_found: (t) => `Lirik terisi: ${t} (huruf Roman)`, lyr_notfound: 'Lirik tidak ditemukan. Coba lagu + penyanyi, atau tempel sendiri.', lyr_pasted: 'Ditempel. Diubah ke huruf Roman.', lyr_pastehint: 'Tempel lirik di kotak — bahasa apa pun jadi huruf Roman.', l_templates: 'Galeri template', l_aspect: 'Bentuk video', l_wm: 'Nama watermark', l_intro: 'Teks intro', l_outro: 'Teks outro', l_particles: 'Partikel jatuh', l_karaoke: 'Sorotan karaoke kata', l_typing: 'Suara ketik di pratinjau',
     h_look: 'Tampilan', l_res: 'Ukuran video', l_title: 'Nama yang tampil di kode (nama file)',
     h_timing: 'Timing', m_tap: 'Ketuk', m_tap2: 'Paling akurat', m_auto: 'Otomatis', m_auto2: 'AI, eksperimental', m_even: 'Rata', m_even2: 'Kasar, instan',
     l_shift: 'Geser semua timing', tapstart: 'Mulai mengetuk mengikuti lagu',
@@ -281,6 +284,7 @@ async function loadAudioFile(f) {
   S.taps = []; clearAsrResult();
   $('result').hidden = true;
   updateSongInfo(); updateRanges(); updateTimeMsg(); rebuild(); scheduleAuto();
+  if (!LCVCore.linesOf($('lyrics').value, true).length && base) autoGenerateLyrics(base);
 }
 $('pick').addEventListener('click', () => $('file').click());
 $('file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadAudioFile(f); });
@@ -310,7 +314,7 @@ function updateRanges() {
 }
 let rbTimer = null;
 ['start', 'len'].forEach((id) => $(id).addEventListener('input', () => { updateRanges(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 250); }));
-$('lyrics').addEventListener('input', () => { updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 400); });
+$('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 400); });
 $('title').addEventListener('input', () => { S.presetPicked = true; clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 400); });
 $('res').addEventListener('change', () => { S.presetPicked = true; rebuild(); });
 $('shift').addEventListener('input', () => { S.shift = +$('shift').value; $('shiftv').textContent = S.shift.toFixed(2) + ' s'; fillRange($('shift')); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 150); });
@@ -652,6 +656,180 @@ function applyTimeRange() {
 }
 $('tapply').addEventListener('click', applyTimeRange);
 
+// ---- Step 2: Auto Generate lyrics (any language -> Roman) / Paste yourself ----
+let lyrOriginal = '', lyrAutoBusy = false;
+function romanOn() { const c = $('romanize'); return !c || c.checked; }
+function setLyrics(text, sourceName) {
+  lyrOriginal = String(text || '').trim();
+  const shown = romanOn() && window.RomanLyrics ? RomanLyrics.toRoman(lyrOriginal) : lyrOriginal;
+  $('lyrics').value = shown;
+  if (sourceName) $('songname').value = sourceName;
+  updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); rebuild(); scheduleAuto();
+}
+function updateLyrNums() {
+  const lines = $('lyrics').value.split('\n');
+  $('lyrnums').textContent = lines.map((_, i) => i + 1).join('\n');
+  $('lyrnums').scrollTop = $('lyrics').scrollTop;
+  const map = $('lyrmap'); map.innerHTML = '';
+  lines.slice(0, 60).forEach((l) => {
+    const i = document.createElement('i');
+    i.style.width = Math.max(18, Math.min(100, l.trim().length * 3)) + '%';
+    i.style.opacity = l.trim() ? '0.85' : '0.18';
+    map.appendChild(i);
+  });
+}
+async function fetchLyricsByName(name) {
+  const q = cleanSongTitle(name);
+  if (!q) return null;
+  const tries = [];
+  const parts = q.split(/\s+-\s+/);
+  if (parts.length > 1) tries.push(new URLSearchParams({ track_name: parts.slice(1).join(' - '), artist_name: parts[0] }));
+  tries.push(new URLSearchParams({ q }));
+  // also try without singer words in brackets etc.
+  for (const params of tries) {
+    try {
+      const results = await (await fetch('https://lrclib.net/api/search?' + params)).json();
+      const hit = (results || []).find((r) => r.plainLyrics || r.syncedLyrics);
+      if (hit) return { hit, title: [hit.artistName, hit.trackName].filter(Boolean).join(' - ') || q };
+    } catch (e) { /* try next */ }
+  }
+  return null;
+}
+async function autoGenerateLyrics(nameHint) {
+  if (lyrAutoBusy) return;
+  const name = (nameHint || $('songname').value || $('title').value || '').trim();
+  const msg = $('lyrmsg');
+  if (!name || name === 'song') { $('songname').focus(); msg.className = 'hint'; msg.textContent = T('h_lyrauto'); return; }
+  lyrAutoBusy = true; msg.className = 'hint'; msg.textContent = T('lyr_searching');
+  try {
+    const got = await fetchLyricsByName(name);
+    if (!got) { msg.className = 'hint err'; msg.textContent = T('lyr_notfound'); return; }
+    const plain = got.hit.plainLyrics || got.hit.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
+    setLyrics(plain, got.title);
+    $('title').value = (got.hit.trackName || name).slice(0, 28);
+    msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
+  } finally { lyrAutoBusy = false; }
+}
+$('lyrauto').addEventListener('click', () => {
+  $('lyrautobox').hidden = false;
+  const hint = $('songname').value.trim() || (S.fileName ? cleanSongTitle(S.fileName.replace(/\.[^.]+$/, '')) : '');
+  if (hint) autoGenerateLyrics(hint); else $('songname').focus();
+});
+$('lyrsearch').addEventListener('click', () => autoGenerateLyrics());
+$('songname').addEventListener('keydown', (e) => { if (e.key === 'Enter') autoGenerateLyrics(); });
+let songNameTimer = null;
+$('songname').addEventListener('input', () => {
+  clearTimeout(songNameTimer);
+  songNameTimer = setTimeout(() => { if ($('songname').value.trim().length >= 4) autoGenerateLyrics(); }, 900);
+});
+$('lyrpaste').addEventListener('click', async () => {
+  $('lyrics').focus();
+  try {
+    const txt = navigator.clipboard && await navigator.clipboard.readText();
+    if (txt && txt.trim()) { setLyrics(txt); toast(T('lyr_pasted')); return; }
+  } catch (e) { /* clipboard permission: user pastes manually, paste handler romanizes */ }
+  toast(T('lyr_pastehint'));
+});
+$('lyrics').addEventListener('paste', (e) => {
+  const txt = e.clipboardData && e.clipboardData.getData('text');
+  if (!txt) return;
+  e.preventDefault();
+  setLyrics(txt);
+  toast(T('lyr_pasted'));
+});
+$('lyrics').addEventListener('scroll', () => { $('lyrnums').scrollTop = $('lyrics').scrollTop; });
+$('romanize').addEventListener('change', () => {
+  const cur = $('lyrics').value;
+  if (!romanOn()) { if (lyrOriginal) $('lyrics').value = lyrOriginal; }
+  else { lyrOriginal = lyrOriginal && RomanLyrics.toRoman(lyrOriginal) === cur ? lyrOriginal : cur;
+         $('lyrics').value = RomanLyrics.toRoman(lyrOriginal); }
+  updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); rebuild(); scheduleAuto();
+});
+
+// ---- extras: templates, aspect, watermark/intro/outro, particles, karaoke ----
+const TEMPLATES = {
+  romantic: { preset: 'dracula', particles: true, karaoke: true, intro: 'for you ❤️' },
+  sad:      { preset: 'nord', particles: true, karaoke: true, intro: '' },
+  attitude: { preset: 'cyberpunk', particles: false, karaoke: true, intro: '' },
+  lofi:     { preset: 'mac', particles: true, karaoke: false, intro: 'lo-fi nights 🌙' },
+  // Instagram coding-trend method: light editor, song_name.py, def song(you):,
+  // lyrics as function body, autocomplete, AssertionError punchline at the end
+  trend:    { preset: 'light', particles: false, karaoke: true, intro: '', outro: 'AssertionError: False' }
+};
+document.querySelectorAll('#templates button').forEach((b) => b.addEventListener('click', () => {
+  const t = TEMPLATES[b.dataset.tpl]; if (!t) return;
+  S.preset = t.preset; S.presetPicked = true;
+  $('fxparticles').checked = t.particles; $('fxkaraoke').checked = t.karaoke;
+  if (t.intro && !$('intro').value) $('intro').value = t.intro;
+  if (t.outro && !$('outro').value) $('outro').value = t.outro;
+  markPreset(); rebuild();
+}));
+function aspectSize() {
+  const base = +$('res').value, a = $('aspect').value;
+  if (a === '1:1') return { W: base, H: base };
+  if (a === '16:9') return { W: Math.round(base * 16 / 9 / 2) * 2, H: base };
+  return { W: base, H: Math.round(base * 16 / 9 / 2) * 2 };
+}
+$('aspect').addEventListener('change', () => {
+  $('pvwrap').style.aspectRatio = $('aspect').value.replace(':', '/');
+  $('pvwrap').style.maxWidth = $('aspect').value === '16:9' ? '100%' : '306px';
+  rebuild();
+});
+['wm', 'intro', 'outro', 'fxparticles', 'fxkaraoke'].forEach((id) =>
+  $(id).addEventListener('input', () => { if (S.project) showAt(+$('scrub').value / 1000 * S.project.duration); }));
+let overlayEl = null, lastKaraokeWord = '';
+function ensureOverlay() {
+  if (!S.stage) { overlayEl = null; return null; }
+  if (overlayEl && overlayEl.parentNode === S.stage) return overlayEl;
+  overlayEl = document.createElement('div');
+  overlayEl.setAttribute('style', 'position:absolute;inset:0;pointer-events:none;overflow:hidden;font-family:monospace;z-index:5');
+  S.stage.appendChild(overlayEl);
+  return overlayEl;
+}
+function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
+function updateOverlay(t) {
+  const el = ensureOverlay(); if (!el || !S.project) return;
+  const W = S.project.width, H = S.project.height, dur = S.project.duration;
+  let html = '';
+  if ($('fxparticles').checked) {
+    for (let i = 0; i < 26; i++) {
+      const seed = Math.sin(i * 127.1) * 43758.5453, fx = seed - Math.floor(seed);
+      const speed = 0.03 + (i % 5) * 0.012;
+      const y = ((fx + t * speed) % 1) * H, x = fx * W + Math.sin(t * 1.3 + i) * 14;
+      const heart = i % 4 === 0, size = heart ? 20 : 5 + (i % 3) * 3;
+      html += heart
+        ? `<span style="position:absolute;left:${x}px;top:${y}px;font-size:${size}px;opacity:.55">❤️</span>`
+        : `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:#fff;opacity:.5"></span>`;
+    }
+  }
+  const intro = $('intro').value.trim(), outro = $('outro').value.trim(), wm = $('wm').value.trim();
+  if (intro && t < 2.2) html += `<div style="position:absolute;left:0;right:0;top:${H * 0.1}px;text-align:center;color:#fff;font-size:${Math.round(W * 0.055)}px;font-weight:700;text-shadow:0 2px 18px rgba(0,0,0,.8);opacity:${Math.min(1, t / 0.4, (2.2 - t) / 0.5)}">${escHtml(intro)}</div>`;
+  if (outro && t > dur - 2.6) html += `<div style="position:absolute;left:0;right:0;bottom:${H * 0.09}px;text-align:center;color:#fff;font-size:${Math.round(W * 0.045)}px;text-shadow:0 2px 18px rgba(0,0,0,.8);opacity:${Math.min(1, (t - (dur - 2.6)) / 0.5)}">${escHtml(outro)}</div>`;
+  if (wm) html += `<div style="position:absolute;right:${Math.round(W * 0.035)}px;bottom:${Math.round(H * 0.025)}px;color:rgba(255,255,255,.75);font-size:${Math.round(W * 0.032)}px;text-shadow:0 1px 8px rgba(0,0,0,.9)">${escHtml(wm)}</div>`;
+  if ($('fxkaraoke').checked && S.asrRel) {
+    const rel = relWords() || [];
+    const cur = rel.find((w) => t >= w.start && t <= w.end);
+    if (cur) {
+      const pop = 1 + Math.max(0, 0.35 - (t - cur.start) * 1.4);
+      html += `<div style="position:absolute;left:0;right:0;bottom:${H * 0.16}px;text-align:center"><span style="display:inline-block;transform:scale(${pop.toFixed(2)});background:linear-gradient(135deg,#38e8ff,#ff5cd6);color:#0b0d16;font-weight:800;font-size:${Math.round(W * 0.052)}px;padding:6px 18px;border-radius:999px">${escHtml(cur.w)}</span></div>`;
+      if (S.playing === 'play' && $('fxtyping').checked && cur.w !== lastKaraokeWord) { lastKaraokeWord = cur.w; typeClick(); }
+    }
+  }
+  if (el._h !== html) { el.innerHTML = html; el._h = html; }
+}
+let clickCtx = null;
+function typeClick() {
+  try {
+    clickCtx = clickCtx || new (window.AudioContext || window.webkitAudioContext)();
+    const o = clickCtx.createOscillator(), g = clickCtx.createGain();
+    o.type = 'square'; o.frequency.value = 1400 + Math.random() * 600;
+    g.gain.setValueAtTime(0.035, clickCtx.currentTime);
+    g.gain.exponentialRampToValueAtTime(0.0001, clickCtx.currentTime + 0.045);
+    o.connect(g); g.connect(clickCtx.destination); o.start(); o.stop(clickCtx.currentTime + 0.05);
+  } catch (e) { /* ignore */ }
+}
+
+
 // ---- YouTube link -> title (oEmbed) -> lyrics (LRCLIB) -> auto-build ----
 // Browser cannot download YouTube audio (no yt-dlp in a static page);
 // audio comes from the mp3 picker above or tools/yt_helper.py locally.
@@ -684,9 +862,8 @@ async function ytFetchLyrics() {
     const hit = (results || []).find((r) => r.plainLyrics || r.syncedLyrics);
     if (!hit) { msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return; }
     const plain = hit.plainLyrics || hit.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
-    $('lyrics').value = plain.trim();
     $('title').value = (track || 'song').slice(0, 28);
-    updateLyrInfo(); S.taps = []; clearAsrResult(); rebuild();
+    setLyrics(plain, title);
     msg.className = 'hint ok';
     msg.textContent = S.buf ? T('ytgot2', title) : T('ytgot', title);
     scheduleAuto();
@@ -736,7 +913,7 @@ function rebuild() {
   S.project = null;
   if (rel && rel.length) {
     const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
-    const W = +$('res').value, H = Math.round(W * 16 / 9 / 2) * 2;
+    const { W, H } = aspectSize();
     try {
       const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset: S.preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30 });
       LCVCore.attachTypingSchedule(mp.project, rel);
@@ -772,7 +949,7 @@ function mount() {
     $('curt').textContent = '0:00'; $('durt').textContent = fmt(S.len);
     $('scrub').value = 0; fillRange($('scrub')); return;
   }
-  root.style.width = S.project.width + 'px'; root.style.height = S.project.height + 'px';
+  overlayEl = null; root.style.width = S.project.width + 'px'; root.style.height = S.project.height + 'px';
   S.lcv = LCV.create(S.project, root); S.stage = root.firstElementChild;       // measured un-scaled, scaled afterwards
   fitPreview(); showAt(S.project.duration * 0.45); updateCaps();
 }
@@ -780,7 +957,7 @@ let waveTimer = null;
 function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; }
 window.addEventListener('resize', () => { fitPreview(); clearTimeout(waveTimer); waveTimer = setTimeout(drawWave, 120); });
 function showAt(t) {
-  if (S.lcv) S.lcv.renderFrame(Math.max(0, Math.min(t, S.project.duration)));
+  if (S.lcv) { S.lcv.renderFrame(Math.max(0, Math.min(t, S.project.duration))); updateOverlay(Math.max(0, Math.min(t, S.project.duration))); }
   $('scrub').value = S.project ? Math.round(t / S.project.duration * 1000) : 0;
   fillRange($('scrub')); $('curt').textContent = fmt(t);
 }
@@ -813,7 +990,7 @@ $('make').addEventListener('click', async () => {
   try {
     const inc = $('inclaudio').checked;
     const r = await LCVExport.exportMP4({
-      stage: S.stage, render: (t) => S.lcv.renderFrame(t), width: S.project.width, height: S.project.height, fps: S.project.fps, duration: S.project.duration,
+      stage: S.stage, render: (t) => { S.lcv.renderFrame(t); updateOverlay(t); }, width: S.project.width, height: S.project.height, fps: S.project.fps, duration: S.project.duration,
       audioBuffer: inc ? S.buf : null, audioStart: S.start, signal: S.abort.signal,
       onProgress: (p) => {
         $('expbar').style.width = (p * 100).toFixed(1) + '%';
@@ -840,7 +1017,7 @@ $('make').addEventListener('click', async () => {
 $('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
 
 // ------------------------------------------------------------------ boot
-markMethod(); fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
+markMethod(); updateLyrNums(); fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
 loadPresets().then(() => { rebuild(); }).catch((e) => { console.error(e); $('pvempty').textContent = 'Could not load presets.json: ' + e.message; });
 window.__lcvApp = S;   // handy for debugging
 })();

@@ -118,14 +118,34 @@
           <h2><i data-t="h_lyrics"></i></h2>
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
-        <div class="editor">
+        <div class="row lyr-modes" role="group" aria-label="Lyrics mode">
+          <button class="btn primary" id="lyrauto" type="button">✨ <span data-t="lyr_auto"></span></button>
+          <button class="btn ghost" id="lyrpaste" type="button">📋 <span data-t="lyr_paste"></span></button>
+        </div>
+        <div id="lyrautobox" style="margin-top:10px">
+          <label class="l" for="songname"><span data-t="l_songname"></span></label>
+          <div class="row">
+            <input id="songname" type="text" placeholder="Tum Hi Ho / gaana ka naam" style="flex:2 1 160px">
+            <button class="btn pink" id="lyrsearch" type="button" style="flex:1 1 110px"><span data-t="lyr_search"></span></button>
+          </div>
+          <p class="hint" data-t="h_lyrauto" style="margin-top:8px"></p>
+          <div id="lyrmsg" class="hint" aria-live="polite"></div>
+        </div>
+        <div class="editor" style="margin-top:10px">
           <div class="editor-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            <span class="editor-file">lyrics.txt</span>
+            <span class="editor-tab">main.py</span>
+            <span class="editor-tab">love.py</span>
+            <span class="editor-file on">lyrics.txt</span>
             <span class="editor-stat" id="lyrstat"></span>
           </div>
-          <textarea id="lyrics" spellcheck="false" aria-label="Lyrics"></textarea>
+          <div class="editor-body">
+            <div class="editor-nums" id="lyrnums" aria-hidden="true">1</div>
+            <textarea id="lyrics" spellcheck="false" aria-label="Lyrics"></textarea>
+            <div class="editor-map" id="lyrmap" aria-hidden="true"></div>
+          </div>
         </div>
+        <label class="check"><input type="checkbox" id="romanize" checked><span data-t="l_roman"></span></label>
         <p class="hint" id="lyrinfo" aria-live="polite"></p>
         <p class="hint" data-t="h_lyr"></p>
       </section>
@@ -153,6 +173,39 @@
           </div>
         </div>
         <p id="fileprev"></p>
+        <label class="l"><span data-t="l_templates"></span></label>
+        <div class="row" id="templates" role="group" aria-label="Templates">
+          <button class="btn ghost" type="button" data-tpl="romantic">❤️ Romantic</button>
+          <button class="btn ghost" type="button" data-tpl="sad">🥺 Sad</button>
+          <button class="btn ghost" type="button" data-tpl="attitude">🖤 Attitude</button>
+          <button class="btn ghost" type="button" data-tpl="lofi">🌙 Lo-fi</button>
+          <button class="btn ghost" type="button" data-tpl="trend">🐍 Python Trend</button>
+        </div>
+        <div class="field-grid" style="margin-top:12px">
+          <div>
+            <label class="l" for="aspect" data-t="l_aspect"></label>
+            <select id="aspect">
+              <option value="9:16" selected>9:16 Reel</option>
+              <option value="1:1">1:1 Square</option>
+              <option value="16:9">16:9 Wide</option>
+            </select>
+          </div>
+          <div>
+            <label class="l" for="wm" data-t="l_wm"></label>
+            <input id="wm" type="text" placeholder="@ps_good_boy_" maxlength="32">
+          </div>
+          <div>
+            <label class="l" for="intro" data-t="l_intro"></label>
+            <input id="intro" type="text" placeholder="for you ❤️" maxlength="40">
+          </div>
+          <div>
+            <label class="l" for="outro" data-t="l_outro"></label>
+            <input id="outro" type="text" placeholder="made with love" maxlength="40">
+          </div>
+        </div>
+        <label class="check"><input type="checkbox" id="fxparticles" checked><span data-t="l_particles"></span></label>
+        <label class="check"><input type="checkbox" id="fxkaraoke" checked><span data-t="l_karaoke"></span></label>
+        <label class="check"><input type="checkbox" id="fxtyping"><span data-t="l_typing"></span></label>
       </section>
 
       <section class="card step" id="s4">
@@ -272,8 +325,9 @@
 
 <script src="engine.js"></script>
 <script src="lcv-core.js"></script>
+<script src="roman.js?v=2"></script>
 <script src="mp4mux.js"></script>
 <script src="exporter.js"></script>
-<script src="app.js"></script>
+<script src="app.js?v=2"></script>
 </body>
 </html>

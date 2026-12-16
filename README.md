@@ -12,13 +12,31 @@ hota hai — kuch bhi upload nahi hota.
 1. **Gaana chuno** — mp3/m4a/wav file pick karo.
    Ya **YouTube link paste karo** — gaane ka naam aur lyrics
    [LRCLIB](https://lrclib.net) se auto aa jayenge.
-2. **Lyrics** auto aa jayenge, ya khud paste karo (ek line = ek line).
+2. **Lyrics** — do option hain:
+   - **✨ Auto Generate lyrics**: gaana ka naam likho, YouTube link paste karo,
+     ya sirf mp3 chuno — lyrics `lyrics.txt` box me apne aap aa jayenge.
+     Koi bhi language ho (Hindi, Tamil, Telugu, Kannada, Malayalam, Bengali,
+     Punjabi, Gujarati, Urdu...), lyrics **English (Roman) letters** me
+     dikhenge. Original script chahiye toh Roman wala tick hata do.
+   - **📋 Khud paste karo**: koi bhi language paste karo, Roman letters me
+     apne aap badal jayega.
 3. **Duration** chuno: **30s / 60s** (best/chorus hissa auto) ya **Pura gaana**.
 4. **Look** chuno — 15 presets, default VS Code dark.
 5. Bas! Lyrics aate hi preview ban jata hai, **Whisper** background me
    word timing sync kar deta hai. Phir **MP4 banao** → download.
 
 Timing ke 3 tareeke: Auto (Whisper AI), Tap along (sabse sahi), Even (quick).
+
+## Extra features
+
+- **Template gallery**: ❤️ Romantic, 🥺 Sad, 🖤 Attitude, 🌙 Lo-fi,
+  🐍 Python Trend (light editor, `song_name.py`, `def song(you):` style,
+  end me `AssertionError: False` punchline — Instagram coding trend method)
+- **Video shape**: 9:16 Reel, 1:1 Square, 16:9 Wide
+- **Watermark naam, intro text, outro text**
+- **Falling particles** (stars/hearts), **word karaoke highlight + beat pop**
+- **Typing sound** preview me (toggle)
+- Lyrics editor me **tabs (main.py / love.py / lyrics.txt), line numbers, minimap**
 
 ## YouTube se audio download (optional, apne computer par)
 
