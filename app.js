@@ -1333,9 +1333,20 @@ async function autoFetchAudio(song, videoId) {
     const urls = [
       'https://yt.chocolatemoo53.com/latest_version?id=' + videoId + '&itag=140&local=true',
       'https://yt.chocolatemoo53.com/latest_version?id=' + videoId + '&itag=251&local=true',
-      'https://inv.nadeko.net/latest_version?id=' + videoId + '&itag=140&local=true',
+      'https://yt.chocolatemoo53.com/latest_version?id=' + videoId + '&itag=139&local=true',
+      'https://invidious.tiekoetter.com/latest_version?id=' + videoId + '&itag=140&local=true',
+      'https://invidious.nerdvpn.de/latest_version?id=' + videoId + '&itag=140&local=true',
     ];
-    for (const u of urls) {
+    // v48: piped streams fallback (audioStreams url) bhi try karo
+    for (const h of ['pipedapi.ducks.party','api.piped.private.coffee','pipedapi.darkness.services']) {
+      try {
+        const ctl2 = new AbortController(); const k2 = setTimeout(() => ctl2.abort(), 12000);
+        const rr = await fetch('https://' + h + '/streams/' + videoId, { signal: ctl2.signal });
+        clearTimeout(k2);
+        if (rr.ok) { const jj = await rr.json(); const au = (jj.audioStreams || []).filter(a => a.url).sort((a,b)=>(b.bitrate||0)-(a.bitrate||0))[0]; if (au) urls.push(au.url); }
+      } catch (e) {}
+    }
+    for (const u of urls) { // v49 sequential but piped pehle nahi, invidious pehle hai
       try {
         const ctl = new AbortController(); const killer = setTimeout(() => ctl.abort(), 45000);
         const r = await fetch(u, { signal: ctl.signal });
@@ -1379,7 +1390,7 @@ async function autoGenerateLyrics(nameHint) {
         ? got.title.slice(0, -(' - ' + got.track).length) : '',
       duration: got.duration || 0, title: got.title,
     };
-    autoFillYouTubeLink(songObj).then((url) => autoFetchAudio(songObj, ytVideoId(url || '')));
+    autoFillYouTubeLink(songObj).then(async (url) => { let id = ytVideoId(url || ''); if (!id) { const u2 = await autoFillYouTubeLink(songObj).catch(()=>null); id = ytVideoId(u2 || ''); } let ok = id && await autoFetchAudio(songObj, id); if (!ok && id) { await new Promise(r=>setTimeout(r,2500)); ok = await autoFetchAudio(songObj, id); } return ok; });
   } finally { lyrAutoBusy = false; }
 }
 $('lyrauto').addEventListener('click', () => {
@@ -1475,7 +1486,7 @@ async function fetchSuggestions(q, signal) {
     'https://lrclib.net/api/search?' + new URLSearchParams({ track_name: q }),
   ];
   const all = await Promise.all(urls.map(async (u) => {
-    try { const r = await fetch(u, { signal }); return r.ok ? await r.json() : []; }
+    try { const ctl=new AbortController(); const k=setTimeout(()=>ctl.abort(),8000); if(signal) signal.addEventListener('abort',()=>ctl.abort()); const r = await fetch(u, { signal: ctl.signal }); clearTimeout(k); return r.ok ? await r.json() : []; }
     catch (e) { if (e && e.name === 'AbortError') throw e; return []; }
   }));
   const out = rankSuggestions(all.flat(), q);
@@ -1542,7 +1553,7 @@ async function fetchYouTubeResults(q) {
   ];
   const lists = await Promise.all(sources.map(async (u) => {
     const ctl = new AbortController();
-    const killer = setTimeout(() => ctl.abort(), 7000);
+    const killer = setTimeout(() => ctl.abort(), 15000);
     try {
       const r = await fetch(u, { signal: ctl.signal });
       if (!r.ok) return [];
@@ -1608,7 +1619,7 @@ function pickSuggestion(hit) {
     duration: hit.duration || 0, title,
   };
   return autoFillYouTubeLink(songObj)
-    .then((url) => autoFetchAudio(songObj, ytVideoId(url || '')));
+    .then(async (url) => { let id = ytVideoId(url || ''); if (!id) { const u2 = await autoFillYouTubeLink(songObj).catch(()=>null); id = ytVideoId(u2 || ''); } let ok = id && await autoFetchAudio(songObj, id); if (!ok && id) { await new Promise(r=>setTimeout(r,2500)); ok = await autoFetchAudio(songObj, id); } return ok; });
 }
 function attachSongSuggest(input) {
   if (!input) return;
@@ -1645,6 +1656,7 @@ function attachSongSuggest(input) {
         b.appendChild(badge);
       }
       b.addEventListener('mousedown', (e) => { e.preventDefault(); hide(); pickSuggestion(hit); });
+      b.addEventListener('click', (e) => { e.preventDefault(); hide(); pickSuggestion(hit); });
       b.addEventListener('mouseenter', () => { active = i; mark(); });
       box.appendChild(b);
     });
@@ -1667,7 +1679,7 @@ function attachSongSuggest(input) {
   };
   input.addEventListener('input', () => { clearTimeout(timer); timer = setTimeout(search, 280); });
   input.addEventListener('focus', () => { if (input.value.trim().length >= 2 && box.children.length) box.hidden = false; });
-  input.addEventListener('blur', () => setTimeout(hide, 180));
+  input.addEventListener('blur', () => setTimeout(hide, 600));
   input.addEventListener('keydown', (e) => {
     if (box.hidden || !items.length) return;
     if (e.key === 'ArrowDown' || e.key === 'ArrowUp') {
@@ -2047,7 +2059,7 @@ function updateFilePrev() {
 function mount() {
   const root = $('root');
   root.style.transform = ''; root.innerHTML = '';
-  $('pvempty').hidden = !!S.project; $('play').disabled = $('make').disabled = $('scrub').disabled = !S.project;
+  $('pvempty').hidden = !!S.project; $('make').disabled = $('scrub').disabled = !S.project; $('play').disabled = !S.project && !S.buf && !$('lyrics').value.trim();
   if ($('variantsgo')) $('variantsgo').disabled = $('variantnext').disabled = !S.project;
   if (!S.project) {
     S.lcv = null; S.stage = null; $('capmsg').textContent = '';
@@ -2069,12 +2081,13 @@ function showAt(t) {
   fillRange($('scrub')); $('curt').textContent = fmt(t);
 }
 $('scrub').addEventListener('input', () => { stopPreview(); showAt(+$('scrub').value / 1000 * S.project.duration); });
-$('play').addEventListener('click', () => { if (S.playing === 'play') return stopPreview(); startPreview(); });
+$('play').addEventListener('click', () => { if (S.playing === 'play') return stopPreview(); if (!S.project) rebuild(); startPreview(); });
 function startPreview() {
   stopAll(); if (!S.project) return; let t0 = +$('scrub').value / 1000 * S.project.duration; if (t0 > S.project.duration - 0.3) t0 = 0;
   S.playing = 'play'; applyLang();
   if (!S.buf) { const began = performance.now() - t0 * 1000; const tick = () => { if (S.playing !== 'play') return; const t = (performance.now() - began) / 1000; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick(); return; }
-  aud.currentTime = S.start + t0; aud.play().catch(() => {});
+  try { aud.currentTime = S.start + t0; } catch(e) {}
+  aud.play().catch(() => { const began = performance.now() - t0 * 1000; const tk = () => { if (S.playing !== 'play') return; const t=(performance.now()-began)/1000; if(t>=S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tk); }; tk(); });
   const tick = () => { if (S.playing !== 'play') return; const t = aud.currentTime - S.start; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick();
 }
 function stopPreview() { if (S.playing === 'play') { aud.pause(); S.playing = false; applyLang(); } }

@@ -1,4 +1,4 @@
-## v47
+## v49
 - 🎵 Gaana select karte hi lyrics + audio (m4a) automatic backend se; manual mp3 chuna ho toh wohi rahega.
 - ✍️ Lyrics chain: LRCLIB exact/search/relaxed → lyrics.ovh → YouTube captions → Whisper khud chal jata hai. 'Online lyrics nahi mile' message hata diya.
 - 🎙 Whisper click par kahan se kahan tak ka option; usi hisse ka audio/lyrics/video kaam karta hai.
