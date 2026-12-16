@@ -1,6 +1,6 @@
 (function () {
 'use strict';
-window.__lcvVersion = '11';
+window.__lcvVersion = '13';
 const $ = (id) => document.getElementById(id);
 const STR = {
   en: {
@@ -147,7 +147,7 @@ function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
 const S = { presets: null, preset: 'trend', presetPicked: false, method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
-            start: 0, len: 30, shift: 0, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
+            start: 0, len: 30, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
@@ -187,7 +187,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=12'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=13'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -285,6 +285,17 @@ async function loadAudioFile(f) {
   S.taps = []; clearAsrResult();
   $('result').hidden = true;
   updateSongInfo(); updateRanges(); updateTimeMsg(); rebuild(); scheduleAuto();
+  // CIPHER CORE (invisible): background audio analyse, original file/buffer
+  // kabhi overwrite nahi hota; gain sirf export copy par lagega, woh bhi
+  // sirf jab zaroorat ho. Status existing capmsg area me chhota sa.
+  S.cipher = null;
+  if (window.LCVCipher) LCVCipher.analyseAudioBuffer(S.buf).then((c) => {
+    S.cipher = c;
+    const el = $('capmsg');
+    if (el) el.textContent = c.needed
+      ? '✨ Auto quality: awaaz ' + (c.gain > 1 ? 'thodi badha' : 'thodi kam') + ' kar export hogi (original safe hai).'
+      : '✨ Auto quality check: awaaz pehle se sahi hai, koi badlav nahi.';
+  }).catch(() => {});
   if (!LCVCore.linesOf($('lyrics').value, true).length && base) autoGenerateLyrics(base);
 }
 $('pick').addEventListener('click', () => $('file').click());
@@ -522,7 +533,7 @@ function runAsr(payload) {
     const id = ++asrRunId;
     asrPending = { id, resolve, reject };
     if (!asrWorker) {
-      asrWorker = new Worker('asr-worker.js?v=12', { type: 'module' });
+      asrWorker = new Worker('asr-worker.js?v=13', { type: 'module' });
       asrWorker.onmessage = asrWorkerMessage;
       asrWorker.onerror = (e) => {
         const p = asrPending; asrPending = null;
@@ -1176,6 +1187,8 @@ $('make').addEventListener('click', async () => {
     const r = await LCVExport.exportMP4({
       stage: S.stage, render: (t) => { S.lcv.renderFrame(t); updateOverlay(t); }, width: S.project.width, height: S.project.height, fps: S.project.fps, duration: S.project.duration,
       audioBuffer: inc ? S.buf : null, audioStart: S.start, signal: S.abort.signal,
+      audioGain: (S.cipher && S.cipher.needed) ? S.cipher.gain : 1,
+      onEnhance: (m) => { const el = $('capmsg'); if (el && m) el.textContent = m; },
       onProgress: (p) => {
         $('expbar').style.width = (p * 100).toFixed(1) + '%';
         $('exppct').textContent = Math.round(p * 100) + '%';
@@ -1207,6 +1220,16 @@ window.__lcvApp = S; window.__lcvRebuild = rebuild; window.__lcvToast = toast;  
 })();
 
 // ---- Agents team + API key (key ONLY in this browser's localStorage) ----
+// v13 FIX: $ aur toast upar wale IIFE ke andar band the, agent code bahar
+// tha — isliye har click par silent ReferenceError hota tha aur status
+// "Auto mode ready" par atka rehta tha. Ye helpers ab yahan bhi hain.
+const $ = (id) => document.getElementById(id);
+function toast(msg) {
+  if (window.__lcvToast) { window.__lcvToast(msg); return; }
+  const el = $('toast'); if (!el) return;
+  el.textContent = msg; el.classList.add('on');
+  setTimeout(() => el.classList.remove('on'), 3200);
+}
 // Key kabhi commit/upload/log nahi hoti. Agent chalane par browser seedha
 // sirf user ke chune hue provider ko call karta hai (agents-api.js).
 const AGENTS = [
@@ -1458,7 +1481,7 @@ if ($('agentgrid')) {
   async function runAutoTask(manual) {
     const out = $('taskout'), btn = $('taskrun');
     const task = $('tasktext').value.trim();
-    if (!task) { if (manual) { out.textContent = '⚠️ Bas task likho — agent apne aap chal jayega.'; $('tasktext').focus(); } return; }
+    if (!task) { if (manual) { out.textContent = '⚠️ Bas task likho — agent apne aap chal jayega.'; const st=$('autotaskstatus'); if(st) st.textContent='⚠️ Task khaali hai — kuch likho, phir auto chalega.'; $('tasktext').focus(); } return; }
     // Sirf YouTube link diya hai toh wahi auto-flow chalao (lyrics+template+preview)
     const yt = task.match(/https?:\/\/[^\s]*(?:youtube\.com|youtu\.be)[^\s]*/i);
     if (yt && $('yturl')) {
@@ -1472,14 +1495,14 @@ if ($('agentgrid')) {
     const hash = task;
     if (autoTaskRunning || (!manual && hash === autoTaskHash)) return;
     const entries = autoPickKeys();
-    if (!entries.length) { out.textContent = '⚠️ Chat wali saved key nahi mili. Upar Gemini/Groq/OpenRouter key add karo — saved keys delete nahi hongi, aur phir sab auto chalega.'; refreshTaskBox(); return; }
+    if (!entries.length) { const st=$('autotaskstatus'); if(st) st.textContent='⚠️ Koi chat key saved nahi hai — pehle upar key add karo.'; out.textContent = '⚠️ Chat wali saved key nahi mili. Upar Gemini/Groq/OpenRouter key add karo — saved keys delete nahi hongi, aur phir sab auto chalega.'; refreshTaskBox(); return; }
     if (!window.LCVAgentsApi) { out.textContent = '⚠️ Connector load nahi hua — page reload karo.'; return; }
     const ag = autoPickAgent(task);
     const system = 'Tum "' + ag.name + '" agent ho Love in Code Studio me. Kaam: ' + ag.role +
       '. Skill: ' + ag.skill + '. User Abhishek hai, Hinglish me short saaf jawab do. ' +
       'Jo kaam tum yahan se asal me nahi kar sakte (website kholna, file banana, publish), woh jhooth me "ho gaya" mat bolo — steps batao.';
     autoTaskRunning = true; autoTaskHash = hash;
-    btn.disabled = true; btn.textContent = '⏳ Auto agent chal raha hai…';
+    btn.disabled = true; btn.textContent = '⏳ Auto agent chal raha hai…'; { const st=$('autotaskstatus'); if(st){ st.textContent='⏳ ' + ag.ico + ' ' + ag.name + ' agent chal raha hai…'; st.className='hint'; } out.textContent='⏳ Jawab aa raha hai…'; }
     let lastErr = null;
     try {
       // Pehli auto key fail ho (limit/galat) toh dusri saved key apne aap try hogi
@@ -1489,23 +1512,23 @@ if ($('agentgrid')) {
           const answer = await LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key, model: '', system, task });
           out.dataset.answer = answer;
           out.textContent = ag.ico + ' ' + ag.name + ' ka jawab (' + PROVIDER_LABEL[entry.provider] + ' auto key):\n\n' + answer;
-          toast('Agent ka jawab aa gaya ✅');
+          toast('Agent ka jawab aa gaya ✅'); { const st=$('autotaskstatus'); if(st){ st.textContent='✅ Jawab aa gaya (' + PROVIDER_LABEL[entry.provider] + ' auto key).'; st.className='hint ok'; } }
           lastErr = null; break;
         } catch (e) { lastErr = e; }
       }
       if (lastErr) {
         delete out.dataset.answer; autoTaskHash = '';
-        out.textContent = '⚠️ ' + LCVAgentsApi.redact(lastErr && lastErr.message || lastErr, entries[0].key) + ' (saved keys safe hain, delete nahi hui)';
+        const em = LCVAgentsApi.redact(lastErr && lastErr.message || lastErr, entries[0].key); out.textContent = '⚠️ ' + em + ' (saved keys safe hain, delete nahi hui)'; const st=$('autotaskstatus'); if(st){ st.textContent='⚠️ Agent ruk gaya: ' + em; st.className='hint'; }
       }
     } finally { autoTaskRunning = false; btn.disabled = false; btn.textContent = '▶️ Abhi chalao'; refreshTaskBox(); }
   }
-  window.__lcvRunAutoTask = runAutoTask;
+  window.__lcvRunAutoTask = runAutoTask; window.__lcvTaskBound = true;
   if ($('taskrun')) $('taskrun').addEventListener('click', () => runAutoTask(true));
   if ($('tasktext')) {
     $('tasktext').addEventListener('input', () => {
       refreshTaskBox();
       clearTimeout(autoTaskTimer);
-      if ($('tasktext').value.trim().length >= 12) autoTaskTimer = setTimeout(() => runAutoTask(false), 3000);
+      if ($('tasktext').value.trim().length >= 4) autoTaskTimer = setTimeout(() => runAutoTask(false), 3000);
     });
     $('tasktext').addEventListener('paste', () => { clearTimeout(autoTaskTimer); autoTaskTimer = setTimeout(() => runAutoTask(false), 700); });
     $('tasktext').addEventListener('keydown', (e) => {
@@ -1517,7 +1540,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '12';
+  var APP_VERSION = '13';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
@@ -1574,7 +1597,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=12', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=13', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {

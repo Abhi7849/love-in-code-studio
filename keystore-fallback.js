@@ -1,4 +1,4 @@
-// Keystore fallback binder v12 — independent safety net.
+// Keystore fallback binder v13 — independent safety net.
 // app.js ka key handler bade app init ke baad bind hota hai; agar usse pehle
 // koi JS error aa jaye toh "Key add karo" button dead ho jata tha (screenshot
 // wala bug). Ye chhoti file app.js ke baad chalti hai: agar app.js ne handler

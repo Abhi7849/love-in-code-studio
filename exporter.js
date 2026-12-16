@@ -19,12 +19,27 @@
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
-  async function drawStage(ctx, stage, W, H) {
+  async function drawStage(ctx, stage, W, H, filter) {
     const img = new Image();
     img.src = snapshotURL(stage, W, H);
     await img.decode();
     ctx.fillStyle = '#000'; ctx.fillRect(0, 0, W, H);
+    // CIPHER CORE visual filter (export canvas only, original stage safe)
+    try { ctx.filter = filter && filter !== 'none' ? filter : 'none'; } catch (e) {}
     ctx.drawImage(img, 0, 0, W, H);
+    try { ctx.filter = 'none'; } catch (e) {}
+  }
+  // CIPHER CORE: ek chhoti sample frame se analyse, sirf zaroorat par filter.
+  async function cipherFilter(stage, render, W, H, duration) {
+    try {
+      if (!root.LCVCipher) return { filter: 'none', needed: false, why: 'no cipher' };
+      render(Math.min(1, duration / 3));
+      const c = document.createElement('canvas'); c.width = 90; c.height = Math.max(2, Math.round(90 * H / W));
+      const x = c.getContext('2d', { willReadFrequently: true });
+      await drawStage(x, stage, c.width, c.height, 'none');
+      const px = x.getImageData(0, 0, c.width, c.height).data;
+      return root.LCVCipher.decideFilter(root.LCVCipher.frameStats(px));
+    } catch (e) { return { filter: 'none', needed: false, why: 'analyse fail, original kept' }; }
   }
 
   // ---- capability checks
@@ -53,14 +68,20 @@
   }
 
   // ---- audio: slice + resample to 48 kHz stereo with a short fade in/out
-  async function prepareAudio(buffer, start, dur) {
+  async function prepareAudio(buffer, start, dur, gainAmt) {
     const sr = 48000, n = Math.ceil(dur * sr);
     const ctx = new OfflineAudioContext(2, n, sr);
     const src = ctx.createBufferSource(); src.buffer = buffer;
     const g = ctx.createGain();
-    g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(1, 0.04);
-    g.gain.setValueAtTime(1, Math.max(0.05, dur - 1.2)); g.gain.linearRampToValueAtTime(0, dur);
-    src.connect(g); g.connect(ctx.destination);
+    const amt = gainAmt && gainAmt > 0 ? gainAmt : 1; // CIPHER CORE normalization (export copy)
+    g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(amt, 0.04);
+    g.gain.setValueAtTime(amt, Math.max(0.05, dur - 1.2)); g.gain.linearRampToValueAtTime(0, dur);
+    src.connect(g);
+    if (amt !== 1 && ctx.createDynamicsCompressor) { // peaks tame, clipping se bachao
+      const comp = ctx.createDynamicsCompressor();
+      comp.threshold.value = -12; comp.ratio.value = 4; comp.attack.value = 0.003; comp.release.value = 0.25;
+      g.connect(comp); comp.connect(ctx.destination);
+    } else g.connect(ctx.destination);
     src.start(0, start, dur);
     return ctx.startRendering();
   }
@@ -73,6 +94,8 @@
    */
   async function exportMP4(opts) {
     const { stage, render, width: W, height: H, fps, duration, onProgress, signal } = opts;
+    const cipher = await cipherFilter(stage, render, W, H, duration);
+    if (opts.onEnhance) opts.onEnhance(cipher.needed ? '✨ Auto quality: video ' + cipher.why + ' theek karke export hoga (original safe hai).' : '✨ Auto quality check: video pehle se sahi hai, koi badlav nahi.');
     const bitrate = Math.round(W * H * fps * 0.11);
     const vcfg = await pickVideoConfig(W, H, fps, bitrate);
     if (!vcfg) throw new Error('NO_H264');
@@ -114,7 +137,7 @@
       if (signal && signal.aborted) { venc.close(); if (aenc) aenc.close(); throw new Error('ABORTED'); }
       if (err) throw err;
       render(n / fps);
-      await drawStage(ctx, stage, W, H);
+      await drawStage(ctx, stage, W, H, cipher.filter);
       const vf = new VideoFrame(canvas, { timestamp: Math.round(n * 1e6 / fps), duration: Math.round(1e6 / fps) });
       venc.encode(vf, { keyFrame: n % (fps * 2) === 0 });
       vf.close();
@@ -130,7 +153,7 @@
     if (test) { aOut = test.frames.map((f) => Uint8Array.from(atob(f), (c) => c.charCodeAt(0))); asc = new Uint8Array(test.asc); }
     else if (acfg) {
       onProgress && onProgress(0.93);
-      const ab = await prepareAudio(opts.audioBuffer, opts.audioStart || 0, duration);
+      const ab = await prepareAudio(opts.audioBuffer, opts.audioStart || 0, duration, opts.audioGain || 1);
       const L = ab.getChannelData(0), R = ab.getChannelData(1), total = ab.length, step = 4096;
       for (let off = 0; off < total; off += step) {
         const nf = Math.min(step, total - off), data = new Float32Array(nf * 2);

@@ -1,1 +1,1 @@
-{"version": "12", "note": "Auto agents: Agent chuno selector removed, agent+key auto-pick and auto-run, saved API keys never deleted by update/migration/cache clear"}
+{"version": "13", "note": "v13: agent task silent-fail fix (scope + independent fallback binder, visible status) + CIPHER CORE invisible auto quality (audio normalization + video filter only when needed, original safe), saved API keys preserved"}

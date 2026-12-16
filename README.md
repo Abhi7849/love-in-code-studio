@@ -108,3 +108,57 @@ as Love in Code Studio by [Abhishek Pradhan](https://github.com/Abhi7849).
   GitHub Token / "Other" se chat nahi chalta, site saaf bata deti hai.
 - Galat key (401), limit (429), galat model (404) ya network/CORS par
   saaf Hinglish error milta hai, key error me bhi nahi dikhti.
+
+## v13 — Agent task fix + CIPHER CORE auto quality (2026-12-16)
+
+- **Agent task silent-fail fix:** `$`/`toast` helpers pehle IIFE ke andar
+  band the aur agent code bahar tha, isliye "Abhi chalao" click par silent
+  error hota tha aur status "Auto mode ready" par atka rehta tha. Ab helpers
+  agent section me bhi hain, ek independent `agenttask-fallback.js` binder
+  safety net hai (keystore fallback jaisa), aur har haal me visible
+  running/error/done status dikhta hai. Paste, Enter, button aur likhne par
+  (3s) auto-run chalta hai. Saved API keys preserve rehti hain.
+- **CIPHER CORE (invisible, koi naya tab/button nahi):** mp3/video upload
+  par background me awaaz analyse hoti hai (RMS/peak, async chunked, UI
+  block nahi hota); export par ek sample frame analyse hota hai
+  (brightness/contrast/colour). Sirf zaroorat ho tabhi audio normalization
+  (gain + compressor, peak ceiling ke saath) aur halka video filter lagta
+  hai — woh bhi sirf export copy par, **original file/buffer kabhi
+  overwrite nahi hota**. Quality check me clipping ka risk mile toh change
+  revert ho jata hai ("already balanced" par kuch nahi badalta). Chhota
+  status existing message area me dikhta hai. Honest limit: ye browser
+  canvas/WebAudio hai — AI upscaling/de-noise nahi hai, aur generated
+  code-video frames aam taur par pehle se balanced hote hain.
+
+### Research: listed repos — selected / rejected for this static site
+
+Ye site static GitHub Pages hai (koi server/Python/GPU nahi), isliye sirf
+browser-feasible equivalents liye gaye; heavy models blindly clone nahi kiye.
+Licence bundle karne se pehle phir verify karna — neeche wale aam licence hain.
+
+| Repo | Licence (aam) | Hardware/runtime | Faisla |
+|---|---|---|---|
+| FFmpeg | LGPL/GPL (build par) | native; ffmpeg.wasm ~25MB+, slow, GPL core | Reject bundle; equivalent: WebCodecs export jo pehle se hai |
+| OpenCV | Apache-2.0 | opencv.js kai MB wasm | Reject bundle; equivalent: canvas frame-stats (cipher-core.js) |
+| MoviePy / PyAV | MIT / BSD-3 | Python + FFmpeg native | Reject: browser me Python pipeline nahi |
+| GStreamer | LGPL | native plugins | Reject: browser runtime nahi |
+| Real-ESRGAN | BSD-3 | GPU/ncnn Vulkan, bade weights | Reject: phone browser par heavy, AI upscale ka daava nahi |
+| REAL-Video-Enhancer | AGPL (GUI) | desktop + GPU models | Reject: desktop app, licence bhi sakht |
+| RIFE | MIT | GPU frame interpolation | Reject: generated 30fps video ko zaroorat nahi, heavy |
+| BasicSR | Apache-2.0 | PyTorch/GPU research toolbox | Reject |
+| OpenColorIO | BSD-3 | native colour pipeline | Reject bundle; equivalent: canvas brightness/contrast/saturate |
+| PySceneDetect | BSD-3 | Python/OpenCV | Reject; scene-cut yahan kaam ka nahi |
+| auto-editor | Unlicense (approx) | Python + FFmpeg | Reject; silence-cut lyrics video ke liye galat hoga |
+| OpenTimelineIO | Apache-2.0 | Python/C++ interchange | Reject; timeline interchange ki zaroorat nahi |
+| SAM2 | Apache-2.0 | GPU segmentation model | Reject: segmentation feature hi nahi hai yahan |
+| DeepFilterNet | MIT/Apache-2.0 | ONNX/wasm mumkin par model+worklet jodna padega | Future candidate; abhi compressor/gain equivalent, de-noise ka daava nahi |
+| Silero VAD | MIT | chhota ONNX, CPU | Future candidate; abhi synced-lyrics/Whisper timing kaafi hai |
+| faster-whisper | MIT | Python/CTranslate2, CPU int8/GPU | Reject bundle; equivalent: browser Whisper (transformers.js) pehle se hai |
+| WhisperX | BSD-2 | Python + alignment/diarisation models | Reject; word timing synced lyrics se milta hai |
+| Demucs | MIT | PyTorch, CPU slow/GPU | Reject: stem separation yahan chahiye nahi, heavy |
+
+Selected equivalents (working, tested): canvas frame analysis +
+`ctx.filter` (OpenCV/OpenColorIO ka halka equivalent), WebAudio gain +
+DynamicsCompressor normalization (FFmpeg loudnorm ka halka equivalent),
+WebCodecs MP4 export (FFmpeg ka browser equivalent), transformers.js
+Whisper fallback (faster-whisper/WhisperX ka browser equivalent).
