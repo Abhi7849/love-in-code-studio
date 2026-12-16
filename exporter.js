@@ -134,7 +134,7 @@
     const cipher = await withTimeout(cipherFilter(stage, render, W, H, duration), 10000, 'EXPORT_ANALYSE_TIMEOUT')
       .catch(() => ({ filter: 'none', needed: false, why: 'analyse skip, original kept' }));
     if (opts.onEnhance) opts.onEnhance(cipher.needed ? '✨ Auto quality: video ' + cipher.why + ' theek karke export hoga (original safe hai).' : '✨ Auto quality check: video pehle se sahi hai, koi badlav nahi.');
-    const bitrate = Math.round(W * H * fps * 0.13); // v58 1080p par ~8 Mbps, 720p par ~3.6 Mbps
+    const bitrate = Math.round(W * H * fps * 0.13); // v60 1080p ~8 Mbps, 720p ~3.6 Mbps, 480p ~1.6 Mbps (chhota file)
     const vcfg = await withTimeout(pickVideoConfig(W, H, fps, bitrate), 8000, 'EXPORT_CODEC_TIMEOUT').catch(() => null);
     if (!vcfg) throw new Error('NO_H264');
     const test = opts.__testAAC || null;   // test hook: pre-encoded AAC frames
