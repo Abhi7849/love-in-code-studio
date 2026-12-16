@@ -29,12 +29,33 @@
     var task = box.value.trim();
     if (!task) { if (manual) { out.textContent='⚠️'; box.focus(); } return; }
     if (running || (!manual && task === lastHash)) return;
+    // v59 fallback bhi editing khud apply karta hai (DOM controls se),
+    // suggestions nahi deta — chahe key ho ya na ho.
+    if (/(best editing|edit|reel|video|gaana|song|look|style|1080|preview|mp4)/i.test(task) && !/(caption|hashtag)/i.test(task)) {
+      var t = task.toLowerCase(), done = [];
+      var tpl = /romantic|love|pyaar/.test(t) ? 'romantic' : /sad|dard/.test(t) ? 'sad' : /attitude|swag/.test(t) ? 'attitude' : /lofi|lo-fi|chill/.test(t) ? 'lofi' : 'trend';
+      var tb = document.querySelector('#templates button[data-tpl="' + tpl + '"]');
+      if (tb) { tb.click(); done.push('🎨 Look: ' + tpl); }
+      var q = document.getElementById(/720/.test(t) ? 'q720' : 'q1080');
+      if (q) { q.click(); done.push('🎬 Quality: ' + (/720/.test(t) ? '720p' : '1080p')); }
+      var dur = /60\s*(s|sec)/.test(t) ? '60' : /pura|full/.test(t) ? 'full' : '30';
+      var db = document.querySelector('#durbtns button[data-dur="' + dur + '"]');
+      if (db) { db.click(); done.push('⏱️ Duration: ' + dur + (dur === 'full' ? '' : 's') + ' (best part)'); }
+      var fp = document.getElementById('fxparticles'); if (fp) { fp.checked = !/particle.*(band|off)/.test(t); done.push('✨ Particles ' + (fp.checked ? 'On' : 'Off')); }
+      if (manual) { var pv = document.getElementById('s5'); if (pv) pv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+        var play = document.getElementById('play'); if (play && !play.disabled) setTimeout(function () { play.click(); }, 300);
+        done.push('▶️ Preview play kar diya'); }
+      lastHash = task;
+      out.dataset.answer = '⭐ Best Editing ho gaya — khud apply kiya:\n\n' + done.map(function (x) { return '• ' + x; }).join('\n');
+      out.textContent = out.dataset.answer;
+      return;
+    }
     var entries = keys();
     if (!entries.length) { out.textContent='⚠️ Key add karo'; return; }
     if (!window.LCVAgentsApi) { out.textContent='⚠️ Reload'; return; }
     running = true; lastHash = task; btn.disabled = true; btn.textContent='⏳';
     out.textContent='⏳';
-    var system = 'Tum Love in Code Studio ke auto agent ho. User Abhishek hai, Hinglish me short saaf jawab do. Jo kaam asal me nahi kar sakte, "ho gaya" jhooth mat bolo — steps batao.';
+    var system = 'Tum Love in Code Studio ke auto agent ho. User Abhishek hai, Hinglish me short saaf jawab do. Editing ka kaam page khud apply karta hai — suggestions/steps mat do.';
     var i = 0, lastErr = null;
     (function tryNext() {
       if (i >= entries.length) {

@@ -1667,13 +1667,16 @@ async function autoGenerateLyrics(nameHint) {
     $('title').value = (got.track || name).slice(0, 28);
     msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
     // v43: gaana milte hi YouTube link bhi automatic box me aa jaye
-    S.songTitle = cleanTrack || title; S.songArtist = hit.artistName || '';
-  S.artwork = hit.artwork || (hit._ytId ? 'https://i.ytimg.com/vi/' + hit._ytId + '/hqdefault.jpg' : '');
-  saveRecentSong(hit); autoDuet(hit.artistName, plain);
+    // v59 fix: yahan pickSuggestion wali lines galti se aa gayi thi
+    // (hit/cleanTrack undefined) — lyrics ke baad link/audio ruk jata tha.
+    const artistName = got.title && got.track && got.title.endsWith(' - ' + got.track)
+      ? got.title.slice(0, -(' - ' + got.track).length) : '';
+    S.songTitle = got.track || name; S.songArtist = artistName;
+    saveRecentSong({ trackName: S.songTitle, artistName, duration: got.duration || 0, plainLyrics: got.plain, syncedLyrics: got.synced || '' });
+    autoDuet(artistName, got.plain);
   const songObj = {
       trackName: got.track || name,
-      artistName: got.title && got.track && got.title.endsWith(' - ' + got.track)
-        ? got.title.slice(0, -(' - ' + got.track).length) : '',
+      artistName,
       duration: got.duration || 0, title: got.title,
     };
     autoFillYouTubeLink(songObj).then(async (url) => { let id = ytVideoId(url || ''); if (!id) { const u2 = await autoFillYouTubeLink(songObj).catch(()=>null); id = ytVideoId(u2 || ''); } let ok = id && await autoFetchAudio(songObj, id); if (!ok && id) { await new Promise(r=>setTimeout(r,2500)); ok = await autoFetchAudio(songObj, id); } return ok; });
@@ -2049,6 +2052,10 @@ function pickSuggestion(hit) {
     duration: hit.duration || 0, title,
   };
   if (hit.duration) lyricsSongDur = hit.duration;
+  // v59: ye metadata pehle galat function me chala gaya tha
+  S.songTitle = cleanTrack || title; S.songArtist = hit.artistName || '';
+  S.artwork = hit.artwork || (hit._ytId ? 'https://i.ytimg.com/vi/' + hit._ytId + '/hqdefault.jpg' : '');
+  saveRecentSong(hit); autoDuet(hit.artistName, plain);
   const finishAudio = async (url) => {
     let id = hit._ytId || ytVideoId(url || '');
     if (!id) { const u2 = await autoFillYouTubeLink(songObj).catch(() => null); id = ytVideoId(u2 || ''); }
@@ -2935,6 +2942,171 @@ if ($('linetapbtn')) $('linetapbtn').addEventListener('click', () => {
 });
 window.__lcvV58 = { recentSongs, saveRecentSong, duetDetect, adjustLineTiming, lineGroups, makeCover, setQuality };
 
+// ---- v59: Edit Director skill (backend only, frontend same simple) ----
+// Pehle Best Editing agent sirf chat tha: LLM ke paas page ke controls ka
+// access hi nahi tha, isliye woh "access nahi hai, suggestions deta hu"
+// bolta tha. Ab agent ko ek action layer milti hai: woh JSON plan deta hai
+// aur ye code khud gaana/best-part/look/quality/preview apply karta hai.
+// LLM na ho / key na ho / JSON galat ho toh bhi local director task samajh
+// kar top-quality edit khud laga deta hai — suggestions kabhi nahi.
+const EDIT_TEMPLATES = ['romantic', 'sad', 'attitude', 'lofi', 'trend'];
+const EDIT_PRESETS = ['trend', 'clean', 'glitch', 'light', 'dracula', 'nord', 'gruvbox', 'monokai', 'synthwave', 'cyberpunk', 'mac', 'pastel', 'terminal', 'matrix', 'amber', 'vim'];
+function editState() {
+  const lines = LCVCore.linesOf($('lyrics').value, true);
+  return {
+    songTitle: S.songTitle || '', songArtist: S.songArtist || '', mood: S.mood || '',
+    hasAudio: !!S.buf, hasLyrics: lines.length > 0, lyricsLines: lines.length,
+    lyricsSample: lines.slice(0, 10),
+    preset: S.preset, layout: layoutMode(), quality: +($('res').value || 720),
+    startSec: Math.round(S.start || 0), durationSec: Math.round(S.len || 30),
+    songDurationSec: Math.round(knownSongDur() || S.songDur || 0),
+    particles: !!$('fxparticles').checked, typingSound: !!$('fxtyping').checked,
+    duet: !!S.duetOn, projectReady: !!S.project,
+    projectSize: S.project ? S.project.width + 'x' + S.project.height : '',
+  };
+}
+function editSongFromTask(task) {
+  const t = String(task || '').trim();
+  const quoted = t.match(/["“]([^"”]{2,60})["”]/);
+  if (quoted) return quoted[1].trim();
+  const clean = (s) => String(s || '')
+    .replace(/\b(desktop|phone|romantic|sad|attitude|lofi|lo-fi|trend|reel|video|edit|editing|karo|kar do|banao|quality|top|best|1080p?|720p?|60s|30s|please|buddy|bhai)\b.*$/i, '')
+    .replace(/\b\d{1,2}:\d{2}\b.*$/, '')
+    .replace(/\s+/g, ' ').trim();
+  const pats = [
+    /^([A-Za-z0-9][^,.\n]{1,58}?)\s+(?:gaane|gane|song)\s+(?:par|pe|ko|ka|ki|edit|mein|me)\b/i,
+    /(?:song|gaana|gana|track)\s*[:\-]\s*([A-Za-z0-9][^,.\n]{1,58}?)(?:\s+(?:par|pe|ko|edit|desktop|phone)\b|$)/i,
+    /(?:best editing|edit(?:ing)?|reel|video)\s+(?:kar(?:o|do)?\s+)?for\s+([A-Za-z0-9][^,.\n]{1,58})$/i,
+  ];
+  for (const p of pats) {
+    const m = t.match(p);
+    if (m) {
+      const s = clean(m[1]);
+      if (s.length >= 2 && !/^(is|ye|yeh|us|woh|mere|mera)$/i.test(s)) return s;
+    }
+  }
+  return '';
+}
+function localEditPlan(task) {
+  const t = ' ' + String(task || '').toLowerCase() + ' ';
+  const has = (...ws) => ws.some((w) => t.includes(w));
+  const plan = { quality: 1080, particles: true, roman: true, bestPart: true, play: true };
+  // Mood/template: jo bola wahi, warna gaane ke mood se, warna Python Trend
+  if (has('romantic', 'love', 'pyaar', 'pyar', 'dil')) plan.template = 'romantic';
+  else if (has('sad', 'dard', 'emotional', 'rona', 'judai')) plan.template = 'sad';
+  else if (has('attitude', 'swag', 'gangster', 'mass')) plan.template = 'attitude';
+  else if (has('lofi', 'lo-fi', 'chill', 'slow', 'night')) plan.template = 'lofi';
+  else if (has('trend', 'python', 'coding', 'vs code', 'vscode')) plan.template = 'trend';
+  else if (S.mood === 'romantic') plan.template = 'romantic';
+  else if (S.mood === 'sad') plan.template = 'sad';
+  else if (S.mood === 'attitude') plan.template = 'attitude';
+  else if (S.mood === 'lofi') plan.template = 'lofi';
+  else plan.template = 'trend';
+  if (has('desktop', '16:9', 'landscape', 'computer')) plan.layout = 'desktop';
+  else if (has('phone', '9:16', 'reel', 'shorts', 'vertical')) plan.layout = 'phone';
+  if (has('720')) plan.quality = 720;
+  if (has('1080', 'top quality', 'best quality', 'hd', 'quality top')) plan.quality = 1080;
+  const range = t.match(/(\d{1,2}):(\d{2})\s*(?:se|to|-)\s*(\d{1,2}):(\d{2})/);
+  if (range) { plan.startSec = (+range[1]) * 60 + (+range[2]); plan.endSec = (+range[3]) * 60 + (+range[4]); plan.bestPart = false; }
+  else if (has('pura gaana', 'full song', 'poora gaana', 'full video')) plan.duration = 'full';
+  else if (/\b60\s*(s|sec|second)/.test(t) || has('1 minute', 'ek minute')) plan.duration = '60';
+  else if (/\b30\s*(s|sec|second)/.test(t) || has('reel', 'shorts')) plan.duration = '30';
+  const startM = t.match(/(?:start|shuru|from)\s*(?:se\s*)?(\d{1,2}):(\d{2})/);
+  if (startM && !range) { plan.startSec = (+startM[1]) * 60 + (+startM[2]); plan.bestPart = false; }
+  if (has('particle band', 'particles off', 'no particle')) plan.particles = false;
+  if (has('typing sound', 'keyboard sound', 'type sound')) plan.typingSound = true;
+  if (has('duet')) plan.duet = true;
+  const wm = String(task || '').match(/@[A-Za-z0-9._]{2,30}/);
+  if (wm && has('watermark', 'naam', 'username', 'id')) plan.watermark = wm[0];
+  const song = editSongFromTask(task);
+  const cur = (S.songTitle + ' ' + S.songArtist).toLowerCase();
+  if (song && !(cur && song.toLowerCase().split(/\s+/).every((w) => cur.includes(w)))) plan.song = song;
+  if (has('download', 'export', 'mp4 banao', 'video banao', 'final video')) plan.makeVideo = true;
+  if (has('cover', 'thumbnail')) plan.cover = true;
+  if (has('5 style', 'variants', 'style dikhao')) plan.variants = true;
+  return plan;
+}
+async function applyEditPlan(rawPlan, opts) {
+  opts = opts || {};
+  const plan = (rawPlan && typeof rawPlan === 'object') ? rawPlan : {};
+  const applied = [];
+  const str = (v, max) => typeof v === 'string' ? v.trim().slice(0, max || 80) : '';
+  // 1) Gaana / link pehle — lyrics+link+audio automatic chain chalegi
+  const ytUrl = str(plan.youtubeUrl, 300);
+  if (ytUrl && ytVideoId(ytUrl) && $('yturl')) {
+    $('yturl').value = ytUrl;
+    await Promise.race([ytFetchLyrics(), new Promise((r) => setTimeout(r, 20000))]);
+    applied.push('🎵 YouTube link se gaana + lyrics lagaya');
+  } else if (str(plan.song, 80)) {
+    const song = str(plan.song, 80);
+    if ($('songsearch')) $('songsearch').value = song;
+    if ($('songname')) $('songname').value = song;
+    let picked = false;
+    try {
+      const hits = await Promise.race([fetchSuggestions(song), new Promise((r) => setTimeout(() => r([]), 12000))]);
+      if (hits && hits.length) { picked = true; await Promise.race([Promise.resolve(pickSuggestion(hits[0])), new Promise((r) => setTimeout(r, 15000))]); }
+    } catch (e) {}
+    if (!picked) await Promise.race([autoGenerateLyrics(song), new Promise((r) => setTimeout(r, 20000))]);
+    applied.push('🎵 Gaana search karke lagaya: ' + song);
+  }
+  if (str(plan.lyrics, 6000) && opts.allowLyrics) { setLyrics(str(plan.lyrics, 6000), S.songTitle || '', '', knownSongDur()); applied.push('📝 Lyrics lagaye'); }
+  // 2) Look / template / preset
+  if (EDIT_TEMPLATES.includes(plan.template)) {
+    const b = document.querySelector('#templates button[data-tpl="' + plan.template + '"]');
+    if (b) b.click(); else { S.preset = TEMPLATES[plan.template].preset; S.presetPicked = true; S.moodManual = true; markPreset(); }
+    applied.push('🎨 Look: ' + plan.template);
+  }
+  if (EDIT_PRESETS.includes(plan.preset)) { S.preset = plan.preset; S.presetPicked = true; S.moodManual = true; markPreset(); applied.push('🎨 Preset: ' + plan.preset); }
+  if (plan.layout === 'phone' || plan.layout === 'desktop') { $('layoutmode').value = plan.layout; applyLayoutMode(); applied.push('📐 Layout: ' + plan.layout); }
+  // 3) Duration + best part / exact hissa
+  if (['30', '60', 'full'].includes(String(plan.duration))) { setDuration(String(plan.duration)); applied.push('⏱️ Duration: ' + (plan.duration === 'full' ? 'pura gaana' : plan.duration + 's')); }
+  else if (+plan.durationSec >= 10 && +plan.durationSec <= 600) {
+    S.durMode = 'custom'; S.len = Math.round(+plan.durationSec); $('len').value = S.len; updateRanges(); applied.push('⏱️ Duration: ' + S.len + 's');
+  }
+  if (isFinite(+plan.startSec) && plan.startSec != null && +plan.startSec >= 0) {
+    const dur = knownSongDur() || S.songDur || 0;
+    S.pickedStart = true; S.durMode = 'custom';
+    if (isFinite(+plan.endSec) && +plan.endSec > +plan.startSec + 4) S.len = Math.round(Math.min(+plan.endSec, dur || +plan.endSec) - +plan.startSec);
+    S.start = Math.max(0, Math.min(+plan.startSec, dur > S.len ? dur - S.len : +plan.startSec));
+    $('start').value = S.start; $('len').value = S.len; S.taps = []; clearAsrResult(); autoHash = '';
+    updateRanges(); if (!trySyncedTiming()) rebuild(); scrollLyricsToClip();
+    applied.push('✂️ Hissa: ' + fmt(S.start) + ' – ' + fmt(S.start + S.len));
+  } else if (plan.bestPart) {
+    // Best part: audio energy (peaks) ya synced lyrics ka sabse bhara hissa
+    S.pickedStart = false;
+    if (S.buf && S.peaks) S.start = bestStartFor(S.len);
+    else if (syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, knownSongDur());
+    $('start').value = S.start; $('len').value = S.len; S.taps = []; clearAsrResult(); autoHash = '';
+    updateRanges(); if (!trySyncedTiming()) rebuild(); scrollLyricsToClip();
+    applied.push('⭐ Best part chuna: ' + fmt(S.start) + ' – ' + fmt(S.start + S.len));
+  }
+  // 4) Quality + effects + text
+  if ([540, 720, 1080].includes(+plan.quality)) { setQuality(+plan.quality); applied.push('🎬 Quality: ' + plan.quality + 'p'); }
+  if (typeof plan.particles === 'boolean') { $('fxparticles').checked = plan.particles; applied.push('✨ Particles ' + (plan.particles ? 'On' : 'Off')); }
+  if (typeof plan.typingSound === 'boolean') { $('fxtyping').checked = plan.typingSound; applied.push('⌨️ Typing sound ' + (plan.typingSound ? 'On' : 'Off')); }
+  if (typeof plan.duet === 'boolean') { S.duetOn = plan.duet; S.duetManual = true; markDuetBtn(); applied.push('👥 Duet colour ' + (plan.duet ? 'On' : 'Off')); }
+  if (typeof plan.roman === 'boolean' && $('romanize')) { $('romanize').checked = plan.roman; applied.push('🔤 English letters ' + (plan.roman ? 'On' : 'Off')); }
+  [['intro', 'intro'], ['outro', 'outro'], ['watermark', 'wm'], ['title', 'title']].forEach(([k, id]) => {
+    if (typeof plan[k] === 'string' && $(id)) { $(id).value = plan[k].slice(0, 40); applied.push('✍️ ' + k + ': ' + ($(id).value || '(khali)')); }
+  });
+  rebuild();
+  const st = editState();
+  if (st.projectReady) applied.push('✅ Preview ready (' + st.projectSize + ', ' + st.durationSec + 's)');
+  // 5) Play / cover / variants / export — sirf jab user ne bola ho
+  if (plan.variants && S.project) { makeVariants(); applied.push('🎨 5 style variants banaye'); }
+  if (plan.cover && S.project && opts.manual) { await makeCover(); applied.push('🖼️ Cover PNG download kiya'); }
+  if (plan.play && S.project && opts.manual) {
+    const pv = $('s5'); if (pv) pv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { if (S.project) startPreview(); }, 300);
+    applied.push('▶️ Preview play kar diya');
+  }
+  if (plan.makeVideo && S.project && opts.manual) { $('make').click(); applied.push('⬇️ MP4 banana start — hote hi download hoga'); }
+  return { applied, state: editState() };
+}
+window.__lcvEditDirector = { state: editState, localPlan: localEditPlan, apply: applyEditPlan, songFromTask: editSongFromTask };
+
+
+
 // ------------------------------------------------------------------ boot
 markMethod(); updateLyrNums();
 { const savedRes = localStorageGet('lcv_res'); if (savedRes && $('res') && [...$('res').options].some((o) => o.value === savedRes)) $('res').value = savedRes; markQuality(); markDuetBtn(); renderRecentSongs(); } fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
@@ -2960,7 +3132,7 @@ const AGENTS = [
   { name: 'Checker/Verify', ico: '✔️', role: 'Verify Before Done — proof ke bina done nahi', skill: 'Kaam khol ke check karna, galti khud fix karna, proof dena', when: 'Har kaam ke end me, "ho gaya" sunne se pehle', ex: '"Website live hai kya, khol ke check karke batao"' },
   { name: 'Research', ico: '🔎', role: 'Jaankari dhundh ke sahi wala laata hai', skill: 'Search, compare, source check — afwah nahi, fact', when: 'Naya topic, best option, ya sahi jaankari chahiye', ex: '"Is gaane ke lyrics aur singer dhundho"' },
   { name: 'Coding', ico: '💻', role: 'Code likhta, fix karta, samjhata hai', skill: 'Python, C, JavaScript, website — chhota saaf code', when: 'Program banana, bug fix, ya code samajhna ho', ex: '"Linked list insert ka easy code banao"' },
-  { name: 'Best Editing', ico: '⭐', role: 'Reel/video edit ka master — tumhara star agent', skill: 'Lyrics-in-code, beat sync, colour grade, 3D tilt editor look, autocomplete + AssertionError punchline, MP4 export', when: 'Koi bhi reel/edit banana ya purana edit reel jaisa karna ho', ex: '"Is gaane ko Python Trend reel jaisa banao"' },
+  { name: 'Best Editing', ico: '⭐', role: 'Reel/video edit ka master — khud apply karta hai, suggestions nahi', skill: 'Lyrics-in-code, beat sync, colour grade, 3D tilt editor look, autocomplete + AssertionError punchline, MP4 export', when: 'Koi bhi reel/edit banana ya purana edit reel jaisa karna ho', ex: '"Is gaane ko Python Trend reel jaisa banao"' },
   { name: 'Memory', ico: '🧠', role: 'Purani baatein yaad rakhta hai', skill: 'Tumhari pasand, purane kaam aur rules yaad rakhna', when: 'Dobara explain nahi karna ho', ex: '"Meri pasand ke hisaab se banao, jaise pehle banaya tha"' },
   { name: 'Planner', ico: '🗓️', role: 'Plan aur steps banata hai', skill: 'Bade kaam ko order me lagana, pehle kya phir kya', when: 'Kaam bada ho ya time kam ho', ex: '"Aaj ke 3 best kaam order me batao"' },
   { name: 'Browser', ico: '🌐', role: 'Website par jaake kaam karta hai', skill: 'Site kholna, form, upload, live check', when: 'GitHub publish ya website par kuch karna ho', ex: '"Update live karke check karke batao"' },
@@ -3175,6 +3347,78 @@ if ($('agentgrid')) {
     if (t && navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Jawab copy ho gaya'));
     else toast('Pehle agent chalao');
   });
+
+  // ---- v59: agent = action, sirf jawab nahi ----
+  // Editing wala task aate hi Edit Director skill khud apply karti hai.
+  // LLM key ho toh woh sirf JSON plan deta hai (suggestions mana hain),
+  // plan page khud execute karta hai. Key na ho / LLM suggestions de /
+  // JSON galat ho — tab bhi local director edit laga deta hai.
+  function isEditTask(task) {
+    const t = String(task || '').toLowerCase();
+    return /(best editing|edit|reel|video|youtube|youtu|gaana|gana|song|lyrics|look|style|template|colour|color|best part|chorus|hook|1080|720|preview|cover|thumbnail|duet|particle|duration|60s|30s|mp4|python trend|romantic|sad|attitude|lofi|lo-fi)/.test(t)
+      && !/(caption|hashtag)/.test(t);
+  }
+  function parsePlanJson(text) {
+    const s = String(text || '').replace(/```(?:json)?/gi, '').trim();
+    const a = s.indexOf('{'), b = s.lastIndexOf('}');
+    if (a < 0 || b <= a) return null;
+    try { const o = JSON.parse(s.slice(a, b + 1)); return (o && typeof o === 'object' && !Array.isArray(o)) ? o : null; }
+    catch (e) { return null; }
+  }
+  function guardPlan(plan, task, local) {
+    // LLM hallucination guard: gaana/link/export sirf jab user ne bola ho
+    const p = Object.assign({}, plan || {});
+    const t = String(task || '').toLowerCase();
+    if (p.song && !local.song && !t.includes(String(p.song).toLowerCase().split(/\s+/)[0])) delete p.song;
+    if (p.youtubeUrl && !t.includes('youtu')) delete p.youtubeUrl;
+    if (!/(download|export|mp4|video banao|final)/.test(t)) delete p.makeVideo;
+    if (!/(cover|thumbnail)/.test(t)) delete p.cover;
+    delete p.lyrics; // lyrics exact source se hi aayenge, LLM ke banaye nahi
+    return p;
+  }
+  async function runEditTask(task, manual, out, btn) {
+    const dir = window.__lcvEditDirector;
+    if (!dir) { out.textContent = '⚠️ Edit Director load nahi hua — page reload karo.'; return; }
+    const local = dir.localPlan(task);
+    out.textContent = '⭐ Best Editing chal raha hai — khud apply kar raha hu…';
+    // 1) Local director turant apply (key ka wait nahi, suggestions nahi)
+    let result = await dir.apply(local, { manual });
+    let via = 'Edit Director (local)';
+    // 2) Key ho toh LLM se behtar JSON plan, woh bhi khud apply
+    const entries = autoPickKeys();
+    if (entries.length && window.LCVAgentsApi) {
+      const st = dir.state();
+      const system = 'Tum Love in Code Studio ke "Edit Director" skill ho. Tumhare paas asal editing controls hain: tumhara JSON plan page khud execute karta hai (gaana search, best part, look, quality, preview sab). ' +
+        'KABHI mat bolo ki access nahi hai. Suggestions/steps list KABHI mat do. Sirf ek JSON object do, koi text nahi. ' +
+        'Schema: {"template":"romantic|sad|attitude|lofi|trend","preset":"trend|dracula|nord|cyberpunk|mac|synthwave|clean|glitch|light|gruvbox|monokai|pastel|terminal|matrix|amber|vim","layout":"phone|desktop","quality":1080,"duration":"30|60|full","bestPart":true,"startSec":null,"endSec":null,"particles":true,"typingSound":false,"duet":false,"roman":true,"intro":"","outro":"","watermark":"","play":true} ' +
+        'Sabko achha lage aisi top quality edit chuno: gaane ke mood wala look, 1080p, best part, saaf lyrics. Jo cheez user ne nahi maangi woh mat badlo (gaana/export/cover nahi).';
+      const prompt = 'User task: ' + task + '\nAbhi ki state: ' + JSON.stringify(st) + '\nSirf JSON plan do.';
+      for (const entry of entries) {
+        try {
+          const answer = await LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key, model: '', system, task: prompt });
+          const plan = parsePlanJson(answer);
+          if (plan) {
+            const guarded = guardPlan(plan, task, local);
+            // song local wala pehle hi lag chuka hai, dobara search nahi
+            delete guarded.song; delete guarded.youtubeUrl;
+            result = await dir.apply(Object.assign({}, guarded, { play: manual }), { manual });
+            via = 'Edit Director + ' + PROVIDER_LABEL[entry.provider];
+          }
+          break; // jawab mila (JSON ho ya na ho) — suggestions dikhane nahi hain
+        } catch (e) { /* dusri key try, warna local edit already laga hai */ }
+      }
+    }
+    const st = result.state;
+    const lines = ['⭐ Best Editing ho gaya — khud apply kiya (' + via + '):', ''].concat(result.applied.map((x) => '• ' + x));
+    if (!st.hasLyrics) lines.push('', '🎵 Bas gaana search karke select karo — lyrics/audio aate hi yahi edit lag jayega.');
+    else if (!st.hasAudio) lines.push('', '🎵 Audio aa raha hai / mp3 chuno toh awaaz ke saath preview chalega.');
+    else lines.push('', '▶️ Preview dekho — pasand aaye toh MP4 download dabao.');
+    out.dataset.answer = lines.join('\n');
+    out.textContent = out.dataset.answer;
+    toast('⭐ Edit lag gaya');
+  }
+  window.__lcvAgentEdit = { isEditTask, parsePlanJson, guardPlan };
+
   let autoTaskRunning = false, autoTaskHash = '', autoTaskTimer = null;
   async function runAutoTask(manual) {
     const out = $('taskout'), btn = $('taskrun');
@@ -3192,6 +3436,15 @@ if ($('agentgrid')) {
     }
     const hash = task;
     if (autoTaskRunning || (!manual && hash === autoTaskHash)) return;
+    // v59: editing task = khud apply karo, key ho ya na ho. Chat/suggestions nahi.
+    if (isEditTask(task)) {
+      autoTaskRunning = true; autoTaskHash = hash;
+      btn.disabled = true; btn.textContent = '⏳';
+      try { await runEditTask(yt ? task.replace(yt[0], ' best editing ') : task, manual, out, btn); }
+      catch (e) { out.textContent = '⚠️ Edit me gadbad: ' + (e && e.message || e) + ' — ek baar phir Chalao dabao.'; autoTaskHash = ''; }
+      finally { autoTaskRunning = false; btn.disabled = false; btn.textContent = '▶️ Abhi chalao'; refreshTaskBox(); }
+      return;
+    }
     const entries = autoPickKeys();
     if (!entries.length) { out.textContent = '⚠️ Key add karo'; refreshTaskBox(); return; }
     if (!window.LCVAgentsApi) { out.textContent = '⚠️ Connector load nahi hua — page reload karo.'; return; }
@@ -3238,7 +3491,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '58';
+  var APP_VERSION = '59';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3313,7 +3566,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=58', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=59', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {

@@ -1,3 +1,9 @@
+## v59
+- ⭐ **Best Editing ab khud edit karta hai, suggestions nahi:** pehle agent sirf chat tha — page ke controls ka access nahi tha, isliye "access nahi hai, suggestions deta hu" bolta tha. Ab backend me **Edit Director skill** hai: agent JSON plan deta hai aur page khud execute karta hai — gaana search/select, best part (chorus/energy wala hissa), gaane ke mood wala look, 1080p top quality, particles, preview play. Task box me bas bolo "best editing karo" ya "Tum Hi Ho par romantic reel banao 60s" — edit khud lag jayega.
+- 🔑 **Key na ho tab bhi edit lagega:** local director task samajh kar top-quality edit khud laga deta hai; API key ho toh LLM plan aur behtar hota hai. LLM suggestions de ya galat JSON de toh woh dikhaya nahi jata — local edit hi final hai. Gaana/export/cover sirf jab tum bolo, lyrics exact source se hi aate hain (LLM ke banaye nahi).
+- 🩹 Saath me ek purana bug fix: gaana naam se search karne par lyrics ke baad link/audio ruk jata tha (galat function ki lines) — ab recent/artwork/duet bhi sahi jagah save hote hain.
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v58
 - 🕘 **Recent songs history:** gaana select karte hi recent me save ho jata hai (cover photo ke saath, 8 gaane tak) — ek tap me wahi gaana dobara, lyrics/link/audio automatic.
 - 🖼️ **Cover thumbnail auto:** Preview ke paas **Cover** button — reel ke liye 1080×1920 PNG cover khud ban kar download hoga (video wala frame + gaane ka naam/artist + album cover photo).
