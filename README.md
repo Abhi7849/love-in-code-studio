@@ -220,3 +220,7 @@ Saved API keys, exact lyrics aur desktop/phone layout waise ke waise.
 
 ## v20 — better than reel
 Smooth eased typing, full VS Code chrome (sidebar/tabs/breadcrumb/status bar/minimap/scrollbar), indent guides, bracket colours, error squiggle, autocomplete, smooth cursor blink, glow/DOF/camera, beat sync, colour grade, subtle particles. Exact lyrics in snake_case code.
+
+
+## v21 — Look automatic by song mood
+Step 3 look auto-selects from song title/lyrics mood: romantic→Dracula, sad→Nord, attitude→Cyberpunk, lo-fi→Mac, energetic→Synthwave, else Python Trend. Manual look tap always wins.

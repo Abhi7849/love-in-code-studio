@@ -146,7 +146,7 @@ function localStorageGet(k) { try { return localStorage.getItem(k); } catch (e) 
 function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
-const S = { presets: null, preset: 'trend', presetPicked: false, method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
+const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
             start: 0, len: 30, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -210,7 +210,7 @@ async function loadPresets() {
     const nm = document.createElement('span'); nm.className = 'chip-name'; nm.textContent = name;
     const nt = document.createElement('span'); nt.className = 'chip-note'; nt.textContent = note;
     tx.append(nm, nt); b.append(sw, tx);
-    b.addEventListener('click', () => { S.preset = n; S.presetPicked = true; markPreset(); rebuild(); });
+    b.addEventListener('click', () => { S.preset = n; S.presetPicked = true; S.moodManual = true; moodStatus('✋ Tumne khud look chuna — mood auto band'); markPreset(); rebuild(); });
     box.appendChild(b);
   });
   markPreset();
@@ -221,6 +221,18 @@ function markPreset() {
   $('pdesc').textContent = pd ? (lang === 'id' && PDESC_ID[S.preset]) || pd.description || '' : '';
   updateFilePrev();
 }
+
+function moodStatus(msg){ const el=$('moodmsg'); if(el) el.textContent=msg; }
+function autoMoodLook(){
+  if(S.moodManual || !window.SongMood) return;
+  const text=[$('songname')&&$('songname').value,$('title')&&$('title').value,$('lyrics')&&$('lyrics').value].join(' ');
+  if(text.trim().length<4) return;
+  const m=SongMood.detect(text); S.mood=m.mood;
+  if(S.preset!==m.preset){ S.preset=m.preset; S.presetPicked=true; markPreset(); rebuild(); }
+  moodStatus('🎵 Song mood: '+m.label+' — look automatic lag gaya. Badalna ho toh koi look tap karo.');
+}
+let moodTimer=null;
+function scheduleMood(){ clearTimeout(moodTimer); moodTimer=setTimeout(autoMoodLook,500); }
 
 // ------------------------------------------------------------------ audio file + waveform
 function computePeaks(buf) {
@@ -329,8 +341,9 @@ function updateRanges() {
 }
 let rbTimer = null;
 ['start', 'len'].forEach((id) => $(id).addEventListener('input', () => { updateRanges(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 600); }));
-$('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 400); });
-$('title').addEventListener('input', () => { S.presetPicked = true; clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 400); });
+$('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); scheduleMood(); }, 400); });
+$('title').addEventListener('input', () => { scheduleMood(); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 400); });
+if($('songname')) $('songname').addEventListener('input', scheduleMood);
 $('res').addEventListener('change', () => { S.presetPicked = true; rebuild(); });
 $('shift').addEventListener('input', () => { S.shift = +$('shift').value; $('shiftv').textContent = S.shift.toFixed(2) + ' s'; fillRange($('shift')); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 150); });
 
@@ -1007,7 +1020,7 @@ const TEMPLATES = {
 };
 document.querySelectorAll('#templates button').forEach((b) => b.addEventListener('click', () => {
   const t = TEMPLATES[b.dataset.tpl]; if (!t) return;
-  S.preset = t.preset; S.presetPicked = true;
+  S.preset = t.preset; S.presetPicked = true; S.moodManual = true;
   $('fxparticles').checked = t.particles; $('fxkaraoke').checked = t.karaoke;
   if (t.clearFx) { $('intro').value = ''; $('outro').value = ''; $('wm').value = ''; }
   if (t.intro && !$('intro').value) $('intro').value = t.intro;
@@ -1185,6 +1198,7 @@ function buildProjectFor(preset) {
 }
 function rebuild() {
   if (!S.presets) return;
+  if (typeof scheduleMood==='function') scheduleMood();
   stopPreview();
   $('result').hidden = true;
   S.project = null;
@@ -1301,7 +1315,7 @@ const VARIANTS = [
 let variantIdx = 0;
 function selectVariant(v, download) {
   const btn = document.querySelector('#templates button[data-tpl="' + v.tpl + '"]');
-  if (btn) btn.click(); else { S.preset = v.preset; S.presetPicked = true; markPreset(); rebuild(); }
+  if (btn) btn.click(); else { S.preset = v.preset; S.presetPicked = true; S.moodManual = true; markPreset(); rebuild(); }
   variantIdx = VARIANTS.indexOf(v);
   document.querySelectorAll('.variant-card').forEach((c) => c.classList.toggle('on', c.dataset.preset === v.preset));
   const msg = $('variantmsg');
