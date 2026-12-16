@@ -411,11 +411,67 @@ function fillRange(el) {
   el.style.setProperty('--fill', max > min ? ((v - min) / (max - min) * 100) + '%' : '0%');
 }
 let syncedTiming = null; // {lines:[{t,text}], title, duration} LRCLIB synced
+let syncedOffset = 0; // v52: mp3 ke hisaab se LRC offset — box scroll/preview dono isi par
+function shiftedSyncedLines() {
+  if (!syncedTiming) return [];
+  if (!syncedOffset) return syncedTiming.lines;
+  return syncedTiming.lines.map((l) => ({ t: Math.max(0, l.t + syncedOffset), text: l.text, end: l.end ? l.end + syncedOffset : l.end }));
+}
 let lyricsSongDur = 0; // v42: search-select (plain bhi) ki duration — bina mp3 part selection ke liye
 function knownSongDur() {
   if (S.buf && S.songDur > 0) return S.songDur;
   if (syncedTiming) return syncedTiming.duration || (window.SyncedLyrics ? SyncedLyrics.fullDuration(syncedTiming.lines) : 0) || lyricsSongDur;
   return lyricsSongDur || 0;
+}
+// v52: hissa select karne par lyrics box bhi wahi line par scroll ho —
+// pehle box hamesha line 1 (Hum tere bin...) par atka rehta tha, user ko
+// lagta tha selected part (Ab tum hi ho) laga hi nahi, preview bhi first se hai.
+function clipFirstBoxLine() {
+  const box = $('lyrics');
+  if (!box || !box.value.trim()) return 0;
+  const raw = box.value.split('\n');
+  const norm = (x) => String(x || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '').replace(/[^\p{L}\p{N}]+/gu, ' ').trim();
+  if (syncedTiming && syncedTiming.lines.length && window.SyncedLyrics) {
+    const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
+    // preview ke pehle words hi sach hai: box me wahi line dhoondho
+    const built = SyncedLyrics.buildSyncedWords(shiftedSyncedLines(), S.start, S.len, tr);
+    let si = shiftedSyncedLines().findIndex((l) => l.t + 7 > S.start);
+    if (si < 0) si = syncedTiming.lines.length - 1;
+    if (built.words.length) {
+      const first = norm(built.words.slice(0, 3).map((w) => w.w).join(' '));
+      let best = -1, bestDist = 1e9;
+      raw.forEach((l, i) => {
+        const nl = norm(l);
+        if (nl && (nl === first || nl.startsWith(first) || first.startsWith(nl))) {
+          const d = Math.abs(i - si); // repeated chorus: sahi occurrence, pehla nahi
+          if (d < bestDist) { bestDist = d; best = i; }
+        }
+      });
+      if (best >= 0) return best;
+    }
+    // instrumental hissa: agle sung line par le jao
+    const nx = shiftedSyncedLines().findIndex((l) => l.t >= S.start);
+    return Math.max(0, Math.min(raw.length - 1, nx >= 0 ? nx : si));
+  }
+  const dur = knownSongDur();
+  if (!(dur > 0) || !(S.start > 0)) return 0;
+  const wts = raw.map((l) => l.length + 1), tot = wts.reduce((a, b) => a + b, 0) || 1;
+  let cur = 0;
+  for (let i = 0; i < raw.length; i++) {
+    const a = cur / tot * dur; cur += wts[i];
+    const b = cur / tot * dur;
+    if (b > S.start && a < S.start + S.len && raw[i].trim()) return i;
+  }
+  return Math.max(0, raw.length - 1);
+}
+function scrollLyricsToClip() {
+  const box = $('lyrics');
+  if (!box || !box.value.trim()) return;
+  const idx = clipFirstBoxLine();
+  let lh = 0;
+  try { const cs = getComputedStyle(box); lh = parseFloat(cs.lineHeight); if (!isFinite(lh) || lh <= 0) lh = (parseFloat(cs.fontSize) || 14) * 1.5; } catch (e) { lh = 21; }
+  box.scrollTop = Math.max(0, idx * lh - 4);
+  if ($('lyrnums')) $('lyrnums').scrollTop = box.scrollTop;
 }
 function updateRanges() {
   // v31: bina mp3 songDur=0 hai — purana clamp len ko 30->5 kar deta tha.
@@ -458,7 +514,7 @@ let rbTimer = null;
     else { S.len = +$('len').value; S.durMode = 'custom'; }
   }
   updateRanges(); S.taps = []; clearAsrResult(); autoHash = '';
-  clearTimeout(rbTimer); rbTimer = setTimeout(() => { if (!trySyncedTiming()) rebuild(); scheduleAuto(); }, 600);
+  clearTimeout(rbTimer); rbTimer = setTimeout(() => { if (!trySyncedTiming()) rebuild(); scrollLyricsToClip(); scheduleAuto(); }, 600);
 }); });
 // ---- waveform drag: chuna hua hissa move/resize + auto play loop ----
 let waveDrag=null, waveLoopOn=false, waveSeekAt=0;
@@ -519,13 +575,13 @@ function waveTime(e){ const cv=$('wave'),r=cv.getBoundingClientRect(); return Ma
     if(d.mode==='new'&&!d.moved) waveSync(d.anchor,d.len0); // sirf click: hissa wahan move
     S.pickedStart=true; S.taps=[]; clearAsrResult(); autoHash=''; updateRanges();
     wavePlayLoop(true); // chhoda toh wahi hissa automatic loop play
-    clearTimeout(rbTimer); rbTimer=setTimeout(()=>{rebuild();scheduleAuto();},250);
+    clearTimeout(rbTimer); rbTimer=setTimeout(()=>{if(!trySyncedTiming())rebuild();scrollLyricsToClip();scheduleAuto();},250);
   };
   cv.addEventListener('pointerup',finish);
   cv.addEventListener('pointercancel',finish);
   cv.addEventListener('keydown',(e)=>{ if(!S.buf)return; const step=e.shiftKey?5:1;
-    if(e.key==='ArrowLeft'){e.preventDefault();S.pickedStart=true;waveSync(S.start-step,S.len);wavePlayLoop(true);}
-    if(e.key==='ArrowRight'){e.preventDefault();S.pickedStart=true;waveSync(S.start+step,S.len);wavePlayLoop(true);} });
+    if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();S.pickedStart=true;waveSync(S.start+(e.key==='ArrowLeft'?-step:step),S.len);wavePlayLoop(true);
+      S.taps=[];clearAsrResult();autoHash='';clearTimeout(rbTimer);rbTimer=setTimeout(()=>{if(!trySyncedTiming())rebuild();scrollLyricsToClip();scheduleAuto();},350);} });
 })();
 
 $('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); scheduleMood(); }, 400); });
@@ -667,10 +723,11 @@ function trySyncedTiming() {
   }
   // v27: auto offset-correct LRC stamps against this mp3's onsets
   let lines = syncedTiming.lines;
+  syncedOffset = 0;
   const oe = songOnsetEnv();
   if (oe && SyncedLyrics.estimateOffset) {
     const off = SyncedLyrics.estimateOffset(lines, oe.env, oe.hop);
-    if (off) lines = lines.map((l) => ({ t: Math.max(0, l.t + off), text: l.text, end: l.end ? l.end + off : l.end }));
+    if (off) { syncedOffset = off; lines = shiftedSyncedLines(); }
   }
   // v32: clip synced lines ke hisaab se sahi select karo. Bina mp3 hamesha
   // best window (intro wala 4-line mismatch khatm); mp3 ke saath sirf tab
@@ -687,18 +744,21 @@ function trySyncedTiming() {
       }
     }
   }
-  if (built.usedLines < 2 || built.words.length < 4) return false;
-  S.asrRel = built.words; S.asrInfo = T('syncedok', built.usedLines);
+  // v52: user ne hissa chuna hai toh 1 synced line bhi wahi hisse ki hai —
+  // reject karke even/proportion fallback first lines par le jata tha.
+  const sparseOk = S.pickedStart && built.usedLines >= 1 && built.words.length >= 2;
+  if (!sparseOk && (built.usedLines < 2 || built.words.length < 4)) return false;
+  S.asrRel = built.words; S.asrClipStart = S.start; S.asrClipLen = S.len; S.asrInfo = T('syncedok', built.usedLines);
   S.method = 'auto'; markMethod();
   const bar = $('asrbar'), msg = $('asrmsg');
   if (bar) bar.style.width = '100%';
   if (msg) { msg.className = 'hint ok'; msg.textContent = S.asrInfo; }
-  updateTimeMsg(); rebuild();
+  updateTimeMsg(); rebuild(); scrollLyricsToClip();
   refineSyncedInBackground(built.words); // v27 invisible onset snap
   return true;
 }
 function clearAsrResult() {
-  S.asrRel = null; S.asrInfo = '';
+  S.asrRel = null; S.asrClipStart = null; S.asrClipLen = null; S.asrInfo = '';
   if (asrBusy) return;
   const m = $('asrmsg'); if (m) { m.className = 'hint'; m.textContent = ''; }
 }
@@ -908,7 +968,7 @@ $('asrgo').addEventListener('click', async () => {
       if (lyr0 && clipKey === S.fileName + '|' + S.start + '|' + S.len + '|' + lyr0) {
         // Never dead-end: synced timing already tried first; now even timing so video still works.
         const lines0 = LCVCore.linesOf(lyr0, true);
-        S.asrRel = evenClipWords(lines0);
+        S.asrRel = evenClipWords(lines0); S.asrClipStart = S.start; S.asrClipLen = S.len;
         S.asrInfo = '⚠️ Whisper se words nahi mile (tiny/CPU fallback bhi try kiya) — barabar timing laga diya, video banega. Tap se aur sahi kar sakte ho.';
         S.method = 'auto'; markMethod();
         bar.style.width = '100%'; msg.className = 'hint ok'; msg.textContent = S.asrInfo;
@@ -969,7 +1029,7 @@ $('asrgo').addEventListener('click', async () => {
       // clip badal gaya (30->60 etc): purani timing naye hisse par mat lagao
       autoHash = ''; scheduleAuto(); return;
     }
-    S.asrRel = inRange;
+    S.asrRel = inRange; S.asrClipStart = S.start; S.asrClipLen = S.len;
     S.method = 'auto'; markMethod();
     asrStopTimer();
     bar.style.width = '100%'; msg.className = 'hint ok'; msg.textContent = S.asrInfo; updateTimeMsg(); rebuild();
@@ -1041,6 +1101,7 @@ function applyTimeRange() {
   msg.className = 'hint ok'; msg.textContent = T('tok', fmt(S.start), fmt(S.start + S.len));
   updateRanges();
   if (!trySyncedTiming()) rebuild(); // lyrics wahi hisse se, starting se nahi
+  scrollLyricsToClip();
   scheduleAuto();
 }
 $('tapply').addEventListener('click', () => applyTimeRange());
@@ -1053,6 +1114,7 @@ function setLyrics(text, sourceName, syncedText, songDuration) {
   syncedTiming = syncedText && window.SyncedLyrics
     ? { lines: SyncedLyrics.parseSyncedLyrics(syncedText), title: sourceName || '', duration: +songDuration || 0 } : null;
   if (syncedTiming && syncedTiming.lines.length < 2) syncedTiming = null;
+  syncedOffset = 0;
   lyrOriginal = String(text || '').trim();
   const shown = romanOn() && window.RomanLyrics ? RomanLyrics.toRoman(lyrOriginal) : lyrOriginal;
   $('lyrics').value = shown;
@@ -1467,7 +1529,7 @@ if ($('whispergo')) $('whispergo').addEventListener('click', async () => {
   if ($('tstart')) $('tstart').value = fmt(S.start);
   if ($('tend')) $('tend').value = fmt(S.start + S.len);
   S.taps = []; clearAsrResult(); autoHash = '';
-  updateRanges(); rebuild();
+  updateRanges(); if (!trySyncedTiming()) rebuild(); scrollLyricsToClip();
   if (msg) { msg.className = 'hint'; msg.textContent = '🎙 ' + fmt(S.start) + ' se ' + fmt(S.start + S.len) + ' tak whisper kar raha hu…'; }
   if (!S.buf) {
     // audio nahi hai toh pehle automatic laao, phir usi hisse par whisper
@@ -1481,7 +1543,7 @@ if ($('whispergo')) $('whispergo').addEventListener('click', async () => {
     S.pickedStart = true; S.durMode = 'custom';
     S.start = Math.min(Math.round(a * 2) / 2, Math.max(0, S.songDur - S.len));
     $('start').value = S.start; $('len').value = S.len;
-    updateRanges(); rebuild();
+    updateRanges(); if (!trySyncedTiming()) rebuild(); scrollLyricsToClip();
   }
   $('autobox').hidden = false;
   if (!asrBusy) $('asrgo').click();
@@ -2055,10 +2117,20 @@ function relWords() {
   const lines = LCVCore.linesOf($('lyrics').value, true);
   if (S.method === 'even') return evenClipWords(lines);
   if (S.method === 'tap') { const t = S.taps.map((x) => (x == null ? null : Math.max(0, x + S.shift))); return t.length ? LCVCore.wordsFromTaps(lines, t, S.len) : null; }
+  // v52: purane hisse ki timing naye hisse par kabhi nahi (first se lagta tha)
+  if (S.asrRel && S.asrClipStart != null && (Math.abs(S.asrClipStart - S.start) > 0.01 || Math.abs((S.asrClipLen || S.len) - S.len) > 0.01)) return null;
   return S.asrRel;
 }
 function buildProjectFor(preset) {
-  const rel = relWords() || evenClipWords();
+  let rel = relWords();
+  if ((!rel || !rel.length) && syncedTiming && window.SyncedLyrics) {
+    // v52: timing ready hone se pehle bhi preview selected hisse se hi —
+    // synced words seedha clip par, proportion/even first-lines par nahi.
+    const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
+    const b = SyncedLyrics.buildSyncedWords(shiftedSyncedLines(), S.start, S.len, tr);
+    if (b.words.length >= 2) rel = b.words;
+  }
+  if (!rel || !rel.length) rel = evenClipWords();
   if (!rel || !rel.length || !S.presets) return null;
   const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
   const { W, H } = aspectSize();
@@ -2106,7 +2178,22 @@ function mount() {
   }
   overlayEl = null; lastShownFrame = -1; root.style.width = S.project.width + 'px'; root.style.height = S.project.height + 'px';
   S.lcv = LCV.create(S.project, root); S.stage = root.firstElementChild;       // measured un-scaled, scaled afterwards
-  fitPreview(); showAt(S.project.duration * 0.45); updateCaps();
+  fitPreview();
+  // v52: static preview selected hisse ki pehli lyric line se (45% mid-frame
+  // par purani/first lines dikhti thi). Scrub 0 par rahega taaki Play
+  // clip ke start se hi chale.
+  showAt(previewStartT());
+  $('scrub').value = 0; fillRange($('scrub')); $('curt').textContent = fmt(0);
+  updateCaps();
+}
+function previewStartT() {
+  if (!S.project || !S.project.lines) return 0;
+  for (const l of S.project.lines) {
+    if (l.blank || !l.chunks) continue;
+    const c = l.chunks.find((x) => x.w != null && x.t0 != null);
+    if (c) return Math.max(0, Math.min(S.project.duration - 0.1, c.t0 + 0.35));
+  }
+  return 0;
 }
 let waveTimer = null;
 function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.16) contrast(1.06) brightness(1.03)'; } // auto colour grade preview (export same in exporter.js)
@@ -2215,7 +2302,7 @@ $('make').addEventListener('click', async () => {
     $('expmsg').className = 'hint err';
     $('expmsg').textContent = err && err.message === 'ABORTED' ? T('aborted') : T('expfail') + (err && err.message === 'NO_H264' ? T('capnoh264') : (err && err.message || err));
     console.error(err);
-  } finally { if (lock) try { lock.release(); } catch (e) { /* ignore */ } mount(); if (S.project) showAt(S.project.duration * 0.45); $('make').disabled = !S.project; updateStepStates(); }
+  } finally { if (lock) try { lock.release(); } catch (e) { /* ignore */ } mount(); $('make').disabled = !S.project; updateStepStates(); }
 });
 $('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
 

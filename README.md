@@ -1,3 +1,6 @@
+## v52
+- 🎯 Selected part se hi lyrics start: Whisper/Kahan se-kahan tak me hissa (jaise Ab tum hi ho) select karne par lyrics box bhi wahi line par scroll ho jata hai (line 1 par atka nahi rehta, repeated chorus me sahi occurrence), preview ki pehli line bhi selected hisse ki hi hoti hai (static frame 45% mid se nahi, pehli selected lyric line se; Play clip start se). Sparse synced clip (1 line) user ke chune hisse par accept hota hai taaki even/proportion fallback first lines par na le jaye, timing ready hone se pehle bhi preview synced clip words se banta hai, purane hisse ki stale timing naye hisse par nahi lagti, waveform keyboard arrows par bhi rebuild hota hai.
+
 ## v51
 - 🎵 Song-speed exact sync: gaana jis speed se aayega, lyrics aur video usi speed me aayenge. Typing ab word ki asal sung window me linear chalti hai (62% tez wala hata diya), lambe instrumental gap me lyrics phailte nahi (sung pace se window), lyric chunk kabhi shift nahi hota, preview ka clock sirf audio clock hai (seek ke baad play, playbackRate 1, buffer par video bhi rukega, alag timer nahi bhagega). Export frame time bhi exact audio time par hai.
 
