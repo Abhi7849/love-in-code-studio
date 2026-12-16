@@ -495,7 +495,7 @@ input,select,textarea{font-size:16px}
 .pipe span.on{color:#052015;background:linear-gradient(135deg,#4be38a,#38e8ff);border-color:transparent;box-shadow:0 8px 22px -10px rgba(75,227,138,.8)}
 .pipe i{color:var(--faint);font-style:normal}
 .auto-box .card{margin-top:14px}
-#s1{border-color:rgba(56,232,255,.35)}
+#s2{border-color:rgba(56,232,255,.35)}
 #make{min-height:68px;font-size:19px}
 @media(max-width:900px){.layout{display:flex;flex-direction:column}.studio{position:static;max-height:none;overflow:visible;width:100%}.col-controls{width:100%}}
 

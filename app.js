@@ -7,7 +7,7 @@ const STR = {
     sub: 'Turn any song into a vertical video where the lyrics are typed as code. Everything runs in your browser. Nothing is uploaded.',
     local: '100% local', hero_a: 'Turn lyrics into', hero_b: 'code that sings.',
     meta1: '16 look presets', meta2: 'Renders in your browser', meta3: 'No upload. No install.',
-    h_song: 'Song', l_yt: 'YouTube link', ytgo: 'Lyrics lao', h_yt: '', ytbad: 'That YouTube link was not recognised. Paste a valid link.', ytsearch: 'Finding the song…', ytnolyrics: 'Online lyrics not found for this song. Pick the mp3 above, then tap 🎙 Make lyrics with Whisper in Step 2 — it listens to the song and writes Roman lyrics automatically. Or paste lyrics yourself.', ytgot: (t) => `Lyrics ready: ${t}. Now pick the mp3 and the video builds itself.`, ytgot2: (t) => `Lyrics ready: ${t}. Building your video…`, pick: '🎵 Gaana chuno', drop: '', l_start: 'Start at', l_dur: 'Length', dur_full: 'Full song', l_tstart: 'From', l_tend: 'To', tapply: 'Use this part', tbad: 'Enter a valid range inside the song, e.g. 1:03 to 1:33.', tok: (a,b) => `Part set: ${a} to ${b}.`, l_len: 'Length', listen: 'Listen to this part', stop: 'Stop',
+    h_song: 'Song', l_yt: 'YouTube link', ytgo: 'Lyrics lao', h_yt: '', ytbad: 'That YouTube link was not recognised. Paste a valid link.', ytsearch: 'Finding the song…', ytnolyrics: 'Online lyrics not found for this song. Pick the mp3, then tap 🎙 Make lyrics with Whisper — it listens to the song and writes Roman lyrics automatically. Or paste lyrics yourself.', ytgot: (t) => `Lyrics ready: ${t}. Now pick the mp3 and the video builds itself.`, ytgot2: (t) => `Lyrics ready: ${t}. Building your video…`, pick: '🎵 Gaana chuno', drop: '', l_start: 'Start at', l_dur: 'Length', dur_full: 'Full song', l_tstart: 'From', l_tend: 'To', tapply: 'Use this part', tbad: 'Enter a valid range inside the song, e.g. 1:03 to 1:33.', tok: (a,b) => `Part set: ${a} to ${b}.`, l_len: 'Length', listen: 'Listen to this part', stop: 'Stop',
     wave_sel: 'Selected part', exp_note: 'keep this screen on',
     h_len: '',
     h_lyrics: 'Lyrics', ph_lyrics: 'Paste the lyrics for this part here, one line per line.\n[Chorus] style labels are ignored.',
@@ -48,7 +48,7 @@ const STR = {
     sub: 'Gaana daalo, lyrics daalo — Whisper timing sync karega aur vertical video banega jisme lyrics VS Code me code ki tarah type honge, gaane ke saath-saath. Sab tumhare browser me hota hai, kuch upload nahi hota.',
     local: '100% phone par', hero_a: 'Lyrics ko banao', hero_b: 'gaata hua code.',
     meta1: '16 look presets', meta2: 'Browser me hi render', meta3: 'No upload. No install.',
-    h_song: 'Gaana', l_yt: 'YouTube link', ytgo: 'Lyrics lao', h_yt: '', ytbad: 'Ye YouTube link samajh nahi aaya. Sahi link paste karo.', ytsearch: 'Gaana dhoondh raha hai…', ytnolyrics: 'Online lyrics nahi mile. Upar gaane ki mp3 chuno, phir Step 2 me 🎙 Whisper se lyrics banao dabao — gaana sun ke lyrics auto ban jayenge (Roman me). Ya khud paste kar do.', ytgot: (t) => `Lyrics aa gaye: ${t}. Ab mp3 chuno, video apne aap banega.`, ytgot2: (t) => `Lyrics aa gaye: ${t}. Video ban raha hai…`, pick: '🎵 Gaana chuno', drop: '', l_start: 'Start yahan se', l_dur: 'Length', dur_full: 'Pura gaana', l_tstart: 'Kahan se', l_tend: 'Kahan tak', tapply: 'Ye hissa lo', tbad: 'Time sahi daalo, jaise 1:03 se 1:33 (gaane ke andar hona chahiye).', tok: (a,b) => `Hissa set: ${a} se ${b} tak.`, l_len: 'Length', listen: 'Ye hissa suno', stop: 'Ruko',
+    h_song: 'Gaana', l_yt: 'YouTube link', ytgo: 'Lyrics lao', h_yt: '', ytbad: 'Ye YouTube link samajh nahi aaya. Sahi link paste karo.', ytsearch: 'Gaana dhoondh raha hai…', ytnolyrics: 'Online lyrics nahi mile. Gaane ki mp3 chuno, phir 🎙 Whisper se lyrics banao dabao — gaana sun ke lyrics auto ban jayenge (Roman me). Ya khud paste kar do.', ytgot: (t) => `Lyrics aa gaye: ${t}. Ab mp3 chuno, video apne aap banega.`, ytgot2: (t) => `Lyrics aa gaye: ${t}. Video ban raha hai…`, pick: '🎵 Gaana chuno', drop: '', l_start: 'Start yahan se', l_dur: 'Length', dur_full: 'Pura gaana', l_tstart: 'Kahan se', l_tend: 'Kahan tak', tapply: 'Ye hissa lo', tbad: 'Time sahi daalo, jaise 1:03 se 1:33 (gaane ke andar hona chahiye).', tok: (a,b) => `Hissa set: ${a} se ${b} tak.`, l_len: 'Length', listen: 'Ye hissa suno', stop: 'Ruko',
     wave_sel: 'Chuna hua hissa', exp_note: 'screen on rakho',
     h_len: '',
     h_lyrics: 'Lyrics', ph_lyrics: 'Is hisse ke lyrics yahan paste karo, ek line me ek line.\n[Chorus] jaise label ignore ho jayenge.',
@@ -89,7 +89,7 @@ const STR = {
     sub: 'Ubah lagu jadi video vertikal di mana liriknya diketik sebagai kode. Semua berjalan di browser kamu. Tidak ada yang diunggah.',
     local: '100% lokal', hero_a: 'Ubah lirik jadi', hero_b: 'kode yang bernyanyi.',
     meta1: '16 preset tampilan', meta2: 'Render di browser kamu', meta3: 'Tanpa upload. Tanpa install.',
-    h_song: 'Lagu', l_yt: 'Link YouTube', ytgo: 'Lirik', h_yt: '', ytbad: 'Link YouTube tidak dikenali.', ytsearch: 'Mencari lagu…', ytnolyrics: 'Lirik online tidak ditemukan. Pilih mp3 di atas, lalu ketuk 🎙 Buat lirik dengan Whisper di Langkah 2 — lagu didengarkan dan lirik Roman dibuat otomatis. Atau tempel sendiri.', ytgot: (t) => `Lirik siap: ${t}. Pilih mp3-nya, video dibuat otomatis.`, ytgot2: (t) => `Lirik siap: ${t}. Membuat video…`, pick: '🎵 Lagu', drop: '', l_start: 'Mulai dari', l_dur: 'Durasi', dur_full: 'Lagu penuh', l_tstart: 'Dari', l_tend: 'Sampai', tapply: 'Pakai bagian ini', tbad: 'Masukkan rentang yang valid, mis. 1:03 sampai 1:33.', tok: (a,b) => `Bagian diatur: ${a} sampai ${b}.`, l_len: 'Durasi', listen: 'Dengarkan bagian ini', stop: 'Berhenti',
+    h_song: 'Lagu', l_yt: 'Link YouTube', ytgo: 'Lirik', h_yt: '', ytbad: 'Link YouTube tidak dikenali.', ytsearch: 'Mencari lagu…', ytnolyrics: 'Lirik online tidak ditemukan. Pilih mp3-nya, lalu ketuk 🎙 Buat lirik dengan Whisper — lagu didengarkan dan lirik Roman dibuat otomatis. Atau tempel sendiri.', ytgot: (t) => `Lirik siap: ${t}. Pilih mp3-nya, video dibuat otomatis.`, ytgot2: (t) => `Lirik siap: ${t}. Membuat video…`, pick: '🎵 Lagu', drop: '', l_start: 'Mulai dari', l_dur: 'Durasi', dur_full: 'Lagu penuh', l_tstart: 'Dari', l_tend: 'Sampai', tapply: 'Pakai bagian ini', tbad: 'Masukkan rentang yang valid, mis. 1:03 sampai 1:33.', tok: (a,b) => `Bagian diatur: ${a} sampai ${b}.`, l_len: 'Durasi', listen: 'Dengarkan bagian ini', stop: 'Berhenti',
     wave_sel: 'Bagian terpilih', exp_note: 'biarkan layar menyala',
     h_len: '',
     h_lyrics: 'Lirik', ph_lyrics: 'Tempel lirik bagian ini di sini, satu baris per baris.\nLabel seperti [Chorus] diabaikan.',
@@ -173,7 +173,7 @@ function applyLang() {
 if ($('asrmodel')) $('asrmodel').value = 'Xenova/whisper-tiny';
 if ($('asrdev')) $('asrdev').value = 'wasm';
 document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
-  setLabel('pick', T('pick')); setLabel('ytgo', T('ytgo')); setLabel('tapply', T('tapply')); setLabel('tapply2', T('tapply')); setLabel('listen2', S.playing === 'listen' ? T('stop') : T('listen')); setLabel('listen', S.playing === 'listen' ? T('stop') : T('listen'));
+  setLabel('pick', T('pick')); setLabel('ytgo', T('ytgo')); setLabel('tapply', T('tapply')); setLabel('listen', S.playing === 'listen' ? T('stop') : T('listen'));
   $('listen').classList.toggle('is-playing', S.playing === 'listen');
   $('lyrics').placeholder = T('ph_lyrics'); setLabel('tapstart', T('tapstart')); setLabel('asrgo', asrBusy ? T('cancel') : T('asrgo'));
   setLabel('play', S.playing === 'play' ? T('pause') : T('play'));
@@ -383,20 +383,15 @@ function updateRanges() {
   // v42: Kahan se/tak box hamesha chune hisse se sync (type karte waqt nahi)
   if ($('tstart') && document.activeElement !== $('tstart')) $('tstart').value = fmt(S.start);
   if ($('tend') && document.activeElement !== $('tend')) $('tend').value = fmt(S.start + S.len);
-  // v44: Step 2 Lyrics wala song edit bhi upar wale se sync
-  if ($('tstart2') && document.activeElement !== $('tstart2')) $('tstart2').value = fmt(S.start);
-  if ($('tend2') && document.activeElement !== $('tend2')) $('tend2').value = fmt(S.start + S.len);
   if ($('lyreditinfo')) $('lyreditinfo').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)} · ${S.len} s`;
   fillRange($('start')); fillRange($('len'));
   $('wavesel').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)}`;
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on',
     b.dataset.dur === 'full' ? S.durMode === 'full' : +b.dataset.dur === S.len));
-  document.querySelectorAll('#durbtns2 button').forEach((b) => b.classList.toggle('on',
-    b.dataset.dur2 === 'full' ? S.durMode === 'full' : +b.dataset.dur2 === S.len));
   drawWave();
 }
 let rbTimer = null;
-['start', 'len'].forEach((id) => $(id).addEventListener('input', () => {
+['start', 'len'].forEach((id) => { $(id).addEventListener('input', () => {
   S.pickedStart = true;
   if (!S.buf) { // v42: bina mp3 slider ki value hi sach hai
     if (id === 'start') S.start = +$('start').value;
@@ -404,7 +399,7 @@ let rbTimer = null;
   }
   updateRanges(); S.taps = []; clearAsrResult(); autoHash = '';
   clearTimeout(rbTimer); rbTimer = setTimeout(() => { if (!trySyncedTiming()) rebuild(); scheduleAuto(); }, 600);
-}));
+}); });
 // ---- waveform drag: chuna hua hissa move/resize + auto play loop ----
 let waveDrag=null, waveLoopOn=false, waveSeekAt=0;
 function waveSync(start,len){
@@ -949,20 +944,18 @@ function bestStartFor(len) {
 }
 function setDuration(mode) {
   S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
-  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode))); document.querySelectorAll('#durbtns2 button').forEach((b) => b.classList.toggle('on', b.dataset.dur2 === String(mode)));
+  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
   if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (!S.pickedStart && syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); else if (S.pickedStart && kd > S.len) S.start = Math.max(0, Math.min(S.start, kd - S.len)); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); rebuild(); scheduleAuto(); return; }
   const len = mode === 'full' ? Math.floor(S.songDur) : Math.min(+mode, Math.floor(S.songDur));
   S.len = Math.max(10, len);
   // v40: user ne hissa chuna hai toh 30/60 badalne par wahi start rahega
   S.start = mode === 'full' ? 0 : S.pickedStart ? Math.max(0, Math.min(S.start, Math.max(0, S.songDur - S.len))) : bestStartFor(S.len);
   $('len').value = S.len; $('start').value = S.start;
-  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode))); document.querySelectorAll('#durbtns2 button').forEach((b) => b.classList.toggle('on', b.dataset.dur2 === String(mode)));
+  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
   S.taps = []; clearAsrResult(); autoHash = '';
   updateRanges(); rebuild(); scheduleAuto();
 }
 document.querySelectorAll('#durbtns button').forEach((b) => b.addEventListener('click', () => setDuration(b.dataset.dur)));
-document.querySelectorAll('#durbtns2 button').forEach((b) => b.addEventListener('click', () => setDuration(b.dataset.dur2)));
-if ($('listen2')) $('listen2').addEventListener('click', () => $('listen').click());
 
 
 // ---- start/end time selection (kahan se kahan tak) ----
@@ -971,27 +964,26 @@ function parseTime(v) {
   if (!m) return null;
   return (+(m[1] || 0)) * 60 + (+m[2]) + (m[3] ? +('0.' + m[3]) : 0);
 }
-function applyTimeRange(src) {
-  const msg = $(src === 'lyrics' ? 'tmsg2' : 'tmsg');
+function applyTimeRange() {
+  const msg = $('tmsg');
   // v42: bina mp3 bhi hissa chuno — search-select ke baad gaane ki duration
   // lyrics/synced se pata hai, 'Pehle gaana chuno' error nahi aayega.
   const dur = S.buf && S.songDur > 0 ? S.songDur : knownSongDur();
-  const a = parseTime($(src === 'lyrics' ? 'tstart2' : 'tstart').value), b = parseTime($(src === 'lyrics' ? 'tend2' : 'tend').value);
+  const a = parseTime($('tstart').value), b = parseTime($('tend').value);
   if (a == null || b == null || b - a < 5 || a < 0 || (dur > 0 && b > dur + 0.5)) {
-    msg.className = 'hint err'; msg.textContent = T('tbad'); const o1 = $(src === 'lyrics' ? 'tmsg' : 'tmsg2'); if (o1) { o1.className = msg.className; o1.textContent = msg.textContent; } return;
+    msg.className = 'hint err'; msg.textContent = T('tbad'); return;
   }
   S.pickedStart = true; S.durMode = 'custom';
   S.start = Math.round(a * 2) / 2;
   S.len = Math.round(((dur > 0 ? Math.min(b, dur) : b) - a) * 2) / 2;
   $('start').value = S.start; $('len').value = S.len;
   S.taps = []; clearAsrResult(); autoHash = '';
-  msg.className = 'hint ok'; msg.textContent = T('tok', fmt(S.start), fmt(S.start + S.len)); const o2 = $(src === 'lyrics' ? 'tmsg' : 'tmsg2'); if (o2) { o2.className = msg.className; o2.textContent = msg.textContent; }
+  msg.className = 'hint ok'; msg.textContent = T('tok', fmt(S.start), fmt(S.start + S.len));
   updateRanges();
   if (!trySyncedTiming()) rebuild(); // lyrics wahi hisse se, starting se nahi
   scheduleAuto();
 }
-$('tapply').addEventListener('click', () => applyTimeRange('song'));
-if ($('tapply2')) $('tapply2').addEventListener('click', () => applyTimeRange('lyrics'));
+$('tapply').addEventListener('click', () => applyTimeRange());
 
 // ---- Step 2: Auto Generate lyrics (any language -> Roman) / Paste yourself ----
 let lyrOriginal = '', lyrAutoBusy = false;
@@ -1795,8 +1787,7 @@ function rebuild() {
 }
 function updateStepStates() {
   const lines = LCVCore.linesOf($('lyrics').value, true);
-  $('s1').classList.toggle('done', !!S.buf);
-  $('s2').classList.toggle('done', lines.length > 0);
+  $('s2').classList.toggle('done', !!S.buf || lines.length > 0);
   $('s3').classList.toggle('done', !!S.presetPicked);
   $('s4').classList.toggle('done', !!S.project);
 }

@@ -1,3 +1,9 @@
+## v46
+- Upar wala Step 1 edit pura remove kar diya. Gaana chuno, Gaana search, YouTube link, Lyrics lao, waveform, Length 30s/60s/Pura gaana, Part sliders, Ye hissa suno, Kahan se/Kahan tak — ab sab sirf Lyrics section me hai, ek hi jagah se kaam hoga. Duplicate sync code bhi hata diya.
+
+## v45
+- Screenshot wala pura Gaana edit Step 2 Lyrics me daal diya: Gaana chuno, Gaana search (related songs), YouTube link, Lyrics lao, Length 30s/60s/Pura gaana, Part sliders (Start/Length), Ye hissa suno, Kahan se/Kahan tak + Ye hissa lo — sab yahi se kaam karega, Whisper ke paas. Upar Step 1 simple rakha: sirf Gaana chuno + search dikhta hai, baki edit 'Edit' me band hai. Dono jagah ke search/link/sliders/hissa sync rehte hain.
+
 ## v44
 - Step 2 Lyrics me song edit option: Whisper ke neeche 30s/60s/Full, Kahan se/Kahan tak + Ye hissa lo, Ye hissa suno aur chuna hissa dikhta hai — yahi se kaam ho jata hai. Upar Step 1 wala edit simple rakha hai aur dono sync rehte hain (ek jagah badlo, dusri jagah apne aap badal jata hai).
 
