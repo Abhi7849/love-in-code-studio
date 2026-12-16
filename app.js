@@ -173,7 +173,7 @@ function applyLang() {
 if ($('asrmodel')) $('asrmodel').value = 'Xenova/whisper-tiny';
 if ($('asrdev')) $('asrdev').value = 'wasm';
 document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
-  setLabel('pick', T('pick')); setLabel('ytgo', T('ytgo')); setLabel('tapply', T('tapply')); setLabel('listen', S.playing === 'listen' ? T('stop') : T('listen'));
+  setLabel('pick', T('pick')); setLabel('ytgo', T('ytgo')); setLabel('tapply', T('tapply')); setLabel('tapply2', T('tapply')); setLabel('listen2', S.playing === 'listen' ? T('stop') : T('listen')); setLabel('listen', S.playing === 'listen' ? T('stop') : T('listen'));
   $('listen').classList.toggle('is-playing', S.playing === 'listen');
   $('lyrics').placeholder = T('ph_lyrics'); setLabel('tapstart', T('tapstart')); setLabel('asrgo', asrBusy ? T('cancel') : T('asrgo'));
   setLabel('play', S.playing === 'play' ? T('pause') : T('play'));
@@ -383,10 +383,16 @@ function updateRanges() {
   // v42: Kahan se/tak box hamesha chune hisse se sync (type karte waqt nahi)
   if ($('tstart') && document.activeElement !== $('tstart')) $('tstart').value = fmt(S.start);
   if ($('tend') && document.activeElement !== $('tend')) $('tend').value = fmt(S.start + S.len);
+  // v44: Step 2 Lyrics wala song edit bhi upar wale se sync
+  if ($('tstart2') && document.activeElement !== $('tstart2')) $('tstart2').value = fmt(S.start);
+  if ($('tend2') && document.activeElement !== $('tend2')) $('tend2').value = fmt(S.start + S.len);
+  if ($('lyreditinfo')) $('lyreditinfo').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)} · ${S.len} s`;
   fillRange($('start')); fillRange($('len'));
   $('wavesel').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)}`;
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on',
     b.dataset.dur === 'full' ? S.durMode === 'full' : +b.dataset.dur === S.len));
+  document.querySelectorAll('#durbtns2 button').forEach((b) => b.classList.toggle('on',
+    b.dataset.dur2 === 'full' ? S.durMode === 'full' : +b.dataset.dur2 === S.len));
   drawWave();
 }
 let rbTimer = null;
@@ -943,18 +949,20 @@ function bestStartFor(len) {
 }
 function setDuration(mode) {
   S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
-  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
+  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode))); document.querySelectorAll('#durbtns2 button').forEach((b) => b.classList.toggle('on', b.dataset.dur2 === String(mode)));
   if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (!S.pickedStart && syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); else if (S.pickedStart && kd > S.len) S.start = Math.max(0, Math.min(S.start, kd - S.len)); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); rebuild(); scheduleAuto(); return; }
   const len = mode === 'full' ? Math.floor(S.songDur) : Math.min(+mode, Math.floor(S.songDur));
   S.len = Math.max(10, len);
   // v40: user ne hissa chuna hai toh 30/60 badalne par wahi start rahega
   S.start = mode === 'full' ? 0 : S.pickedStart ? Math.max(0, Math.min(S.start, Math.max(0, S.songDur - S.len))) : bestStartFor(S.len);
   $('len').value = S.len; $('start').value = S.start;
-  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
+  document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode))); document.querySelectorAll('#durbtns2 button').forEach((b) => b.classList.toggle('on', b.dataset.dur2 === String(mode)));
   S.taps = []; clearAsrResult(); autoHash = '';
   updateRanges(); rebuild(); scheduleAuto();
 }
 document.querySelectorAll('#durbtns button').forEach((b) => b.addEventListener('click', () => setDuration(b.dataset.dur)));
+document.querySelectorAll('#durbtns2 button').forEach((b) => b.addEventListener('click', () => setDuration(b.dataset.dur2)));
+if ($('listen2')) $('listen2').addEventListener('click', () => $('listen').click());
 
 
 // ---- start/end time selection (kahan se kahan tak) ----
@@ -963,26 +971,27 @@ function parseTime(v) {
   if (!m) return null;
   return (+(m[1] || 0)) * 60 + (+m[2]) + (m[3] ? +('0.' + m[3]) : 0);
 }
-function applyTimeRange() {
-  const msg = $('tmsg');
+function applyTimeRange(src) {
+  const msg = $(src === 'lyrics' ? 'tmsg2' : 'tmsg');
   // v42: bina mp3 bhi hissa chuno — search-select ke baad gaane ki duration
   // lyrics/synced se pata hai, 'Pehle gaana chuno' error nahi aayega.
   const dur = S.buf && S.songDur > 0 ? S.songDur : knownSongDur();
-  const a = parseTime($('tstart').value), b = parseTime($('tend').value);
+  const a = parseTime($(src === 'lyrics' ? 'tstart2' : 'tstart').value), b = parseTime($(src === 'lyrics' ? 'tend2' : 'tend').value);
   if (a == null || b == null || b - a < 5 || a < 0 || (dur > 0 && b > dur + 0.5)) {
-    msg.className = 'hint err'; msg.textContent = T('tbad'); return;
+    msg.className = 'hint err'; msg.textContent = T('tbad'); const o1 = $(src === 'lyrics' ? 'tmsg' : 'tmsg2'); if (o1) { o1.className = msg.className; o1.textContent = msg.textContent; } return;
   }
   S.pickedStart = true; S.durMode = 'custom';
   S.start = Math.round(a * 2) / 2;
   S.len = Math.round(((dur > 0 ? Math.min(b, dur) : b) - a) * 2) / 2;
   $('start').value = S.start; $('len').value = S.len;
   S.taps = []; clearAsrResult(); autoHash = '';
-  msg.className = 'hint ok'; msg.textContent = T('tok', fmt(S.start), fmt(S.start + S.len));
+  msg.className = 'hint ok'; msg.textContent = T('tok', fmt(S.start), fmt(S.start + S.len)); const o2 = $(src === 'lyrics' ? 'tmsg' : 'tmsg2'); if (o2) { o2.className = msg.className; o2.textContent = msg.textContent; }
   updateRanges();
   if (!trySyncedTiming()) rebuild(); // lyrics wahi hisse se, starting se nahi
   scheduleAuto();
 }
-$('tapply').addEventListener('click', applyTimeRange);
+$('tapply').addEventListener('click', () => applyTimeRange('song'));
+if ($('tapply2')) $('tapply2').addEventListener('click', () => applyTimeRange('lyrics'));
 
 // ---- Step 2: Auto Generate lyrics (any language -> Roman) / Paste yourself ----
 let lyrOriginal = '', lyrAutoBusy = false;

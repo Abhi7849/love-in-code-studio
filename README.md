@@ -1,3 +1,6 @@
+## v44
+- Step 2 Lyrics me song edit option: Whisper ke neeche 30s/60s/Full, Kahan se/Kahan tak + Ye hissa lo, Ye hissa suno aur chuna hissa dikhta hai — yahi se kaam ho jata hai. Upar Step 1 wala edit simple rakha hai aur dono sync rehte hain (ek jagah badlo, dusri jagah apne aap badal jata hai).
+
 ## v43
 - Song select karte hi YouTube link automatic aa jata hai: select karte hi box me YouTube search link, phir background me asli watch link search karke (bina-key public YouTube frontends, gaane ke naam + artist + duration se sahi video score karke) wahi box me badal jata hai. Search fail ho toh search link hi rehta hai. Box khaali ho, search link ho ya gaane ka naam likha ho — 'Lyrics lao' par 'Ye YouTube link samajh nahi aaya' error nahi aata, link khud search hoke aa jata hai.
 

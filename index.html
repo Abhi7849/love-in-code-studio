@@ -7,9 +7,9 @@
 <title>Love in Code Studio — lyrics typed as code</title>
 <meta name="description" content="Love in Code Studio by Abhishek: gaana daalo, lyrics daalo, Whisper sync karega aur vertical video banega jisme lyrics code ki tarah type hote hain. Sab browser me, kuch upload nahi hota.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338e8ff'/%3E%3Cstop offset='1' stop-color='%23ff5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M18 43V21l20 11-20 11z' fill='%2306070c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=43">
-<link rel="preload" as="script" href="engine.js?v=43">
-<link rel="preload" as="script" href="app.js?v=43">
+<link rel="stylesheet" href="studio.css?v=44">
+<link rel="preload" as="script" href="engine.js?v=44">
+<link rel="preload" as="script" href="app.js?v=44">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -21,7 +21,7 @@
       <span class="brand-name">Love in <b>Code</b> Studio</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v43</span>
+      <span class="local-badge" id="appversion" title="App version">v44</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <div class="lang" role="group" aria-label="Language">
         <button data-l="hi" type="button">Hinglish</button>
@@ -123,6 +123,26 @@
           </div>
           <div id="lyrmsg" class="hint" aria-live="polite"></div>
           <button class="btn ghost wide" id="lyrwhisper" type="button" style="margin-top:8px">🎙 <span data-t="lyr_whisper"></span></button>
+          <div id="lyreditbox" style="margin-top:12px">
+            <label class="l"><span data-t="l_dur"></span></label>
+            <div class="row" id="durbtns2" role="group" aria-label="Duration">
+              <button class="btn ghost" type="button" data-dur2="30">30s</button>
+              <button class="btn ghost" type="button" data-dur2="60">60s</button>
+              <button class="btn ghost" type="button" data-dur2="full"><span data-t="dur_full"></span></button>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <label class="l" for="tstart2"><span data-t="l_tstart"></span></label>
+              <input id="tstart2" type="text" inputmode="numeric" placeholder="1:03" style="width:76px">
+              <label class="l" for="tend2"><span data-t="l_tend"></span></label>
+              <input id="tend2" type="text" inputmode="numeric" placeholder="1:33" style="width:76px">
+              <button class="btn ghost" id="tapply2" type="button"><span class="lbl"></span></button>
+            </div>
+            <div class="row" style="margin-top:10px">
+              <button class="btn ghost" id="listen2" type="button"><span class="lbl"></span></button>
+              <span class="hint" id="lyreditinfo" aria-live="polite"></span>
+            </div>
+            <div id="tmsg2" class="hint" aria-live="polite"></div>
+          </div>
         </div>
         <div id="transcriptbox" hidden style="margin-top:10px">
           <label class="l" for="transcript">Transcript</label>
@@ -250,7 +270,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v43</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v44</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -277,7 +297,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v43</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v44</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -388,18 +408,18 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script defer src="engine.js?v=43"></script>
-<script defer src="lcv-core.js?v=43"></script>
-<script defer src="roman.js?v=43"></script>
-<script defer src="synced.js?v=43"></script>
-<script defer src="mp4mux.js?v=43"></script>
-<script defer src="exporter.js?v=43"></script>
-<script defer src="mood.js?v=43"></script>
-<script defer src="app.js?v=43"></script>
+<script defer src="engine.js?v=44"></script>
+<script defer src="lcv-core.js?v=44"></script>
+<script defer src="roman.js?v=44"></script>
+<script defer src="synced.js?v=44"></script>
+<script defer src="mp4mux.js?v=44"></script>
+<script defer src="exporter.js?v=44"></script>
+<script defer src="mood.js?v=44"></script>
+<script defer src="app.js?v=44"></script>
 <script>
 /* v26 speed: heavy/non-critical background scripts idle-load, UI pehle */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
-function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=43';sc.async=false;document.body.appendChild(sc);});}
+function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=44';sc.async=false;document.body.appendChild(sc);});}
 function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);
