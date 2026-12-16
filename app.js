@@ -6,12 +6,12 @@ const STR = {
     sub: 'Turn any song into a vertical video where the lyrics are typed as code. Everything runs in your browser. Nothing is uploaded.',
     local: '100% local', hero_a: 'Turn lyrics into', hero_b: 'code that sings.',
     meta1: '15 look presets', meta2: 'Renders in your browser', meta3: 'No upload. No install.',
-    h_song: 'Song', l_yt: 'Or paste a YouTube link — lyrics fill automatically', ytgo: 'Get lyrics from link', h_yt: 'The song title and lyrics (LRCLIB) are fetched from the link. Audio cannot be downloaded in the browser — pick the mp3 above, or use tools/yt_helper.py in the repo on your own computer.', ytbad: 'That YouTube link was not recognised. Paste a valid link.', ytsearch: 'Finding the song…', ytnolyrics: 'No lyrics found on LRCLIB for this song. Paste lyrics yourself and the video will still build.', ytgot: (t) => `Lyrics ready: ${t}. Now pick the mp3 and the video builds itself.`, ytgot2: (t) => `Lyrics ready: ${t}. Building your video…`, pick: 'Choose audio file (mp3, m4a, wav)', drop: 'or drop an audio file here', l_start: 'Start at', l_dur: 'Video length (30/60 auto-picks the best part)', dur_full: 'Full song', l_tstart: 'From', l_tend: 'To', tapply: 'Use this part', tbad: 'Enter a valid range inside the song, e.g. 1:03 to 1:33.', tok: (a,b) => `Part set: ${a} to ${b}.`, l_len: 'Length', listen: 'Listen to this part', stop: 'Stop',
+    h_song: 'Song', l_yt: 'Or paste a YouTube link — lyrics fill automatically', ytgo: 'Get lyrics from link', h_yt: 'The song title and lyrics (LRCLIB) are fetched from the link. Audio cannot be downloaded in the browser — pick the mp3 above, or use tools/yt_helper.py in the repo on your own computer.', ytbad: 'That YouTube link was not recognised. Paste a valid link.', ytsearch: 'Finding the song…', ytnolyrics: 'Online lyrics not found for this song. Pick the mp3 above, then tap 🎙 Make lyrics with Whisper in Step 2 — it listens to the song and writes Roman lyrics automatically. Or paste lyrics yourself.', ytgot: (t) => `Lyrics ready: ${t}. Now pick the mp3 and the video builds itself.`, ytgot2: (t) => `Lyrics ready: ${t}. Building your video…`, pick: 'Choose audio file (mp3, m4a, wav)', drop: 'or drop an audio file here', l_start: 'Start at', l_dur: 'Video length (30/60 auto-picks the best part)', dur_full: 'Full song', l_tstart: 'From', l_tend: 'To', tapply: 'Use this part', tbad: 'Enter a valid range inside the song, e.g. 1:03 to 1:33.', tok: (a,b) => `Part set: ${a} to ${b}.`, l_len: 'Length', listen: 'Listen to this part', stop: 'Stop',
     wave_sel: 'Selected part', exp_note: 'keep this screen on',
     h_len: 'Tip: 20 to 45 seconds works best. Pick the hook or the chorus.',
     h_lyrics: 'Lyrics', ph_lyrics: 'Paste the lyrics for this part here, one line per line.\n[Chorus] style labels are ignored.',
     h_lyr: 'Your own wording is used in the video. Only paste lyrics you have the right to use.',
-    lyr_auto: 'Auto Generate lyrics', lyr_paste: 'Paste lyrics yourself', l_songname: 'Song name (any language)', lyr_search: 'Find lyrics', h_lyrauto: 'Type the song name, paste a YouTube link above, or just pick the mp3 — lyrics fill this box automatically, in English (Roman) letters.', l_roman: 'Show lyrics in English letters (Roman) — Hindi/Tamil/Telugu/Kannada etc. auto-converted', lyr_searching: 'Finding lyrics…', lyr_found: (t) => `Lyrics filled: ${t} (Roman letters)`, lyr_notfound: 'Lyrics not found for that name. Try song + singer, or paste yourself.', lyr_pasted: 'Pasted. Converted to Roman letters.', lyr_pastehint: 'Paste your lyrics in the box — any language, it becomes Roman letters automatically.', l_templates: 'Template gallery (one tap look)', l_aspect: 'Video shape', l_wm: 'Watermark name', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Falling particles (stars/hearts)', l_karaoke: 'Word karaoke highlight + beat pop', l_typing: 'Typing sound in preview',
+    lyr_auto: 'Auto Generate lyrics', lyr_paste: 'Paste lyrics yourself', l_songname: 'Song name (any language)', lyr_search: 'Find lyrics', lyr_whisper: 'Make lyrics with Whisper (from mp3)', lyr_whisper_hint: 'No lyrics online? Pick the mp3 in Step 1, then this listens to the song and writes Roman lyrics here.', h_lyrauto: 'Type the song name, paste a YouTube link above, or just pick the mp3 — lyrics fill this box automatically, in English (Roman) letters.', l_roman: 'Show lyrics in English letters (Roman) — Hindi/Tamil/Telugu/Kannada etc. auto-converted', lyr_searching: 'Finding lyrics…', lyr_found: (t) => `Lyrics filled: ${t} (Roman letters)`, lyr_notfound: 'Online lyrics not found. If the mp3 is picked, tap 🎙 Make lyrics with Whisper below — or paste yourself.', lyr_pasted: 'Pasted. Converted to Roman letters.', lyr_pastehint: 'Paste your lyrics in the box — any language, it becomes Roman letters automatically.', l_templates: 'Template gallery (one tap look)', l_aspect: 'Video shape', l_wm: 'Watermark name', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Falling particles (stars/hearts)', l_karaoke: 'Word karaoke highlight + beat pop', l_typing: 'Typing sound in preview',
     h_look: 'Look', l_res: 'Video size', l_title: 'Name shown in the code (file name)',
     h_timing: 'Timing', m_tap: 'Tap along', m_tap2: 'Most accurate', m_auto: 'Auto', m_auto2: 'AI, experimental', m_even: 'Even', m_even2: 'Rough, instant',
     l_shift: 'Shift all timing', tapstart: 'Start tapping to the song',
@@ -25,8 +25,8 @@ const STR = {
     needlyr: 'Paste your lyrics first.', tapmsg: (n, t) => `${n} of ${t} lines tapped.`, tapnone: 'No taps yet. Press the pink button and tap along with the song.',
     evenmsg: 'Lines are spread evenly across the clip. Good for a quick look, but tapping or Auto is much better.',
     automsg: 'Downloads a speech model the first time (needs internet). Your lyrics are matched to what was heard.',
-    autoneedlyr: 'Paste the real lyrics first. Auto only detects when each word is sung; without lyrics the video uses Whisper to guess the words, which often goes wrong on singing.',
-    asrgo: 'Detect word timing', asrload: 'Loading the model…', asrrun: 'Listening to the song…', asrok: (m, t) => `Done. ${m}/${t} lyric words matched.`, asrdone: (n) => `Done. ${n} words heard. Paste the real lyrics to use your own wording.`,
+    autoneedlyr: 'No lyrics yet? Whisper will listen to the picked mp3 and write the lyrics for you (Roman letters). With lyrics pasted, it only syncs timing — that is more accurate.',
+    asrgo: 'Detect word timing', asrload: 'Loading the model…', asrrun: 'Listening to the song…', asrok: (m, t) => `Done. ${m}/${t} lyric words matched.`, asrdone: (n) => `Done. Lyrics auto-generated from the song (${n} words, Roman letters). Edit any wrong word in the box.`,
     asr_tiny: 'Whisper tiny (~40 MB, fast)', asr_base: 'Whisper base (~80 MB, better)', asr_small: 'Whisper small (~250 MB, most accurate, slow)', asr_auto: 'Auto language',
     asrdev_auto: 'Auto device', asrdev_cpu: 'CPU (safe)', asrdev_gpu: 'GPU (fast)',
     asrfail: 'Could not run the speech model here. Use “Tap along” instead.',
@@ -46,12 +46,12 @@ const STR = {
     sub: 'Gaana daalo, lyrics daalo — Whisper timing sync karega aur vertical video banega jisme lyrics VS Code me code ki tarah type honge, gaane ke saath-saath. Sab tumhare browser me hota hai, kuch upload nahi hota.',
     local: '100% phone par', hero_a: 'Lyrics ko banao', hero_b: 'gaata hua code.',
     meta1: '15 look presets', meta2: 'Browser me hi render', meta3: 'No upload. No install.',
-    h_song: '1 · Gaana chuno', l_yt: 'Ya YouTube link paste karo — lyrics apne aap aa jayenge', ytgo: 'Link se lyrics lao', h_yt: 'Link se gaane ka naam aur lyrics (LRCLIB) auto aa jayenge. Gaane ki audio browser me download nahi hoti — mp3 upar se chuno, ya repo ke tools/yt_helper.py se apne computer par download karo.', ytbad: 'Ye YouTube link samajh nahi aaya. Sahi link paste karo.', ytsearch: 'Gaana dhoondh raha hai…', ytnolyrics: 'Is gaane ke lyrics LRCLIB par nahi mile. Lyrics khud paste kar do, video ban jayega.', ytgot: (t) => `Lyrics aa gaye: ${t}. Ab mp3 chuno, video apne aap banega.`, ytgot2: (t) => `Lyrics aa gaye: ${t}. Video ban raha hai…`, pick: 'Gaana chuno (mp3, m4a, wav)', drop: 'ya audio file yahan chhodo', l_start: 'Start yahan se', l_dur: 'Video kitna lamba? (30/60 me best hissa apne aap)', dur_full: 'Pura gaana', l_tstart: 'Kahan se', l_tend: 'Kahan tak', tapply: 'Ye hissa lo', tbad: 'Time sahi daalo, jaise 1:03 se 1:33 (gaane ke andar hona chahiye).', tok: (a,b) => `Hissa set: ${a} se ${b} tak.`, l_len: 'Length', listen: 'Ye hissa suno', stop: 'Ruko',
+    h_song: '1 · Gaana chuno', l_yt: 'Ya YouTube link paste karo — lyrics apne aap aa jayenge', ytgo: 'Link se lyrics lao', h_yt: 'Link se gaane ka naam aur lyrics (LRCLIB) auto aa jayenge. Gaane ki audio browser me download nahi hoti — mp3 upar se chuno, ya repo ke tools/yt_helper.py se apne computer par download karo.', ytbad: 'Ye YouTube link samajh nahi aaya. Sahi link paste karo.', ytsearch: 'Gaana dhoondh raha hai…', ytnolyrics: 'Online lyrics nahi mile. Upar gaane ki mp3 chuno, phir Step 2 me 🎙 Whisper se lyrics banao dabao — gaana sun ke lyrics auto ban jayenge (Roman me). Ya khud paste kar do.', ytgot: (t) => `Lyrics aa gaye: ${t}. Ab mp3 chuno, video apne aap banega.`, ytgot2: (t) => `Lyrics aa gaye: ${t}. Video ban raha hai…`, pick: 'Gaana chuno (mp3, m4a, wav)', drop: 'ya audio file yahan chhodo', l_start: 'Start yahan se', l_dur: 'Video kitna lamba? (30/60 me best hissa apne aap)', dur_full: 'Pura gaana', l_tstart: 'Kahan se', l_tend: 'Kahan tak', tapply: 'Ye hissa lo', tbad: 'Time sahi daalo, jaise 1:03 se 1:33 (gaane ke andar hona chahiye).', tok: (a,b) => `Hissa set: ${a} se ${b} tak.`, l_len: 'Length', listen: 'Ye hissa suno', stop: 'Ruko',
     wave_sel: 'Chuna hua hissa', exp_note: 'screen on rakho',
     h_len: 'Tip: 20 se 45 second best hai. Hook ya chorus wala hissa chuno.',
     h_lyrics: '2 · Lyrics daalo', ph_lyrics: 'Is hisse ke lyrics yahan paste karo, ek line me ek line.\n[Chorus] jaise label ignore ho jayenge.',
     h_lyr: 'Video me tumhare hi words aayenge. Sirf wahi lyrics daalo jinka haq tumhare paas ho.',
-    lyr_auto: 'Auto Generate lyrics', lyr_paste: 'Khud paste karo', l_songname: 'Gaana ka naam (koi bhi language)', lyr_search: 'Lyrics lao', h_lyrauto: 'Gaana ka naam likho, upar YouTube link paste karo, ya sirf mp3 chuno — lyrics is box me apne aap aa jayenge, English (Roman) letters me.', l_roman: 'Lyrics English letters (Roman) me dikhao — Hindi/Tamil/Telugu/Kannada sab auto badal jayega', lyr_searching: 'Lyrics dhoondh raha hai…', lyr_found: (t) => `Lyrics aa gaye: ${t} (Roman letters me)`, lyr_notfound: 'Is naam se lyrics nahi mile. Gaana + singer likh ke try karo, ya khud paste karo.', lyr_pasted: 'Paste ho gaya. Roman letters me badal diya.', lyr_pastehint: 'Box me lyrics paste karo — koi bhi language, apne aap Roman letters ban jayenge.', l_templates: 'Template gallery (ek tap look)', l_aspect: 'Video shape', l_wm: 'Watermark naam', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Girte particles (stars/hearts)', l_karaoke: 'Word karaoke highlight + beat pop', l_typing: 'Preview me typing awaaz',
+    lyr_auto: 'Auto Generate lyrics', lyr_paste: 'Khud paste karo', l_songname: 'Gaana ka naam (koi bhi language)', lyr_search: 'Lyrics lao', lyr_whisper: 'Whisper se lyrics banao (mp3 se)', lyr_whisper_hint: 'Online lyrics na mile toh Step 1 me mp3 chuno, phir ye gaana sun ke Roman lyrics yahan likh dega.', h_lyrauto: 'Gaana ka naam likho, upar YouTube link paste karo, ya sirf mp3 chuno — lyrics is box me apne aap aa jayenge, English (Roman) letters me.', l_roman: 'Lyrics English letters (Roman) me dikhao — Hindi/Tamil/Telugu/Kannada sab auto badal jayega', lyr_searching: 'Lyrics dhoondh raha hai…', lyr_found: (t) => `Lyrics aa gaye: ${t} (Roman letters me)`, lyr_notfound: 'Online lyrics nahi mile. Mp3 chuna hai toh neeche 🎙 Whisper se lyrics banao dabao — ya khud paste karo.', lyr_pasted: 'Paste ho gaya. Roman letters me badal diya.', lyr_pastehint: 'Box me lyrics paste karo — koi bhi language, apne aap Roman letters ban jayenge.', l_templates: 'Template gallery (ek tap look)', l_aspect: 'Video shape', l_wm: 'Watermark naam', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Girte particles (stars/hearts)', l_karaoke: 'Word karaoke highlight + beat pop', l_typing: 'Preview me typing awaaz',
     h_look: '3 · Look chuno', l_res: 'Video size', l_title: 'Code me dikhne wala naam (file name)',
     h_timing: '4 · Timing sync karo', m_tap: 'Tap karo', m_tap2: 'Sabse sahi', m_auto: 'Auto (Whisper)', m_auto2: 'AI sync', m_even: 'Barabar baanto', m_even2: 'Jaldi, rough',
     l_shift: 'Saari timing shift karo', tapstart: 'Gaane ke saath tap shuru karo',
@@ -65,8 +65,8 @@ const STR = {
     needlyr: 'Pehle lyrics paste karo.', tapmsg: (n, t) => `${t} me se ${n} lines tap ho gayi.`, tapnone: 'Abhi tap nahi hua. Pink button dabao aur gaane ke saath tap karo.',
     evenmsg: 'Lines clip me barabar baant di gayi hain. Quick dekhne ke liye theek hai, par Tap ya Auto (Whisper) zyada sahi hoga.',
     automsg: 'Pehli baar Whisper model download hoga (internet chahiye). Tumhare lyrics ko suni hui awaaz se match kiya jayega.',
-    autoneedlyr: 'Pehle asli lyrics paste karo. Auto sirf ye pata karta hai ki har word kab gaya gaya; bina lyrics ke Whisper words guess karega jo gaane me aksar galat hota hai.',
-    asrgo: 'Whisper se timing pata karo', asrload: 'Model load ho raha hai…', asrrun: 'Gaana sun raha hai…', asrok: (m, t) => `Ho gaya. ${m}/${t} lyric words match hue.`, asrdone: (n) => `Ho gaya. ${n} words sune. Apne words use karne ke liye asli lyrics paste karo.`,
+    autoneedlyr: 'Lyrics nahi hai? Whisper chuni hui mp3 sun ke lyrics khud likh dega (Roman letters me). Lyrics paste ho toh sirf timing sync hoga — woh zyada sahi hai.',
+    asrgo: 'Whisper se timing pata karo', asrload: 'Model load ho raha hai…', asrrun: 'Gaana sun raha hai…', asrok: (m, t) => `Ho gaya. ${m}/${t} lyric words match hue.`, asrdone: (n) => `Ho gaya. Gaane se lyrics auto ban gaye (${n} words, Roman letters me). Galat word box me theek kar lena.`,
     asr_tiny: 'Whisper tiny (~40 MB, fast)', asr_base: 'Whisper base (~80 MB, better)', asr_small: 'Whisper small (~250 MB, sabse sahi, slow)', asr_auto: 'Language auto',
     asrdev_auto: 'Device auto', asrdev_cpu: 'CPU (safe)', asrdev_gpu: 'GPU (fast)',
     asrfail: 'Speech model yahan nahi chal paya. Tap wala tareeka use karo.',
@@ -86,12 +86,12 @@ const STR = {
     sub: 'Ubah lagu jadi video vertikal di mana liriknya diketik sebagai kode. Semua berjalan di browser kamu. Tidak ada yang diunggah.',
     local: '100% lokal', hero_a: 'Ubah lirik jadi', hero_b: 'kode yang bernyanyi.',
     meta1: '15 preset tampilan', meta2: 'Render di browser kamu', meta3: 'Tanpa upload. Tanpa install.',
-    h_song: 'Lagu', l_yt: 'Atau tempel link YouTube — lirik terisi otomatis', ytgo: 'Ambil lirik dari link', h_yt: 'Judul dan lirik (LRCLIB) diambil dari link. Audio tidak bisa diunduh di browser — pilih mp3 di atas, atau pakai tools/yt_helper.py di komputermu.', ytbad: 'Link YouTube tidak dikenali.', ytsearch: 'Mencari lagu…', ytnolyrics: 'Lirik tidak ditemukan di LRCLIB. Tempel lirik sendiri.', ytgot: (t) => `Lirik siap: ${t}. Pilih mp3-nya, video dibuat otomatis.`, ytgot2: (t) => `Lirik siap: ${t}. Membuat video…`, pick: 'Pilih file audio (mp3, m4a, wav)', drop: 'atau lepas file audio di sini', l_start: 'Mulai dari', l_dur: 'Durasi video (30/60 pilih bagian terbaik)', dur_full: 'Lagu penuh', l_tstart: 'Dari', l_tend: 'Sampai', tapply: 'Pakai bagian ini', tbad: 'Masukkan rentang yang valid, mis. 1:03 sampai 1:33.', tok: (a,b) => `Bagian diatur: ${a} sampai ${b}.`, l_len: 'Durasi', listen: 'Dengarkan bagian ini', stop: 'Berhenti',
+    h_song: 'Lagu', l_yt: 'Atau tempel link YouTube — lirik terisi otomatis', ytgo: 'Ambil lirik dari link', h_yt: 'Judul dan lirik (LRCLIB) diambil dari link. Audio tidak bisa diunduh di browser — pilih mp3 di atas, atau pakai tools/yt_helper.py di komputermu.', ytbad: 'Link YouTube tidak dikenali.', ytsearch: 'Mencari lagu…', ytnolyrics: 'Lirik online tidak ditemukan. Pilih mp3 di atas, lalu ketuk 🎙 Buat lirik dengan Whisper di Langkah 2 — lagu didengarkan dan lirik Roman dibuat otomatis. Atau tempel sendiri.', ytgot: (t) => `Lirik siap: ${t}. Pilih mp3-nya, video dibuat otomatis.`, ytgot2: (t) => `Lirik siap: ${t}. Membuat video…`, pick: 'Pilih file audio (mp3, m4a, wav)', drop: 'atau lepas file audio di sini', l_start: 'Mulai dari', l_dur: 'Durasi video (30/60 pilih bagian terbaik)', dur_full: 'Lagu penuh', l_tstart: 'Dari', l_tend: 'Sampai', tapply: 'Pakai bagian ini', tbad: 'Masukkan rentang yang valid, mis. 1:03 sampai 1:33.', tok: (a,b) => `Bagian diatur: ${a} sampai ${b}.`, l_len: 'Durasi', listen: 'Dengarkan bagian ini', stop: 'Berhenti',
     wave_sel: 'Bagian terpilih', exp_note: 'biarkan layar menyala',
     h_len: 'Tips: 20 sampai 45 detik paling bagus. Pilih bagian hook atau reff.',
     h_lyrics: 'Lirik', ph_lyrics: 'Tempel lirik bagian ini di sini, satu baris per baris.\nLabel seperti [Chorus] diabaikan.',
     h_lyr: 'Lirik buatanmu dipakai persis di video. Tempel hanya lirik yang boleh kamu pakai.',
-    lyr_auto: 'Buat lirik otomatis', lyr_paste: 'Tempel lirik sendiri', l_songname: 'Nama lagu (bahasa apa pun)', lyr_search: 'Cari lirik', h_lyrauto: 'Ketik nama lagu, tempel link YouTube di atas, atau pilih mp3 — lirik terisi otomatis dalam huruf Roman.', l_roman: 'Tampilkan lirik dalam huruf Roman (otomatis)', lyr_searching: 'Mencari lirik…', lyr_found: (t) => `Lirik terisi: ${t} (huruf Roman)`, lyr_notfound: 'Lirik tidak ditemukan. Coba lagu + penyanyi, atau tempel sendiri.', lyr_pasted: 'Ditempel. Diubah ke huruf Roman.', lyr_pastehint: 'Tempel lirik di kotak — bahasa apa pun jadi huruf Roman.', l_templates: 'Galeri template', l_aspect: 'Bentuk video', l_wm: 'Nama watermark', l_intro: 'Teks intro', l_outro: 'Teks outro', l_particles: 'Partikel jatuh', l_karaoke: 'Sorotan karaoke kata', l_typing: 'Suara ketik di pratinjau',
+    lyr_auto: 'Buat lirik otomatis', lyr_paste: 'Tempel lirik sendiri', l_songname: 'Nama lagu (bahasa apa pun)', lyr_search: 'Cari lirik', lyr_whisper: 'Buat lirik dengan Whisper (dari mp3)', lyr_whisper_hint: 'Lirik online tidak ada? Pilih mp3 di Langkah 1, lalu ini mendengarkan lagu dan menulis lirik Roman di sini.', h_lyrauto: 'Ketik nama lagu, tempel link YouTube di atas, atau pilih mp3 — lirik terisi otomatis dalam huruf Roman.', l_roman: 'Tampilkan lirik dalam huruf Roman (otomatis)', lyr_searching: 'Mencari lirik…', lyr_found: (t) => `Lirik terisi: ${t} (huruf Roman)`, lyr_notfound: 'Lirik online tidak ditemukan. Kalau mp3 sudah dipilih, ketuk 🎙 Buat lirik dengan Whisper di bawah — atau tempel sendiri.', lyr_pasted: 'Ditempel. Diubah ke huruf Roman.', lyr_pastehint: 'Tempel lirik di kotak — bahasa apa pun jadi huruf Roman.', l_templates: 'Galeri template', l_aspect: 'Bentuk video', l_wm: 'Nama watermark', l_intro: 'Teks intro', l_outro: 'Teks outro', l_particles: 'Partikel jatuh', l_karaoke: 'Sorotan karaoke kata', l_typing: 'Suara ketik di pratinjau',
     h_look: 'Tampilan', l_res: 'Ukuran video', l_title: 'Nama yang tampil di kode (nama file)',
     h_timing: 'Timing', m_tap: 'Ketuk', m_tap2: 'Paling akurat', m_auto: 'Otomatis', m_auto2: 'AI, eksperimental', m_even: 'Rata', m_even2: 'Kasar, instan',
     l_shift: 'Geser semua timing', tapstart: 'Mulai mengetuk mengikuti lagu',
@@ -105,8 +105,8 @@ const STR = {
     needlyr: 'Tempel liriknya dulu.', tapmsg: (n, t) => `${n} dari ${t} baris sudah diketuk.`, tapnone: 'Belum ada ketukan. Tekan tombol pink lalu ketuk mengikuti lagu.',
     evenmsg: 'Baris disebar rata di sepanjang klip. Cukup untuk lihat-lihat, tapi mengetuk atau Otomatis jauh lebih bagus.',
     automsg: 'Pertama kali akan mengunduh model suara (butuh internet). Lirikmu dicocokkan dengan yang terdengar.',
-    autoneedlyr: 'Tempel lirik asli dulu. Auto hanya mendeteksi kapan tiap kata dinyanyikan; tanpa lirik, video memakai tebakan Whisper yang sering salah pada nyanyian.',
-    asrgo: 'Deteksi timing kata', asrload: 'Memuat model…', asrrun: 'Mendengarkan lagu…', asrok: (m, t) => `Selesai. ${m}/${t} kata lirik cocok.`, asrdone: (n) => `Selesai. ${n} kata terdengar. Tempel lirik asli untuk memakai kata-katamu sendiri.`,
+    autoneedlyr: 'Belum ada lirik? Whisper akan mendengarkan mp3 dan menulis liriknya untukmu (huruf Roman). Kalau lirik ditempel, ia hanya menyinkronkan timing — lebih akurat.',
+    asrgo: 'Deteksi timing kata', asrload: 'Memuat model…', asrrun: 'Mendengarkan lagu…', asrok: (m, t) => `Selesai. ${m}/${t} kata lirik cocok.`, asrdone: (n) => `Selesai. Lirik dibuat otomatis dari lagu (${n} kata, huruf Roman). Perbaiki kata yang salah di kotak.`,
     asr_tiny: 'Whisper tiny (~40 MB, cepat)', asr_base: 'Whisper base (~80 MB, lebih baik)', asr_small: 'Whisper small (~250 MB, paling akurat, lambat)', asr_auto: 'Deteksi bahasa otomatis',
     asrdev_auto: 'Perangkat otomatis', asrdev_cpu: 'CPU (aman)', asrdev_gpu: 'GPU (cepat)',
     asrfail: 'Model suara tidak bisa jalan di sini. Pakai “Ketuk” saja.',
@@ -521,7 +521,8 @@ function cancelAsr() {
 $('asrgo').addEventListener('click', async () => {
   if (asrBusy) { cancelAsr(); $('asrgo').disabled = true; return; }
   if (!S.buf) { toast(T('needsong')); return; }
-  if (!LCVCore.linesOf($('lyrics').value, true).length) { toast(T('needlyr')); $('lyrics').focus(); return; }
+  // No lyrics in the box? Whisper transcribes the song and fills the box
+  // itself (Roman letters) — auto-generate, not a dead end.
   const msg = $('asrmsg'), bar = $('asrbar'); msg.className = 'hint'; bar.style.width = '2%';
   asrBusy = true; asrCancel = false; setLabel('asrgo', T('cancel'));
   try {
@@ -588,6 +589,21 @@ $('asrgo').addEventListener('click', async () => {
     }
     if (!inRange.length) throw new Error('no words in range');
     if (asrCancel) { bar.style.width = '0'; msg.className = 'hint'; msg.textContent = T('aborted'); return; }
+    if (!lyr) {
+      // Group heard words into singable lines and write them into the box.
+      let lineNo = 0, inLine = 0, prevEnd = -10;
+      const lineTexts = [];
+      for (const w of inRange) {
+        if (inLine && (inLine >= 7 || w.start - prevEnd > 0.8)) { lineNo++; inLine = 0; }
+        w.line = lineNo; inLine++; prevEnd = w.end;
+        (lineTexts[lineNo] = lineTexts[lineNo] || []).push(w.w);
+      }
+      const heard = lineTexts.map((ws) => ws.join(' ')).join('\n');
+      lyrOriginal = heard;
+      $('lyrics').value = romanOn() && window.RomanLyrics ? RomanLyrics.toRoman(heard) : heard;
+      updateLyrNums(); updateLyrInfo();
+      autoHash = S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim();
+    }
     S.asrRel = inRange;
     S.method = 'auto'; markMethod();
     asrStopTimer();
@@ -678,22 +694,142 @@ function updateLyrNums() {
     map.appendChild(i);
   });
 }
-async function fetchLyricsByName(name) {
-  const q = cleanSongTitle(name);
-  if (!q) return null;
-  const tries = [];
-  const parts = q.split(/\s+-\s+/);
-  if (parts.length > 1) tries.push(new URLSearchParams({ track_name: parts.slice(1).join(' - '), artist_name: parts[0] }));
-  tries.push(new URLSearchParams({ q }));
-  // also try without singer words in brackets etc.
-  for (const params of tries) {
-    try {
-      const results = await (await fetch('https://lrclib.net/api/search?' + params)).json();
-      const hit = (results || []).find((r) => r.plainLyrics || r.syncedLyrics);
-      if (hit) return { hit, title: [hit.artistName, hit.trackName].filter(Boolean).join(' - ') || q };
-    } catch (e) { /* try next */ }
+// ---- Smart lyrics search: messy YouTube titles -> clean track + artists ----
+// e.g. "KALYANI (with Shreya Ghoshal) OFFICIAL MUSIC VIDEO | ARJN | KDS | ..."
+//   -> track "KALYANI", artists [Shreya Ghoshal, ARJN, KDS, ...]
+// Tries LRCLIB with every track/artist combo, scores hits so a same-name song
+// by another singer is not picked, then falls back to lyrics.ovh (free, no key).
+function normKey(s) {
+  return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
+    .replace(/[^a-z0-9]+/g, ' ').trim();
+}
+function stripTitleNoise(s) {
+  return String(s || '')
+    .replace(/\[[^\]]*\]/g, ' ')
+    .replace(/\((?:official|lyric|lyrics|audio|video|music|hd|4k|full|visualizer|mv)[^)]*\)/gi, ' ')
+    .replace(/\b(official\s+)?(music\s+)?(video|audio)\b/gi, ' ')
+    .replace(/\b(lyric\s*video|lyrics|full\s+song|video\s+song|visualizer|hd|4k|mv)\b/gi, ' ')
+    .replace(/\s+/g, ' ').trim();
+}
+function parseSongQuery(raw, authorHint) {
+  const text = String(raw || '').replace(/_/g, ' ').trim();
+  const artists = [], tracks = [];
+  const addArtist = (a) => {
+    a = stripTitleNoise(String(a || '').replace(/\b(feat\.?|ft\.?|featuring|with)\b/gi, ' '))
+      .replace(/\s*-\s*topic$/i, '').replace(/\bvevo\b/gi, '').trim();
+    if (a && a.length > 1 && !artists.some((x) => normKey(x) === normKey(a))) artists.push(a);
+  };
+  const addTrack = (t) => {
+    t = stripTitleNoise(t);
+    if (t && !tracks.some((x) => normKey(x) === normKey(t))) tracks.push(t);
+  };
+  const segs = text.split('|').map((x) => x.trim()).filter(Boolean);
+  let main = segs[0] || text;
+  segs.slice(1).forEach((seg) => seg.split(/\s*,\s*|\s+&\s+/).forEach(addArtist));
+  main = main.replace(/\(([^)]*)\)/g, (m, inside) => {
+    const mm = inside.match(/^(?:with|feat\.?|ft\.?|featuring)\s+(.+)$/i);
+    if (mm) mm[1].split(/\s*,\s*|\s+&\s+/).forEach(addArtist);
+    return ' ';
+  });
+  main = stripTitleNoise(main.replace(/\([^)]*\)/g, ' '));
+  const dash = main.split(/\s+-\s+/);
+  if (dash.length > 1) {
+    addTrack(dash.slice(1).join(' - ')); addTrack(dash[0]);
+    addArtist(dash[0]); addArtist(dash.slice(1).join(' - '));
+  } else {
+    addTrack(main);
+    // "Tum Hi Ho Arijit Singh" typed as one phrase: guess track/artist splits
+    const words = main.split(/\s+/).filter(Boolean);
+    if (words.length === 2) { addTrack(words[0]); addArtist(words[1]); }
+    if (words.length >= 3) {
+      addTrack(words.slice(0, -2).join(' ')); addArtist(words.slice(-2).join(' '));
+      addTrack(words.slice(0, -1).join(' ')); addArtist(words.slice(-1).join(' '));
+    }
+  }
+  [...tracks].forEach((t) => addTrack(t.replace(/\b(remix|slowed|reverb|sped up|lofi|lo-fi|acoustic|cover)\b/gi, ' ')));
+  if (authorHint) addArtist(authorHint);
+  return { tracks, artists };
+}
+async function fetchJsonTimeout(url, ms) {
+  const ctl = new AbortController();
+  const timer = setTimeout(() => ctl.abort(), ms || 9000);
+  try {
+    const r = await fetch(url, { signal: ctl.signal });
+    if (!r.ok) return null;
+    return await r.json();
+  } catch (e) { return null; } finally { clearTimeout(timer); }
+}
+function scoreLyricsHit(hit, parsed) {
+  if (!hit || !(hit.plainLyrics || hit.syncedLyrics)) return -1;
+  const ht = normKey(hit.trackName), ha = normKey(hit.artistName);
+  let score = 0;
+  const wordIn = (hay, needle) => needle.length >= 3 &&
+    (' ' + hay + ' ').includes(' ' + needle + ' ');
+  for (const t of parsed.tracks) {
+    const nt = normKey(t);
+    if (ht === nt) score = Math.max(score, 50);
+    else if (ht && nt && (wordIn(ht, nt) || wordIn(nt, ht))) score = Math.max(score, 32);
+  }
+  for (const a of parsed.artists) {
+    const na = normKey(a);
+    if (na && ha && (ha === na || wordIn(ha, na) || wordIn(na, ha))) { score += 30; break; }
+  }
+  if (hit.plainLyrics) score += 10;
+  if (hit.syncedLyrics) score += 5;
+  return score;
+}
+async function fetchLyricsSmart(raw, authorHint) {
+  const parsed = parseSongQuery(raw, authorHint);
+  if (!parsed.tracks.length) return null;
+  const tries = [], seen = new Set();
+  const addTry = (params) => {
+    const k = params.toString();
+    if (!seen.has(k)) { seen.add(k); tries.push(params); }
+  };
+  for (const track of parsed.tracks.slice(0, 3))
+    for (const artist of parsed.artists.slice(0, 6))
+      addTry(new URLSearchParams({ track_name: track, artist_name: artist }));
+  for (const track of parsed.tracks.slice(0, 2)) {
+    if (parsed.artists[0]) addTry(new URLSearchParams({ q: track + ' ' + parsed.artists[0] }));
+    addTry(new URLSearchParams({ q: track }));
+  }
+  let best = null, bestScore = -1;
+  for (let i = 0; i < tries.length && bestScore < 85; i += 6) {
+    const batch = tries.slice(i, i + 6);
+    const all = await Promise.all(batch.map((params) =>
+      fetchJsonTimeout('https://lrclib.net/api/search?' + params)));
+    for (const results of all) {
+      for (const hit of (Array.isArray(results) ? results : [])) {
+        const sc = scoreLyricsHit(hit, parsed);
+        if (sc > bestScore) { bestScore = sc; best = hit; }
+      }
+    }
+  }
+  const need = parsed.artists.length ? 65 : 50;
+  if (best && bestScore >= need) {
+    const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
+    return { plain, track: best.trackName || parsed.tracks[0],
+             title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw,
+             source: 'LRCLIB' };
+  }
+  // Fallback: lyrics.ovh (free, no key) with each artist/track combo
+  let combos = 0;
+  for (const track of parsed.tracks.slice(0, 2)) {
+    for (const artist of parsed.artists.slice(0, 6)) {
+      if (++combos > 8) break;
+      const j = await fetchJsonTimeout('https://api.lyrics.ovh/v1/' +
+        encodeURIComponent(artist) + '/' + encodeURIComponent(track));
+      const plain = j && String(j.lyrics || '').trim();
+      if (plain && plain.split('\n').filter((l) => l.trim()).length >= 4) {
+        return { plain, track, title: artist + ' - ' + track, source: 'lyrics.ovh' };
+      }
+    }
   }
   return null;
+}
+async function fetchLyricsByName(name) {
+  const got = await fetchLyricsSmart(name);
+  return got ? { hit: { plainLyrics: got.plain, trackName: got.track }, title: got.title } : null;
 }
 async function autoGenerateLyrics(nameHint) {
   if (lyrAutoBusy) return;
@@ -702,11 +838,10 @@ async function autoGenerateLyrics(nameHint) {
   if (!name || name === 'song') { $('songname').focus(); msg.className = 'hint'; msg.textContent = T('h_lyrauto'); return; }
   lyrAutoBusy = true; msg.className = 'hint'; msg.textContent = T('lyr_searching');
   try {
-    const got = await fetchLyricsByName(name);
+    const got = await fetchLyricsSmart(name);
     if (!got) { msg.className = 'hint err'; msg.textContent = T('lyr_notfound'); return; }
-    const plain = got.hit.plainLyrics || got.hit.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
-    setLyrics(plain, got.title);
-    $('title').value = (got.hit.trackName || name).slice(0, 28);
+    setLyrics(got.plain, got.title);
+    $('title').value = (got.track || name).slice(0, 28);
     msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
   } finally { lyrAutoBusy = false; }
 }
@@ -716,6 +851,16 @@ $('lyrauto').addEventListener('click', () => {
   if (hint) autoGenerateLyrics(hint); else $('songname').focus();
 });
 $('lyrsearch').addEventListener('click', () => autoGenerateLyrics());
+$('lyrwhisper').addEventListener('click', () => {
+  if (!S.buf) {
+    const msg = $('lyrmsg'); msg.className = 'hint err'; msg.textContent = T('ytnolyrics');
+    $('pick').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    toast(T('needsong')); return;
+  }
+  $('autobox').hidden = false;
+  $('asrgo').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (!asrBusy) $('asrgo').click();
+});
 $('songname').addEventListener('keydown', (e) => { if (e.key === 'Enter') autoGenerateLyrics(); });
 let songNameTimer = null;
 $('songname').addEventListener('input', () => {
@@ -838,9 +983,8 @@ function ytVideoId(url) {
   return m ? m[1] : null;
 }
 function cleanSongTitle(t) {
-  return String(t || '')
-    .replace(/\((official|lyric|audio|video|music|hd|4k|full|visualizer)[^)]*\)/gi, '')
-    .replace(/\[[^\]]*\]/g, '').replace(/\|.*$/, '').replace(/\s+/g, ' ').trim();
+  const parsed = parseSongQuery(t);
+  return parsed.tracks[0] || stripTitleNoise(t);
 }
 async function ytFetchLyrics() {
   const url = $('yturl').value.trim(), msg = $('ytmsg');
@@ -849,23 +993,18 @@ async function ytFetchLyrics() {
   msg.className = 'hint'; msg.textContent = T('ytsearch');
   try {
     const oe = await (await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json')).json();
-    const title = cleanSongTitle(oe.title), author = cleanSongTitle(oe.author_name || '');
-    const parts = title.split(/\s+-\s+/);
-    const track = parts.length > 1 ? parts.slice(1).join(' - ') : title;
-    const artist = parts.length > 1 ? parts[0] : author;
-    let results = [];
-    const q = new URLSearchParams({ track_name: track, artist_name: artist });
-    results = await (await fetch('https://lrclib.net/api/search?' + q)).json();
-    if (!Array.isArray(results) || !results.length) {
-      results = await (await fetch('https://lrclib.net/api/search?q=' + encodeURIComponent(title))).json();
+    const got = await fetchLyricsSmart(oe.title, oe.author_name || '');
+    if (!got) {
+      // No dead end: remember the song name so Whisper/paste still work,
+      // and point at the mp3 -> Whisper auto-generate path.
+      const parsed = parseSongQuery(oe.title, oe.author_name || '');
+      if (parsed.tracks[0]) { $('songname').value = parsed.tracks[0]; $('title').value = parsed.tracks[0].slice(0, 28); }
+      msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return;
     }
-    const hit = (results || []).find((r) => r.plainLyrics || r.syncedLyrics);
-    if (!hit) { msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return; }
-    const plain = hit.plainLyrics || hit.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
-    $('title').value = (track || 'song').slice(0, 28);
-    setLyrics(plain, title);
+    $('title').value = (got.track || 'song').slice(0, 28);
+    setLyrics(got.plain, got.title);
     msg.className = 'hint ok';
-    msg.textContent = S.buf ? T('ytgot2', title) : T('ytgot', title);
+    msg.textContent = S.buf ? T('ytgot2', got.title) : T('ytgot', got.title);
     scheduleAuto();
   } catch (e) {
     console.error(e); msg.className = 'hint err'; msg.textContent = T('ytnolyrics');

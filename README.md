@@ -20,6 +20,10 @@ hota hai — kuch bhi upload nahi hota.
      dikhenge. Original script chahiye toh Roman wala tick hata do.
    - **📋 Khud paste karo**: koi bhi language paste karo, Roman letters me
      apne aap badal jayega.
+   - Online lyrics na mile toh **🎙 Whisper se lyrics banao**: mp3 chuno,
+     Whisper gaana sun ke Roman lyrics khud likh dega. YouTube ke lambe
+     titles ("OFFICIAL MUSIC VIDEO | singer | ...") bhi auto saaf hoke
+     sahi gaana dhundhte hain (LRCLIB + lyrics.ovh dono try hote hain).
 3. **Duration** chuno: **30s / 60s** (best/chorus hissa auto) ya **Pura gaana**.
 4. **Look** chuno — 15 presets, default VS Code dark.
 5. Bas! Lyrics aate hi preview ban jata hai, **Whisper** background me
