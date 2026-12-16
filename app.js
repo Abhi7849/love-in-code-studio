@@ -187,7 +187,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=11'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=12'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -522,7 +522,7 @@ function runAsr(payload) {
     const id = ++asrRunId;
     asrPending = { id, resolve, reject };
     if (!asrWorker) {
-      asrWorker = new Worker('asr-worker.js?v=11', { type: 'module' });
+      asrWorker = new Worker('asr-worker.js?v=12', { type: 'module' });
       asrWorker.onmessage = asrWorkerMessage;
       asrWorker.onerror = (e) => {
         const p = asrPending; asrPending = null;
@@ -1226,16 +1226,26 @@ const AGENTS = [
 ];
 const AGENT_KEY = 'lcv_agent_api_key', AGENT_PROVIDER = 'lcv_agent_provider', KEYS_STORE = 'lcv_api_keys_v1';
 function loadApiKeys() {
+  // SAVED KEYS KABHI DELETE NAHI: update/migration/cache-clear me purani
+  // keys (lcv_api_keys_v1 + legacy lcv_agent_api_key) hamesha preserve hoti
+  // hain. Legacy key copy hoti hai, original bhi backup ke roop me rehta hai.
   try {
-    let arr = JSON.parse(localStorage.getItem(KEYS_STORE) || '[]');
+    const raw = localStorage.getItem(KEYS_STORE);
+    let arr = [];
+    try { arr = JSON.parse(raw || '[]'); } catch (e) {
+      // Store kharab ho toh raw data backup me rakho, overwrite/delete mat karo
+      try { if (raw && !localStorage.getItem(KEYS_STORE + '_backup')) localStorage.setItem(KEYS_STORE + '_backup', raw); } catch (e2) {}
+      arr = [];
+    }
     if (!Array.isArray(arr)) arr = [];
     const old = localStorage.getItem(AGENT_KEY);
-    if (old && !arr.some((x) => x.key === old)) {
-      arr.push({ id: 'k' + Date.now(), name: 'Meri pehli key', provider: localStorage.getItem(AGENT_PROVIDER) || 'other', key: old });
-      localStorage.setItem(KEYS_STORE, JSON.stringify(arr));
+    if (old && !arr.some((x) => x && x.key === old)) {
+      arr.push({ id: 'legacy-' + String(old).slice(-4), name: 'Meri pehli key', provider: localStorage.getItem(AGENT_PROVIDER) || detectKeyProvider(old) || 'other', key: old });
+      try { localStorage.setItem(KEYS_STORE, JSON.stringify(arr)); } catch (e) {}
     }
-    if (old) { localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); }
-    return arr.filter((x) => x && x.key);
+    // NOTE: legacy keys jaan-boojh kar remove nahi karte — delete kabhi nahi.
+    const seen = new Set();
+    return arr.filter((x) => x && x.key && !seen.has(x.key) && seen.add(x.key));
   } catch (e) { return []; }
 }
 function saveApiKeys(arr) { localStorage.setItem(KEYS_STORE, JSON.stringify(arr)); }
@@ -1313,6 +1323,7 @@ function renderApiKeyList() {
     });
     const delBtn = document.createElement('button'); delBtn.type='button'; delBtn.className='btn ghost'; delBtn.textContent='🗑';
     delBtn.addEventListener('click', () => {
+      if (!confirm('Sirf ye ek key delete karun? Baaki saved keys safe rahengi.')) return;
       saveApiKeys(loadApiKeys().filter((x)=>x.id!==entry.id));
       if (editingKeyId===entry.id) editingKeyId=null;
       renderAgents(); toast('Ek key delete ho gayi');
@@ -1321,32 +1332,41 @@ function renderApiKeyList() {
     row.append(info, actions); box.appendChild(row);
   });
 }
-function refreshTaskBox() {
-  const agSel = $('taskagent'), keySel = $('taskkey');
-  if (!agSel || !keySel) return;
-  if (!agSel.options.length) AGENTS.forEach((ag) => {
-    const o = document.createElement('option'); o.value = ag.name; o.textContent = ag.ico + ' ' + ag.name; agSel.appendChild(o);
-  });
-  const prev = keySel.value;
-  keySel.innerHTML = '';
-  const keys = loadApiKeys();
-  if (!keys.length) {
-    const o = document.createElement('option'); o.value = ''; o.textContent = '— pehle upar key add karo —'; keySel.appendChild(o);
-  } else keys.forEach((k) => {
-    const o = document.createElement('option'); o.value = k.id;
-    o.textContent = '🔑 ' + (k.name || 'Key') + ' (' + k.provider + ' · ••••' + String(k.key).slice(-4) + ')';
-    keySel.appendChild(o);
-  });
-  if ([...keySel.options].some((o) => o.value === prev)) keySel.value = prev;
-  syncTaskModel();
+// ---- AUTO mode: koi selector nahi, agent + key khud chune jate hain ----
+const AUTO_PROVIDER_ORDER = ['gemini', 'groq', 'openrouter', 'openai', 'claude', 'huggingface'];
+function autoPickKeys() {
+  const keys = loadApiKeys().filter((k) => window.LCVAgentsApi && LCVAgentsApi.PROVIDERS[k.provider] && LCVAgentsApi.PROVIDERS[k.provider].chat);
+  return keys.sort((a, b) => AUTO_PROVIDER_ORDER.indexOf(a.provider) - AUTO_PROVIDER_ORDER.indexOf(b.provider));
 }
-function syncTaskModel() {
-  const keySel = $('taskkey'), model = $('taskmodel');
-  if (!keySel || !model || !window.LCVAgentsApi) return;
-  const entry = loadApiKeys().find((k) => k.id === keySel.value);
-  const p = entry && LCVAgentsApi.PROVIDERS[entry.provider];
-  model.value = p ? p.model : '';
-  model.placeholder = p && p.chat ? 'Model naam' : 'Is provider se chat nahi chalega';
+function autoPickAgent(task) {
+  const s = ' ' + String(task || '').toLowerCase() + ' ';
+  const has = (...ws) => ws.some((w) => s.includes(w));
+  const byName = (n) => AGENTS.find((a) => a.name === n);
+  if (has('caption', 'hashtag', 'insta', 'instagram', 'post kar', 'story')) return byName('Reel/Social');
+  if (has('youtube', 'youtu.be', 'reel', 'edit', 'lyrics in code', 'python trend', 'video banao', 'gaana', 'song', 'mp4')) return byName('Best Editing');
+  if (has('code', 'program', 'bug', 'python', 'javascript', 'java', 'c++', 'linked list', 'function')) return byName('Coding');
+  if (has('design', 'colour', 'color', 'look', 'theme', 'sundar', 'layout', 'poster')) return byName('Design');
+  if (has('voice', 'audio', 'mp3', 'whisper', 'bol ke', 'sun ke')) return byName('Voice');
+  if (has('github', 'website par', 'publish', 'browser', 'site khol')) return byName('Browser');
+  if (has('check', 'verify', 'live hai', 'proof', 'sahi hai kya')) return byName('Checker/Verify');
+  if (has('improve', 'site fix', 'error finder', 'health')) return byName('Auto Improve');
+  if (has('plan', 'order me', 'steps', 'schedule', 'pehle kya')) return byName('Planner');
+  if (has('list', 'table', 'count', 'data', 'report', 'sort')) return byName('Data');
+  if (has('yaad', 'memory', 'purani', 'pasand')) return byName('Memory');
+  if (has('dhundho', 'search', 'research', 'jaankari', 'lyrics', 'singer')) return byName('Research');
+  return byName('Solver');
+}
+function refreshTaskBox() {
+  const el = $('autotaskstatus'); if (!el) return;
+  const keys = autoPickKeys(), all = loadApiKeys();
+  const task = $('tasktext') ? $('tasktext').value : '';
+  const ag = autoPickAgent(task);
+  el.textContent = keys.length
+    ? '🤖 Auto: ' + ag.ico + ' ' + ag.name + ' agent + 🔑 ' + (keys[0].name || PROVIDER_LABEL[keys[0].provider]) + ' (' + PROVIDER_LABEL[keys[0].provider] + ' · ••••' + String(keys[0].key).slice(-4) + ') apne aap chalega. Kul ' + all.length + ' saved key(s) safe hain — update me delete nahi hongi.'
+    : (all.length
+      ? '⚠️ ' + all.length + ' key(s) saved hain (safe, delete nahi hongi) par chat wali provider key nahi hai — Gemini/Groq/OpenRouter key add karo, phir sab auto chalega.'
+      : '🔑 Pehle upar ek API key add karo — phir agent apne aap chalega. Saved keys update me delete nahi hoti.');
+  el.className = 'hint' + (keys.length ? ' ok' : '');
 }
 function maskApiKeyInput() {
   const inp = $('apikey'), btn = $('apikeytoggle');
@@ -1364,7 +1384,7 @@ function showAgent(ag, card) {
     det.appendChild(h);
     rows.forEach(([k, v]) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = k + ': '; p.append(b, document.createTextNode(v)); det.appendChild(p); });
   }
-  if ($('taskagent')) $('taskagent').value = ag.name;
+  refreshTaskBox();
   $('agentmsg').textContent = ag.name + (active ? ' ACTIVE hai ✅' : ' — API key daalo toh ACTIVE hoga');
   $('agentmsg').className = 'hint' + (active ? ' ok' : '');
 }
@@ -1429,45 +1449,75 @@ if ($('agentgrid')) {
     say('✅ Verified — "' + name + '" (' + PROVIDER_LABEL[provider] + ') save ho gayi! Kul ' + total + ' key(s), agents ACTIVE. Box empty hai — dusri key add karo.' + providerNote, true);
     $('apikeyname').focus();
   });
-  $('apikeyremove').addEventListener('click', () => {
-    try { localStorage.removeItem(KEYS_STORE); localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); } catch (e) {} editingKeyId=null;
-    $('apikey').value = ''; maskApiKeyInput(); renderAgents(); toast('Sab keys delete ho gayi, agents OFF');
-  });
-  if ($('taskkey')) $('taskkey').addEventListener('change', syncTaskModel);
   if ($('taskcopy')) $('taskcopy').addEventListener('click', () => {
     const t = $('taskout').dataset.answer || '';
     if (t && navigator.clipboard) navigator.clipboard.writeText(t).then(() => toast('Jawab copy ho gaya'));
     else toast('Pehle agent chalao');
   });
-  if ($('taskrun')) $('taskrun').addEventListener('click', async () => {
+  let autoTaskRunning = false, autoTaskHash = '', autoTaskTimer = null;
+  async function runAutoTask(manual) {
     const out = $('taskout'), btn = $('taskrun');
-    const entry = loadApiKeys().find((k) => k.id === $('taskkey').value);
-    const ag = AGENTS.find((a) => a.name === $('taskagent').value) || AGENTS[0];
     const task = $('tasktext').value.trim();
-    if (!entry) { out.textContent = '⚠️ Pehle upar Secure Store me key add karo, phir yahan chuno.'; return; }
-    if (!task) { out.textContent = '⚠️ Task likho, phir Agent chalao dabao.'; $('tasktext').focus(); return; }
+    if (!task) { if (manual) { out.textContent = '⚠️ Bas task likho — agent apne aap chal jayega.'; $('tasktext').focus(); } return; }
+    // Sirf YouTube link diya hai toh wahi auto-flow chalao (lyrics+template+preview)
+    const yt = task.match(/https?:\/\/[^\s]*(?:youtube\.com|youtu\.be)[^\s]*/i);
+    if (yt && $('yturl')) {
+      $('yturl').value = yt[0];
+      $('yturl').dispatchEvent(new Event('input', { bubbles: true }));
+      if (task.replace(yt[0], '').trim().length < 8) {
+        out.textContent = '⭐ Best Editing auto start ho gaya — link se lyrics, timing aur reel template apne aap ban raha hai. Upar preview dekho.';
+        refreshTaskBox(); return;
+      }
+    }
+    const hash = task;
+    if (autoTaskRunning || (!manual && hash === autoTaskHash)) return;
+    const entries = autoPickKeys();
+    if (!entries.length) { out.textContent = '⚠️ Chat wali saved key nahi mili. Upar Gemini/Groq/OpenRouter key add karo — saved keys delete nahi hongi, aur phir sab auto chalega.'; refreshTaskBox(); return; }
     if (!window.LCVAgentsApi) { out.textContent = '⚠️ Connector load nahi hua — page reload karo.'; return; }
+    const ag = autoPickAgent(task);
     const system = 'Tum "' + ag.name + '" agent ho Love in Code Studio me. Kaam: ' + ag.role +
       '. Skill: ' + ag.skill + '. User Abhishek hai, Hinglish me short saaf jawab do. ' +
       'Jo kaam tum yahan se asal me nahi kar sakte (website kholna, file banana, publish), woh jhooth me "ho gaya" mat bolo — steps batao.';
-    btn.disabled = true; btn.textContent = '⏳ Agent soch raha hai…';
-    out.textContent = ag.ico + ' ' + ag.name + ' chal raha hai (' + entry.provider + ')…';
+    autoTaskRunning = true; autoTaskHash = hash;
+    btn.disabled = true; btn.textContent = '⏳ Auto agent chal raha hai…';
+    let lastErr = null;
     try {
-      const answer = await LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key,
-        model: $('taskmodel').value, system, task });
-      out.dataset.answer = answer;
-      out.textContent = ag.ico + ' ' + ag.name + ' ka jawab:\n\n' + answer;
-      toast('Agent ka jawab aa gaya ✅');
-    } catch (e) {
-      delete out.dataset.answer;
-      out.textContent = '⚠️ ' + LCVAgentsApi.redact(e && e.message || e, entry.key);
-    } finally { btn.disabled = false; btn.textContent = '▶️ Agent chalao'; }
-  });
+      // Pehli auto key fail ho (limit/galat) toh dusri saved key apne aap try hogi
+      for (const entry of entries) {
+        out.textContent = ag.ico + ' ' + ag.name + ' auto chal raha hai (' + PROVIDER_LABEL[entry.provider] + ' key)…';
+        try {
+          const answer = await LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key, model: '', system, task });
+          out.dataset.answer = answer;
+          out.textContent = ag.ico + ' ' + ag.name + ' ka jawab (' + PROVIDER_LABEL[entry.provider] + ' auto key):\n\n' + answer;
+          toast('Agent ka jawab aa gaya ✅');
+          lastErr = null; break;
+        } catch (e) { lastErr = e; }
+      }
+      if (lastErr) {
+        delete out.dataset.answer; autoTaskHash = '';
+        out.textContent = '⚠️ ' + LCVAgentsApi.redact(lastErr && lastErr.message || lastErr, entries[0].key) + ' (saved keys safe hain, delete nahi hui)';
+      }
+    } finally { autoTaskRunning = false; btn.disabled = false; btn.textContent = '▶️ Abhi chalao'; refreshTaskBox(); }
+  }
+  window.__lcvRunAutoTask = runAutoTask;
+  if ($('taskrun')) $('taskrun').addEventListener('click', () => runAutoTask(true));
+  if ($('tasktext')) {
+    $('tasktext').addEventListener('input', () => {
+      refreshTaskBox();
+      clearTimeout(autoTaskTimer);
+      if ($('tasktext').value.trim().length >= 12) autoTaskTimer = setTimeout(() => runAutoTask(false), 3000);
+    });
+    $('tasktext').addEventListener('paste', () => { clearTimeout(autoTaskTimer); autoTaskTimer = setTimeout(() => runAutoTask(false), 700); });
+    $('tasktext').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter' && !e.shiftKey) { e.preventDefault(); clearTimeout(autoTaskTimer); runAutoTask(true); }
+    });
+  }
+  refreshTaskBox();
 }
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '11';
+  var APP_VERSION = '12';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
@@ -1524,7 +1574,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=11', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=12', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {

@@ -1,1 +1,1 @@
-{"version": "11", "note": "Force update: SW no-store, all assets v11, keystore fallback binder, visible v11 badge"}
+{"version": "12", "note": "Auto agents: Agent chuno selector removed, agent+key auto-pick and auto-run, saved API keys never deleted by update/migration/cache clear"}

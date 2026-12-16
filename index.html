@@ -7,7 +7,7 @@
 <title>Love in Code Studio — lyrics typed as code</title>
 <meta name="description" content="Love in Code Studio by Abhishek: gaana daalo, lyrics daalo, Whisper sync karega aur vertical video banega jisme lyrics code ki tarah type hote hain. Sab browser me, kuch upload nahi hota.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338e8ff'/%3E%3Cstop offset='1' stop-color='%23ff5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M18 43V21l20 11-20 11z' fill='%2306070c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=11">
+<link rel="stylesheet" href="studio.css?v=12">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -19,7 +19,7 @@
       <span class="brand-name">Love in <b>Code</b> Studio</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v11</span>
+      <span class="local-badge" id="appversion" title="App version">v12</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <div class="lang" role="group" aria-label="Language">
         <button data-l="hi" type="button">Hinglish</button>
@@ -275,7 +275,7 @@
         <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 Secure API Key Store — sabhi keys <small id="keystoreversion">v11</small></span><span id="apikeystatus" class="secure-key-status">○ Koi key saved nahi hai</span></div>
+          <div class="secure-key-head"><span>🔐 Secure API Key Store — sabhi keys <small id="keystoreversion">v12</small></span><span id="apikeystatus" class="secure-key-status">○ Koi key saved nahi hai</span></div>
           <label class="l" for="apikeyname">Key ka naam (apna naam do)</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Jaise: Meri Gemini key, College OpenAI">
           <label class="l" for="apiprovider">API provider chuno</label>
@@ -296,29 +296,23 @@
           </div>
           <div class="row" style="margin-top:10px">
             <button class="btn primary" id="apikeysave" type="button">🔒 Key add karo · Agents ACTIVE</button>
-            <button class="btn ghost" id="apikeyremove" type="button">🗑 Sab keys delete karo</button>
-          </div>
+                      </div>
           <p class="hint" id="apikeymsg" aria-live="polite"></p>
           <div id="apikeylist" class="api-key-list" aria-label="Saved API keys"></div>
-          <p class="hint secure-key-warn" id="apikeywarn">⚠️ <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai — GitHub/code me kabhi commit nahi hoti. Agent chalane par key sirf tumhare chune hue provider ko jati hai, kahin aur nahi. <b>Key chat, screenshot ya kisi ko mat bhejo;</b> galti se bhej di ho toh use revoke karke nayi banao. Shared/public computer par key mat daalo — kaam ho jaye toh har key delete kar do. Jitni chaaho utni keys naam dekar save kar sakte ho.</p>
+          <p class="hint secure-key-warn" id="apikeywarn">⚠️ <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai — GitHub/code me kabhi commit nahi hoti. Agent chalane par key sirf auto-chune hue sahi provider ko jati hai, kahin aur nahi. <b>Key chat, screenshot ya kisi ko mat bhejo;</b> galti se bhej di ho toh use revoke karke nayi banao. Shared/public computer par key mat daalo — update/cache clear se saved keys delete nahi hoti. Jitni chaaho utni keys naam dekar save kar sakte ho.</p>
         </div>
         <div id="agentmsg" class="hint" aria-live="polite"></div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Agent ko task do — key connect hai</span></div>
-          <p class="hint">Agent + saved key chuno, task likho, chalao. Tumhara browser seedha usi provider ko call karega — key sirf wahi jayegi, kahin aur nahi, log bhi nahi hogi.</p>
-          <label class="l" for="taskagent">Agent chuno</label>
-          <select id="taskagent" style="width:100%"></select>
-          <label class="l" for="taskkey">Saved key chuno</label>
-          <select id="taskkey" style="width:100%"></select>
-          <label class="l" for="taskmodel">Model (provider ka default apne aap)</label>
-          <input id="taskmodel" type="text" autocomplete="off" placeholder="Model naam">
-          <label class="l" for="tasktext">Task likho</label>
-          <textarea id="tasktext" rows="3" placeholder="Jaise: Is gaane ke liye caption aur hashtag do"></textarea>
+          <div class="secure-key-head"><span>▶️ Bas task likho — agent apne aap chalega <small>v12</small></span></div>
+          <p class="hint">Koi agent ya key chunna nahi hai. Task likho ya YouTube link paste karo — sahi agent aur saved key apne aap chun ke kaam start ho jayega. <b>Saved API keys update me delete nahi hoti</b> — woh sirf tumhare browser me safe rehti hain.</p>
+          <p class="hint" id="autotaskstatus" aria-live="polite">🤖 Auto mode ready hai.</p>
+          <label class="l" for="tasktext">Task likho (likhte hi auto chalega)</label>
+          <textarea id="tasktext" rows="3" placeholder="Jaise: Is gaane ke liye caption aur hashtag do — ya YouTube link paste karo"></textarea>
           <div class="row" style="margin-top:10px">
-            <button class="btn primary" id="taskrun" type="button">▶️ Agent chalao</button>
+            <button class="btn primary" id="taskrun" type="button">▶️ Abhi chalao</button>
             <button class="btn ghost" id="taskcopy" type="button">Jawab copy karo</button>
           </div>
-          <div id="taskout" class="agent-task-out" aria-live="polite">Key add karo, phir yahan agent ka jawab aayega.</div>
+          <div id="taskout" class="agent-task-out" aria-live="polite">Key saved hai toh bas task likho, jawab yahan apne aap aayega.</div>
         </div>
       </section>
 
@@ -418,14 +412,14 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script src="engine.js?v=11"></script>
-<script src="lcv-core.js?v=11"></script>
-<script src="roman.js?v=11"></script>
-<script src="synced.js?v=11"></script>
-<script src="mp4mux.js?v=11"></script>
-<script src="exporter.js?v=11"></script>
-<script src="agents-api.js?v=11"></script>
-<script src="app.js?v=11"></script>
-<script src="keystore-fallback.js?v=11"></script>
+<script src="engine.js?v=12"></script>
+<script src="lcv-core.js?v=12"></script>
+<script src="roman.js?v=12"></script>
+<script src="synced.js?v=12"></script>
+<script src="mp4mux.js?v=12"></script>
+<script src="exporter.js?v=12"></script>
+<script src="agents-api.js?v=12"></script>
+<script src="app.js?v=12"></script>
+<script src="keystore-fallback.js?v=12"></script>
 </body>
 </html>

@@ -94,10 +94,16 @@ as Love in Code Studio by [Abhishek Pradhan](https://github.com/Abhi7849).
 
 ## Agents connect — saved key se task chalao (2026-12-16)
 
-- ▶️ **Agent ko task do** box: agent + saved key chuno, task likho, chalao.
-  Browser seedha chune hue provider ko call karta hai — Gemini, OpenAI,
-  Claude, Groq, OpenRouter, Hugging Face (jahan browser/CORS allow kare).
-  Model naam badal sakte ho, default apne aap aata hai.
+- ▶️ **Bas task likho — agent apne aap chalega (v12):** "Agent chuno" /
+  "Saved key chuno" selector hata diya. Task likhte/paste karte hi sahi
+  agent aur saved key apne aap chun ke kaam start ho jata hai; sirf
+  YouTube link do toh Best Editing auto-flow (lyrics+template+preview)
+  chalta hai. Pehli key fail ho toh dusri saved key apne aap try hoti hai.
+  Browser seedha auto-chune hue provider ko call karta hai — Gemini,
+  OpenAI, Claude, Groq, OpenRouter, Hugging Face (CORS allow kare toh).
+- 🔐 **Saved API keys update me delete nahi hoti:** update, migration aur
+  cache clear sirf app files/cache saaf karte hain — localStorage ki
+  saved keys hamesha preserve rehti hain.
 - Key sirf usi provider ko jati hai — kahin aur send/commit/log nahi hoti.
   GitHub Token / "Other" se chat nahi chalta, site saaf bata deti hai.
 - Galat key (401), limit (429), galat model (404) ya network/CORS par

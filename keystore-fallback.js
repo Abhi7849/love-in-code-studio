@@ -1,4 +1,4 @@
-// Keystore fallback binder v11 — independent safety net.
+// Keystore fallback binder v12 — independent safety net.
 // app.js ka key handler bade app init ke baad bind hota hai; agar usse pehle
 // koi JS error aa jaye toh "Key add karo" button dead ho jata tha (screenshot
 // wala bug). Ye chhoti file app.js ke baad chalti hai: agar app.js ne handler
@@ -41,6 +41,7 @@
       info.append(t, m);
       var del = document.createElement('button'); del.type = 'button'; del.className = 'btn ghost'; del.textContent = '🗑';
       del.addEventListener('click', function () {
+        if (!confirm('Sirf ye ek key delete karun? Baaki saved keys safe rahengi.')) return;
         localStorage.setItem(STORE, JSON.stringify(load().filter(function (x) { return x.id !== entry.id; })));
         renderList();
       });
@@ -83,12 +84,6 @@
     inp.type = show ? 'text' : 'password';
     tog.textContent = show ? '🙈 Chhupao' : '👁 Dikhao';
     if (show) setTimeout(function () { inp.type = 'password'; tog.textContent = '👁 Dikhao'; }, 15000);
-  });
-  var rem = $('apikeyremove');
-  if (rem) rem.addEventListener('click', function () {
-    try { localStorage.removeItem(STORE); } catch (e) {}
-    $('apikey').value = ''; $('apikeyname').value = ''; renderList();
-    say('Sab keys delete ho gayi, agents OFF');
   });
   renderList();
   window.__lcvKeyBound = 'fallback';
