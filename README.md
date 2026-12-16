@@ -189,3 +189,30 @@ Typing animation ab asli gaane ke lyrics words order me, exactly jaise likhe hai
 - **Background skills invisible** chalte hain: auto quality (CIPHER),
   error finder, auto improve safe fixes, verify-before-done — koi extra
   UI clutter nahi, koi data kahin bheja nahi jata.
+
+## v16 — Step 5 style variants + screenshots
+
+Edit achha nahi laga toh Step 5 me **🎨 5 style banao** dabao: Python
+Trend, Romantic, Sad, Attitude aur Lo-fi — har style ka actual preview
+thumbnail (exact lyrics, phone/desktop layout ke hisaab se) ban jata hai.
+Card tap karke preview dekho, jo achha lage uska **⬇️ Ye wala** dabao,
+wahi style MP4 download hoga (file naam me style bhi aayega).
+**🔀 Style badlo** ek click me agla style preview me laga deta hai.
+Saved API keys, exact lyrics aur desktop/phone layout waise ke waise.
+
+### Screenshots
+
+| Phone Reel | Desktop VS Code |
+|---|---|
+| ![Phone](screenshots/phone-trend.png) | ![Desktop](screenshots/desktop-vscode.png) |
+
+| Romantic | Sad | Attitude | Lo-fi |
+|---|---|---|---|
+| ![Romantic](screenshots/style-romantic.png) | ![Sad](screenshots/style-sad.png) | ![Attitude](screenshots/style-attitude.png) | ![Lo-fi](screenshots/style-lofi.png) |
+
+## v17 — Transcript Roman + coding visual
+- Transcript koi bhi language me paste karo (Hindi/Tamil/Telugu/etc.): English/Roman letters me convert hota hai, timestamps preserve rehte hain, clip transcript se match hota hai.
+- Lyrics exact words/order me rehte hain, lekin paragraph nahi — coding jaisa dikhta hai: line numbers, syntax colours, indent, `def song(you):` / function wrapper, tabs, cursor, autocomplete (next exact lyric words).
+
+## v18 — Full coding syntax
+- `def song(you):`, `()`, `:`, quotes, `[] {}`, `=`, `.`, commas, `#` comments aur indent levels ke saath exact lyrics code me wrap hote hain.

@@ -21,7 +21,7 @@
     for (let i = 0; i < lines.length; i++) {
       const t = lines[i].t;
       const next = i + 1 < lines.length ? lines[i + 1].t : t + 4;
-      const lineEnd = Math.min(next - 0.05, t + 7);
+      const lineEnd = Math.min(lines[i].end && lines[i].end>t ? lines[i].end : next - 0.05, t + 7);
       if (lineEnd <= clipStart || t >= clipEnd) continue;
       const text = transform ? transform(lines[i].text) : lines[i].text;
       const ws = String(text).split(/\s+/).filter(Boolean);
@@ -46,9 +46,9 @@
       .replace(/[^\p{L}\p{N}\s]+/gu, ' ').split(/\s+/).filter(Boolean);
   }
   // How much of the synced text still matches the lyrics box (user may have edited it).
-  function overlapRatio(syncedLines, boxText) {
+  function overlapRatio(syncedLines, boxText, transform) {
     const box = new Set(normWords(boxText));
-    const syn = normWords(syncedLines.map((l) => l.text).join(' '));
+    const syn = normWords(syncedLines.map((l) => transform ? transform(l.text) : l.text).join(' '));
     if (!syn.length || !box.size) return 0;
     let hit = 0; for (const w of syn) if (box.has(w)) hit++;
     return hit / syn.length;

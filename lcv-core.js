@@ -194,23 +194,57 @@
         const prevIdx = codeLines[k - 1][0];
         if (allw[idx[0]].start - allw[prevIdx[prevIdx.length - 1]].end > 1.1 && !cont && FAM !== 'term') lines.push({ blank: true });
       }
-      // Exact lyrics only: type the song words in order, exactly as written (Roman).
-      // No generated code words, no snake_case, no dropped words, no added (you)/return/for/if.
-      const chunks = idx.map((wi, j) => ({ text: allw[wi].w + (j < idx.length - 1 ? ' ' : ''), w: [wi, wi] }));
-      lines.push({ indent: FAM === 'trend' ? 1 : 0, chunks });
+      // Exact lyrics, presented as code (not a paragraph): fixed syntax around
+      // the unchanged lyric words/order. No random/generated lyric words.
+      const lyricChunks = idx.map((wi, j) => ({ text: allw[wi].w + (j < idx.length - 1 ? ' ' : ''), w: [wi, wi] }));
+      // Full coding syntax around exact lyric words: def/()/:/quotes/brackets/
+      // =/./commas/# comments + indent levels. Deterministic pattern cycle.
+      let pre, post, indent = cont ? 3 : 1 + (k % 2);
+      const pat = k % 5;
+      if (FAM === 'trend') {
+        if (pat === 0) { pre = 'lyrics = ["'; post = '",]  # line ' + (k + 1); }
+        else if (pat === 1) { pre = 'lyrics.append("'; post = '")'; }
+        else if (pat === 2) { pre = 'you = {"lyric": "'; post = '", "ok": True}'; }
+        else if (pat === 3) { pre = 'print(f"'; post = '")  # sing'; }
+        else { pre = 'return ("'; post = '",)  # exact'; }
+      } else if (FAM === 'term') { pre = 'echo "'; post = '"  # lyric'; indent = 0; }
+      else if (FAM === 'glitch') {
+        if (pat % 2) { pre = 'lyrics.push("'; post = '");  // lyric'; }
+        else { pre = 'console.log("'; post = '");'; }
+      } else {
+        if (pat === 0) { pre = 'const lyrics = ["'; post = '",];  // line ' + (k + 1); }
+        else if (pat === 1) { pre = 'lyrics.push("'; post = '");'; }
+        else if (pat === 2) { pre = 'you = { lyric: "'; post = '", ok: true };'; }
+        else if (pat === 3) { pre = 'console.log(`'; post = '`);  // sing'; }
+        else { pre = 'return ["'; post = '",];  // exact'; }
+      }
+      const chunks = [{ text: pre }, ...lyricChunks, { text: post }];
+      lines.push({ indent, chunks });
     });
 
-    const events = null; // no autocomplete popup with random words
+    // Autocomplete look only: suggestions are the next exact lyric words
+    // (plus the fixed code method), never random words.
+    const events = [];
+    [0.35, 0.72].forEach((frac) => {
+      const wi = sel[Math.min(sel.length - 1, Math.floor(sel.length * frac))];
+      if (wi == null) return;
+      const nextWords = allw.slice(wi, wi + 3).map((w) => strip(w)).filter(Boolean);
+      if (!nextWords.length) return;
+      events.push({ type: 'autocomplete', t: Math.max(0.4, allw[wi].start - start), dur: 1.6,
+        items: [...nextWords.map((w) => ({ label: w, detail: 'lyric' })),
+                { label: FAM === 'trend' ? 'append' : 'push', detail: 'method' }],
+        footer: 'method · ' + (FAM === 'trend' ? snakeTitle(title) + '.py' : camel(title) + (PD.draft && PD.draft.ext || '.ts')) });
+    });
     const fname = camel(title);
     const story = { preset, title, audio: { file: audio.split(/[\\/]/).pop(), start }, size: { width: 1080, height: 1920, fps: 30 }, lines };
     if (dur) story.audio.duration = dur;
     const draft = PD.draft || {}, ext = draft.ext || '.ts';
     if (draft.python) Object.assign(story, { file: snakeTitle(title) + '.py', wrapper: { head: `def ${snakeTitle(title)}(you):`, tail: '' } });
     else if (draft.wrapper) Object.assign(story, { file: fname + ext, folder: 'PROJECT', branch: 'main', otherTab: 'index' + ext, wrapper: { head: `async function ${fname}(you) {`, tail: '}' } });
-    else if (FAM === 'glitch') Object.assign(story, { file: 'note_to_self.js', wrapper: null });
+    else if (FAM === 'glitch') Object.assign(story, { file: 'note_to_self.js', folder: 'PROJECT', branch: 'main', otherTab: 'lyrics.txt', wrapper: { head: `async function ${fname}(you) {`, tail: '}' } });
     else if (FAM === 'term') Object.assign(story, { file: 'zsh', wrapper: null });
-    else Object.assign(story, { file: fname + ext, wrapper: null });
-    if (events !== null) story.events = events;
+    else Object.assign(story, { file: fname + ext, folder: 'PROJECT', branch: 'main', otherTab: 'lyrics.txt', wrapper: { head: `async function ${fname}(you) {`, tail: '}' } });
+    if (events.length) story.events = events;
     return story;
   }
 

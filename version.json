@@ -1,1 +1,1 @@
-{"version": "15", "note": "v15: Whisper defaults tiny/CPU with empty-words fallback chain + even-timing fallback, synced timing first; Desktop VS Code 16:9 layout alongside Phone; exact lyrics, auto effects, saved API keys preserved"}
+{"version": "18", "note": "v18: full coding syntax + indent levels around exact lyrics; transcript any language Roman timing; saved keys preserved"}

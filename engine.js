@@ -290,13 +290,14 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
 
     const f = P.file || 'main.ts', folder = P.folder || 'PROJECT';
     if (isIde) {
-      $('lcv-chrome').outerHTML = `<div class="chrome" id="lcv-chrome"><div class="tabs"><div class="tab on"><b>TS</b>${esc(f)} ×</div><div class="tab"><b>TS</b>${esc(P.otherTab || 'index.ts')}</div></div>
+      $('lcv-chrome').outerHTML = `<div class="chrome" id="lcv-chrome"><div class="tabs"><div class="tab on"><b>${/\.py$/.test(f) ? 'PY' : 'TS'}</b>${esc(f)} ×</div><div class="tab"><b>TXT</b>${esc(P.otherTab || 'lyrics.txt')}</div></div>
         <div class="crumb">${esc(folder)} › src › ${esc(f)} › ƒ ${esc(f.replace(/\.\w+$/, ''))}</div><div class="winttl">${esc(f)} — ${esc(folder)}</div></div>`;
     } else if (isWin || isTerm) {
       const dots = isWin ? ['#ff5f57', '#febc2e', '#28c840'] : ['#ff5f57', '#febc2e', '#28c840'];
       $('lcv-chrome').outerHTML = `<div class="tbar" id="lcv-chrome">${dots.map((c, i) => `<i style="left:${50 + i * 52}px;background:${c}"></i>`).join('')}${esc(isTerm ? (P.file || 'zsh') + ' — 80×24' : f)}</div>`;
-    } else if (isBare && P.file && !python) {
-      $('lcv-chrome').outerHTML = `<div class="chrome" id="lcv-chrome" style="top:24px;left:${X0}px;color:${U.chrome};width:900px">${esc(P.file)}</div>`;
+    } else if (isBare && P.file) {
+      const badge = python ? 'PY' : 'JS';
+      $('lcv-chrome').outerHTML = `<div class="chrome" id="lcv-chrome"><div class="tabs"><div class="tab on"><b>${badge}</b>${esc(f)} ×</div><div class="tab"><b>TXT</b>lyrics.txt</div></div><div class="crumb">${esc(folder)} › ${esc(f)} › ƒ ${esc(f.replace(/\.\w+$/, ''))}</div></div>`;
     }
 
     // watermark / overlays (screen space)

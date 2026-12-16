@@ -190,7 +190,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=15'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=18'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -419,8 +419,8 @@ function trySyncedTiming() {
   if (!syncedTiming || !window.SyncedLyrics) return false;
   const box = $('lyrics').value.trim();
   if (!box) return false;
-  if (SyncedLyrics.overlapRatio(syncedTiming.lines, box) < 0.45) return false;
   const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
+  if (SyncedLyrics.overlapRatio(syncedTiming.lines, box, tr) < 0.45 && SyncedLyrics.overlapRatio(syncedTiming.lines, box) < 0.45) return false;
   const built = SyncedLyrics.buildSyncedWords(syncedTiming.lines, S.start, S.len, tr);
   if (built.usedLines < 2 || built.words.length < 4) return false;
   S.asrRel = built.words; S.asrInfo = T('syncedok', built.usedLines);
@@ -536,7 +536,7 @@ function runAsr(payload) {
     const id = ++asrRunId;
     asrPending = { id, resolve, reject };
     if (!asrWorker) {
-      asrWorker = new Worker('asr-worker.js?v=15', { type: 'module' });
+      asrWorker = new Worker('asr-worker.js?v=18', { type: 'module' });
       asrWorker.onmessage = asrWorkerMessage;
       asrWorker.onerror = (e) => {
         const p = asrPending; asrPending = null;
@@ -944,14 +944,29 @@ $('lyrpaste').addEventListener('click', async () => {
 });
 function applyTranscript(txt) {
   const msg = $('transcriptmsg');
-  const lines = window.TranscriptPaste ? TranscriptPaste.parseTranscript(txt) : [];
-  if (lines.length < 2) { if (msg) { msg.className = 'hint err'; msg.textContent = '⚠️ Timestamp wali lines nahi mili. Format: 0:01 pehli line, 0:04 dusri line — ya SRT/VTT paste karo.'; } return false; }
+  const rawLines = window.TranscriptPaste ? TranscriptPaste.parseTranscript(txt) : [];
+  if (rawLines.length < 2) { if (msg) { msg.className = 'hint err'; msg.textContent = '⚠️ Timestamp wali lines nahi mili. Format: 0:01 pehli line, 0:04 dusri line — ya SRT/VTT paste karo.'; } return false; }
+  // Any language transcript -> English/Roman letters, timestamps preserved.
+  if ($('romanize')) $('romanize').checked = true;
+  const romanFn = window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
+  const lines = TranscriptPaste.romanizeLines ? TranscriptPaste.romanizeLines(rawLines, romanFn) : rawLines;
   const plain = lines.map((l) => l.text).join('\n');
   const lrc = TranscriptPaste.toLrc(lines);
+  // Match clip to transcript if current clip does not cover it (video timing match).
+  const firstT = lines[0].t, lastT = lines[lines.length-1].end || lines[lines.length-1].t + 3;
+  if (S.buf && (firstT < S.start || firstT >= S.start + S.len)) {
+    S.start = Math.max(0, Math.floor(firstT));
+    S.len = Math.max(10, Math.min(60, Math.ceil(lastT - S.start)));
+    if ($('start')) $('start').value = S.start;
+    if ($('len')) $('len').value = S.len;
+    updateRanges();
+  }
   setLyrics(plain, $('songname').value.trim() || null, lrc);
+  // Preserve end timestamps from SRT/VTT (LRC only carries starts).
+  if (syncedTiming) syncedTiming.lines = lines.map((l) => ({ t: l.t, end: l.end, text: l.text }));
   const ok = trySyncedTiming();
-  if (msg) { msg.className = 'hint ok'; msg.textContent = '✅ Transcript lag gaya: ' + lines.length + ' lines, timing ke saath' + (ok ? ' — preview ready hai.' : ' — gaana/clip chunte hi timing lagegi.'); }
-  toast('📜 Transcript se lyrics + timing lag gaya');
+  if (msg) { msg.className = 'hint ok'; msg.textContent = '✅ Transcript English/Roman me convert ho gaya: ' + lines.length + ' lines, timestamp timing video se match' + (ok ? ' — preview ready hai.' : ' — gaana/clip chunte hi timing lagegi.'); }
+  toast('📜 Transcript Roman + timing lag gaya');
   return true;
 }
 $('lyrtranscript').addEventListener('click', () => {
@@ -1158,22 +1173,22 @@ function relWords() {
   if (S.method === 'tap') { const t = S.taps.map((x) => (x == null ? null : Math.max(0, x + S.shift))); return t.length ? LCVCore.wordsFromTaps(lines, t, S.len) : null; }
   return S.asrRel;
 }
+function buildProjectFor(preset) {
+  const rel = relWords() || (LCVCore.linesOf($('lyrics').value, true).length ? LCVCore.wordsEven(LCVCore.linesOf($('lyrics').value, true), S.len) : null);
+  if (!rel || !rel.length || !S.presets) return null;
+  const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
+  const { W, H } = aspectSize();
+  const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30 });
+  if (layoutMode() === 'desktop') { mp.project.desktop = true; mp.project.style = Object.assign({}, mp.project.style || {}, { layout: 'ide', family: 'ide', cam: { tilt: { y: 0, x: 0, z: 0 }, baseTilt: { y: 0, x: 0, z: 0 }, drift: 0, shake: 0, kick: 0.3, punch: 0.015 }, font: { size: 40, lineH: 64, charsAcross: 34 } }); }
+  LCVCore.attachTypingSchedule(mp.project, rel);
+  return mp.project;
+}
 function rebuild() {
   if (!S.presets) return;
   stopPreview();
   $('result').hidden = true;
-  const rel = relWords() || (LCVCore.linesOf($('lyrics').value, true).length ? LCVCore.wordsEven(LCVCore.linesOf($('lyrics').value, true), S.len) : null);
   S.project = null;
-  if (rel && rel.length) {
-    const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
-    const { W, H } = aspectSize();
-    try {
-      const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset: S.preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30 });
-      if (layoutMode() === 'desktop') { mp.project.desktop = true; mp.project.style = Object.assign({}, mp.project.style || {}, { layout: 'ide', family: 'ide', cam: { tilt: { y: 0, x: 0, z: 0 }, baseTilt: { y: 0, x: 0, z: 0 }, drift: 0, shake: 0, kick: 0.3, punch: 0.015 }, font: { size: 40, lineH: 64, charsAcross: 34 } }); }
-      LCVCore.attachTypingSchedule(mp.project, rel);
-      S.project = mp.project;
-    } catch (e) { console.error(e); }
-  }
+  try { S.project = buildProjectFor(S.preset); } catch (e) { console.error(e); }
   mount(); updateTimeMsg(); updateStepStates(); updateFilePrev();
   $('durt').textContent = fmt(S.project ? S.project.duration : S.len);
   fillRange($('scrub'));
@@ -1198,6 +1213,7 @@ function mount() {
   const root = $('root');
   root.style.transform = ''; root.innerHTML = '';
   $('pvempty').hidden = !!S.project; $('play').disabled = $('make').disabled = $('scrub').disabled = !S.project;
+  if ($('variantsgo')) $('variantsgo').disabled = $('variantnext').disabled = !S.project;
   if (!S.project) {
     S.lcv = null; S.stage = null; $('capmsg').textContent = '';
     $('curt').textContent = '0:00'; $('durt').textContent = fmt(S.len);
@@ -1258,7 +1274,7 @@ $('make').addEventListener('click', async () => {
     });
     if (S.outUrl) URL.revokeObjectURL(S.outUrl);
     S.outUrl = URL.createObjectURL(r.blob); $('outv').src = S.outUrl;
-    const name = ($('title').value || 'lyric-code-video').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') + '.mp4';
+    const name = (($('title').value || 'lyric-code-video').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'lyric-code-video') + '-' + S.preset + '.mp4';
     const a = $('dl'); a.href = S.outUrl; a.download = name;
     const file = new File([r.blob], name, { type: 'video/mp4' });
     $('share').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
@@ -1273,6 +1289,69 @@ $('make').addEventListener('click', async () => {
   } finally { if (lock) try { lock.release(); } catch (e) { /* ignore */ } $('make').disabled = !S.project; mount(); updateStepStates(); }
 });
 $('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
+
+// ---- Step 5 style variants: edit pasand nahi toh 5 style, jo achha wahi download ----
+const VARIANTS = [
+  { tpl: 'trend', preset: 'trend', name: '🐍 Python Trend' },
+  { tpl: 'romantic', preset: 'dracula', name: '❤️ Romantic' },
+  { tpl: 'sad', preset: 'nord', name: '🥺 Sad' },
+  { tpl: 'attitude', preset: 'cyberpunk', name: '🖤 Attitude' },
+  { tpl: 'lofi', preset: 'mac', name: '🌙 Lo-fi' }
+];
+let variantIdx = 0;
+function selectVariant(v, download) {
+  const btn = document.querySelector('#templates button[data-tpl="' + v.tpl + '"]');
+  if (btn) btn.click(); else { S.preset = v.preset; S.presetPicked = true; markPreset(); rebuild(); }
+  variantIdx = VARIANTS.indexOf(v);
+  document.querySelectorAll('.variant-card').forEach((c) => c.classList.toggle('on', c.dataset.preset === v.preset));
+  const msg = $('variantmsg');
+  if (msg) { msg.className = 'hint ok'; msg.textContent = '✅ ' + v.name + ' style preview me lag gaya.' + (download ? ' MP4 ban raha hai…' : ' Achha lage toh usi card se download karo.'); }
+  if (download && S.project) setTimeout(() => $('make').click(), 80);
+}
+function makeVariants() {
+  const grid = $('variantgrid'), msg = $('variantmsg');
+  if (!S.project || !grid) { if (msg) { msg.className = 'hint err'; msg.textContent = 'Pehle gaana + lyrics daalo, phir 5 style banenge.'; } return; }
+  grid.innerHTML = '';
+  let made = 0;
+  VARIANTS.forEach((v) => {
+    let proj = null;
+    try { proj = buildProjectFor(v.preset); } catch (e) { console.error(e); }
+    if (!proj) return;
+    const card = document.createElement('div'); card.className = 'variant-card' + (S.preset === v.preset ? ' on' : ''); card.dataset.preset = v.preset;
+    const thumb = document.createElement('div'); thumb.className = 'variant-thumb'; thumb.title = v.name + ' preview dekho';
+    thumb.style.aspectRatio = proj.width + '/' + proj.height;
+    const inner = document.createElement('div'); inner.style.width = proj.width + 'px'; inner.style.height = proj.height + 'px';
+    thumb.appendChild(inner);
+    const name = document.createElement('b'); name.textContent = v.name;
+    const row = document.createElement('div'); row.className = 'row';
+    const prev = document.createElement('button'); prev.type = 'button'; prev.className = 'btn ghost'; prev.textContent = '👀 Preview';
+    const dl = document.createElement('button'); dl.type = 'button'; dl.className = 'btn primary'; dl.textContent = '⬇️ Ye wala';
+    prev.addEventListener('click', () => selectVariant(v, false));
+    dl.addEventListener('click', () => selectVariant(v, true));
+    thumb.addEventListener('click', () => selectVariant(v, false));
+    row.append(prev, dl); card.append(thumb, name, row); grid.appendChild(card);
+    // Actual engine frame as thumbnail (exact lyrics, same layout phone/desktop)
+    requestAnimationFrame(() => {
+      try {
+        const k = thumb.clientWidth / proj.width;
+        inner.style.transform = 'scale(' + k + ')';
+        const lcv = LCV.create(proj, inner);
+        lcv.renderFrame(proj.duration * 0.45);
+      } catch (e) { console.error(e); }
+    });
+    made++;
+  });
+  if (msg) { msg.className = 'hint ok'; msg.textContent = '🎨 ' + made + ' style ready hai. Card tap karke preview dekho, jo achha lage uska ⬇️ Ye wala dabao — wahi style MP4 download hoga.'; }
+  return made;
+}
+if ($('variantsgo')) $('variantsgo').addEventListener('click', makeVariants);
+if ($('variantnext')) $('variantnext').addEventListener('click', () => {
+  if (!S.project) return;
+  if (!$('variantgrid').children.length) makeVariants();
+  const cur = VARIANTS.findIndex((v) => v.preset === S.preset);
+  selectVariant(VARIANTS[(cur + 1 + VARIANTS.length) % VARIANTS.length], false);
+});
+window.__lcvVariants = { list: VARIANTS, make: makeVariants, select: selectVariant };
 
 // ------------------------------------------------------------------ boot
 markMethod(); updateLyrNums(); fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
@@ -1601,7 +1680,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '14';
+  var APP_VERSION = '18';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
@@ -1658,7 +1737,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=18', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {

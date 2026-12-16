@@ -7,7 +7,7 @@
 <title>Love in Code Studio — lyrics typed as code</title>
 <meta name="description" content="Love in Code Studio by Abhishek: gaana daalo, lyrics daalo, Whisper sync karega aur vertical video banega jisme lyrics code ki tarah type hote hain. Sab browser me, kuch upload nahi hota.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cdefs%3E%3ClinearGradient id='g' x1='0' y1='0' x2='1' y2='1'%3E%3Cstop stop-color='%2338e8ff'/%3E%3Cstop offset='1' stop-color='%23ff5cd6'/%3E%3C/linearGradient%3E%3C/defs%3E%3Crect width='64' height='64' rx='15' fill='url(%23g)'/%3E%3Cpath d='M18 43V21l20 11-20 11z' fill='%2306070c'/%3E%3C/svg%3E">
-<link rel="stylesheet" href="studio.css?v=15">
+<link rel="stylesheet" href="studio.css?v=18">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -19,7 +19,7 @@
       <span class="brand-name">Love in <b>Code</b> Studio</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v15</span>
+      <span class="local-badge" id="appversion" title="App version">v18</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <div class="lang" role="group" aria-label="Language">
         <button data-l="hi" type="button">Hinglish</button>
@@ -136,9 +136,9 @@
           <p class="hint" data-t="lyr_whisper_hint" style="margin-top:6px"></p>
         </div>
         <div id="transcriptbox" hidden style="margin-top:10px">
-          <label class="l" for="transcript">Transcript paste karo — timestamp ke saath (YouTube / SRT / VTT / LRC)</label>
+          <label class="l" for="transcript">Transcript paste karo — koi bhi language, English/Roman me convert + timestamp timing match (YouTube / SRT / VTT / LRC)</label>
           <textarea id="transcript" rows="5" spellcheck="false" placeholder="0:01 Avalude Karimashi Mizhi Undallo&#10;0:04 Mizhikal Nirayunna Mizhi Undallo&#10;&#10;ya SRT/VTT pura paste karo — timing apne aap lag jayegi"></textarea>
-          <button class="btn pink wide" id="transcriptgo" type="button" style="margin-top:8px">📜 Transcript se lyrics + timing lagao</button>
+          <button class="btn pink wide" id="transcriptgo" type="button" style="margin-top:8px">📜 Transcript Roman + timing lagao</button>
           <p class="hint" id="transcriptmsg" aria-live="polite"></p>
         </div>
         <div class="editor" style="margin-top:10px">
@@ -256,7 +256,7 @@
         <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 Secure API Key Store — sabhi keys <small id="keystoreversion">v15</small></span><span id="apikeystatus" class="secure-key-status">○ Koi key saved nahi hai</span></div>
+          <div class="secure-key-head"><span>🔐 Secure API Key Store — sabhi keys <small id="keystoreversion">v18</small></span><span id="apikeystatus" class="secure-key-status">○ Koi key saved nahi hai</span></div>
           <label class="l" for="apikeyname">Key ka naam (apna naam do)</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Jaise: Meri Gemini key, College OpenAI">
           <label class="l" for="apiprovider">API provider chuno</label>
@@ -284,7 +284,7 @@
         </div>
         <div id="agentmsg" class="hint" aria-live="polite"></div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Bas task likho — agent apne aap chalega <small>v15</small></span></div>
+          <div class="secure-key-head"><span>▶️ Bas task likho — agent apne aap chalega <small>v18</small></span></div>
           <p class="hint">Koi agent ya key chunna nahi hai. Task likho ya YouTube link paste karo — sahi agent aur saved key apne aap chun ke kaam start ho jayega. <b>Saved API keys update me delete nahi hoti</b> — woh sirf tumhare browser me safe rehti hain.</p>
           <p class="hint" id="autotaskstatus" aria-live="polite">🤖 Auto mode ready hai.</p>
           <label class="l" for="tasktext">Task likho (likhte hi auto chalega)</label>
@@ -348,6 +348,15 @@
           <span class="time"><b id="curt">0:00</b> / <span id="durt">0:30</span></span>
         </div>
         <button class="btn wide" id="make" type="button" disabled><span class="lbl"></span></button>
+        <div class="variant-box" aria-label="Style variants">
+          <p class="hint" style="margin:0 0 8px"><b>Edit achha nahi laga?</b> Ek click me 5 style ban jayenge — jo achha lage, wahi download karo.</p>
+          <div class="row">
+            <button class="btn pink" id="variantsgo" type="button" disabled>🎨 5 style banao</button>
+            <button class="btn ghost" id="variantnext" type="button" disabled>🔀 Style badlo</button>
+          </div>
+          <p class="hint" id="variantmsg" aria-live="polite"></p>
+          <div id="variantgrid" class="variant-grid" aria-label="5 style variants"></div>
+        </div>
         <label class="check"><input type="checkbox" id="inclaudio" checked><span data-t="l_audio"></span></label>
         <p class="hint" id="capmsg" aria-live="polite"></p>
         <div id="expbox" hidden>
@@ -393,19 +402,19 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script src="engine.js?v=15"></script>
-<script src="lcv-core.js?v=15"></script>
-<script src="roman.js?v=15"></script>
-<script src="synced.js?v=15"></script>
-<script src="mp4mux.js?v=15"></script>
-<script src="exporter.js?v=15"></script>
-<script src="agents-api.js?v=15"></script>
-<script src="cipher-core.js?v=15"></script>
-<script src="whisper-chain.js?v=15"></script>
-<script src="transcript.js?v=15"></script>
-<script src="bg-skills.js?v=15"></script>
-<script src="app.js?v=15"></script>
-<script src="keystore-fallback.js?v=15"></script>
-<script src="agenttask-fallback.js?v=15"></script>
+<script src="engine.js?v=18"></script>
+<script src="lcv-core.js?v=18"></script>
+<script src="roman.js?v=18"></script>
+<script src="synced.js?v=18"></script>
+<script src="mp4mux.js?v=18"></script>
+<script src="exporter.js?v=18"></script>
+<script src="agents-api.js?v=18"></script>
+<script src="cipher-core.js?v=18"></script>
+<script src="whisper-chain.js?v=18"></script>
+<script src="transcript.js?v=18"></script>
+<script src="bg-skills.js?v=18"></script>
+<script src="app.js?v=18"></script>
+<script src="keystore-fallback.js?v=18"></script>
+<script src="agenttask-fallback.js?v=18"></script>
 </body>
 </html>

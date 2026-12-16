@@ -30,7 +30,11 @@
    return sort(out);
  }
  function sort(a){return a.filter(x=>x.t!=null&&x.text).sort((x,y)=>x.t-y.t);}
+ function romanizeLines(lines,romanFn){
+   return (lines||[]).map(l=>{const original=l.text;const text=romanFn?romanFn(original):original;
+     return Object.assign({},l,{text,original});});
+ }
  function toLrc(lines){return lines.map(l=>{const mm=String(Math.floor(l.t/60)).padStart(2,'0'),ss=(l.t%60).toFixed(2).padStart(5,'0');return `[${mm}:${ss}] ${l.text}`;}).join('\n');}
- const api={parseTranscript,toLrc,parseTimestamp:ts};
+ const api={parseTranscript,toLrc,romanizeLines,parseTimestamp:ts};
  if(typeof module!=='undefined'&&module.exports)module.exports=api; root.TranscriptPaste=api;
 })(typeof window!=='undefined'?window:globalThis);
