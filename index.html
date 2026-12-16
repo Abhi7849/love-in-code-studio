@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=60">
-<link rel="icon" href="icon.svg?v=60" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=60">
-<link rel="preload" as="script" href="engine.js?v=60">
-<link rel="preload" as="script" href="app.js?v=60">
+<link rel="manifest" href="manifest.json?v=62">
+<link rel="icon" href="icon.svg?v=62" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=62">
+<link rel="preload" as="script" href="engine.js?v=62">
+<link rel="preload" as="script" href="app.js?v=62">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v60</span>
+      <span class="local-badge" id="appversion" title="App version">v62</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
@@ -271,7 +271,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v60</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v62</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -298,7 +298,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v60</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v62</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -334,6 +334,7 @@
         <div id="improvesuggest" class="agent-detail" style="margin-top:10px" aria-live="polite"></div>
         <div class="row" style="margin-top:10px">
           <button class="btn primary" id="improverun" type="button">🚀 Chalao</button>
+          <button class="btn ghost" id="improverefresh" type="button" title="Pasand na aaye toh dusre update ideas lao">🔄 Naye ideas</button>
           <button class="btn ghost" id="improvequeuecopy" type="button">Copy</button>
         </div>
         <label class="l" for="improveidea">Idea</label>
@@ -416,18 +417,18 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script defer src="engine.js?v=60"></script>
-<script defer src="lcv-core.js?v=60"></script>
-<script defer src="roman.js?v=60"></script>
-<script defer src="synced.js?v=60"></script>
-<script defer src="mp4mux.js?v=60"></script>
-<script defer src="exporter.js?v=60"></script>
-<script defer src="mood.js?v=60"></script>
-<script defer src="app.js?v=60"></script>
+<script defer src="engine.js?v=62"></script>
+<script defer src="lcv-core.js?v=62"></script>
+<script defer src="roman.js?v=62"></script>
+<script defer src="synced.js?v=62"></script>
+<script defer src="mp4mux.js?v=62"></script>
+<script defer src="exporter.js?v=62"></script>
+<script defer src="mood.js?v=62"></script>
+<script defer src="app.js?v=62"></script>
 <script>
 /* v26 speed: heavy/non-critical background scripts idle-load, UI pehle */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
-function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=60';sc.async=false;document.body.appendChild(sc);});}
+function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=62';sc.async=false;document.body.appendChild(sc);});}
 function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);

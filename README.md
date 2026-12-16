@@ -1,3 +1,12 @@
+## v62
+- 🕘 **Recent me sirf top 3 gaane:** search box ke neeche Recent me ab sabse naye **3 gaane** hi rahenge — list lambi nahi hogi. Purani list me 3 se zyada gaane hon toh woh bhi khud top 3 par trim ho jayegi, naya gaana select karne par sabse purana hat jayega.
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
+## v61
+- 🔄 **Auto Improve me Refresh (Naye ideas) button:** Advanced → Auto Improve me ab **🔄 Naye ideas** button hai. Ideas pasand na aaye toh dabao — dusre update ideas aa jayenge. Har Refresh par pehle na dikhe hue 5 naye ideas aate hain (36 ideas ka pool), pool khatam hone par naya cycle shuru hota hai lekin abhi wale ideas turant repeat nahi hote.
+- ✋ Tumhare khud **Add** kiye ideas Refresh me kabhi delete nahi hote — woh queue me sabse upar safe rehte hain.
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v60
 - 🎬 **480p quality add:** Preview ke upar ab **480p / 720p / 1080p** chips — 480p matlab 480×854 video (desktop par 854×480), file chhota (~1.6 Mbps), data bachega. Choice yaad rahegi, Extra wale select me bhi 480p hai.
 - ✨ **Effects auto-best select:** gaana select karte hi mood ke hisaab se sabse achha effect combo khud lag jata hai — mood look (Romantic glow / Sad soft / Attitude mass / Lo-fi chill / Energetic neon / Python Trend) + particles + emoji bubble pops + duet colour (2 singer ho toh). Best Editing task me bhi effects auto-best hi chune jate hain; "480p me best editing karo" ya "chhota file banao" bolne par quality 480p ho jayegi, "effects band" bolne par simple video banega.

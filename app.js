@@ -2078,8 +2078,10 @@ async function autoFillYouTubeLink(song) {
   return url;
 }
 // ---- v58: recent songs history (ek tap me wahi gaana dobara) ----
+// v62: Recent me sirf top 3 gaane rahenge (sabse naye pehle).
 const RECENT_KEY = 'lcv_recent_songs_v1';
-function recentSongs() { try { const a = JSON.parse(localStorageGet(RECENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && x.trackName) : []; } catch (e) { return []; } }
+const RECENT_MAX = 3;
+function recentSongs() { try { const a = JSON.parse(localStorageGet(RECENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && x.trackName).slice(0, RECENT_MAX) : []; } catch (e) { return []; } }
 function saveRecentSong(hit) {
   try {
     const item = { trackName: hit.trackName || '', artistName: hit.artistName || '', albumName: hit.albumName || '',
@@ -2088,7 +2090,7 @@ function saveRecentSong(hit) {
       _src: hit._src || '', _ytId: hit._ytId || '', at: Date.now() };
     if (!item.trackName) return recentSongs();
     const key = normKey(item.trackName) + '|' + normKey(item.artistName);
-    const list = [item, ...recentSongs().filter((x) => normKey(x.trackName) + '|' + normKey(x.artistName) !== key)].slice(0, 8);
+    const list = [item, ...recentSongs().filter((x) => normKey(x.trackName) + '|' + normKey(x.artistName) !== key)].slice(0, RECENT_MAX);
     try { localStorageSet(RECENT_KEY, JSON.stringify(list)); }
     catch (e) { localStorageSet(RECENT_KEY, JSON.stringify(list.map((x) => ({ ...x, plainLyrics: '', syncedLyrics: '' })))); }
     renderRecentSongs();
@@ -2098,6 +2100,8 @@ function saveRecentSong(hit) {
 function renderRecentSongs() {
   const box = $('recentbox'), list = $('recentlist'); if (!box || !list) return;
   const items = recentSongs();
+  // v62 migration: purani list me 3 se zyada hon toh storage bhi top 3 par trim kar do
+  try { const raw = JSON.parse(localStorageGet(RECENT_KEY) || '[]'); if (Array.isArray(raw) && raw.filter((x) => x && x.trackName).length > RECENT_MAX) localStorageSet(RECENT_KEY, JSON.stringify(items)); } catch (e) {}
   box.hidden = !items.length; list.innerHTML = '';
   items.forEach((hit) => {
     const b = document.createElement('button'); b.type = 'button'; b.className = 'recent-chip';
@@ -3734,7 +3738,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '60';
+  var APP_VERSION = '62';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3809,7 +3813,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=60', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=62', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {
@@ -3850,18 +3854,92 @@ if ($('agentgrid')) {
 // state se (audio/lyrics/timing/export/keys count), auto-run silent.
 (function () {
   var QKEY = 'lcv_improve_queue';
-  var DEFAULT_IDEAS = ['Cover par apni photo lagana', 'Duet me singer ke naam ka label', 'Recent songs se ek-click playlist reel', 'Line timing drag karke badalna', '4K export (device support kare toh)'];
+  var SEENKEY = 'lcv_improve_seen_ideas';
+  // v61: Refresh (🔄 Naye ideas) — pasand na aaye toh dusre update ideas.
+  // Pool bada hai; refresh har baar pehle na dikhe hue 5 ideas deta hai,
+  // pool khatam ho toh cycle dobara (lekin abhi wale turant repeat nahi).
+  // User ke khud Add kiye ideas refresh me kabhi delete nahi hote.
+  var IDEA_POOL = [
+    'Cover par apni photo lagana',
+    'Duet me singer ke naam ka label',
+    'Recent songs se ek-click playlist reel',
+    'Line timing drag karke badalna',
+    '4K export (device support kare toh)',
+    'Reel caption + hashtags auto copy (gaana + artist ke saath)',
+    '15s hook version auto banana (sabse strong line se)',
+    'Album cover background blur look',
+    'Apni photo background slideshow (gaane ke saath)',
+    'Naam watermark stylish corner me',
+    'Chhota GIF preview export',
+    'Lyrics ki galti ek tap me theek karna (word fix)',
+    'Do gaano ka mashup transition ek reel me',
+    'Volume normalize — har reel ki awaaz ek level par',
+    'Intro silence auto skip (gaana seedha shuru)',
+    'Chorus loop — end se start smooth jud jaye',
+    'Emoji pack choose karna (hearts / stars / minimal)',
+    'Code style choose karna (Python / JavaScript / Java look)',
+    'Draft project save — baad me wahi edit kholo',
+    'Batch export — kai hisse ek saath video banao',
+    'Subtitle file (.srt) download lyrics ke saath',
+    'Chune hisse ka audio cut (mp3) download',
+    'Slow-mo reel 0.8x (awaaz saaf rahe)',
+    'Beat flash kam / zyada choose karna',
+    'Line entrance animation styles (slide / fade / pop)',
+    'Instagram safe-zone guide (text UI ke peeche na chhupe)',
+    'Ek tap share (WhatsApp / Instagram)',
+    'Hook line bada text cover par (pehli line highlight)',
+    'Countdown intro 3-2-1 reel shuru me',
+    'Karaoke word highlight aur strong',
+    'Font size auto — lambi line bhi frame me fit',
+    'Dark / light editor theme auto (gaane ke mood se)',
+    'Gaane ka best hissa cover par time stamp ke saath',
+    'Lyrics script ek tap badalna (Roman / Original / Dono)',
+    'Background me halki baarish / stars / snow effect choose karna',
+    'Video ke end me follow wala chhota outro'
+  ];
+  var DEFAULT_IDEAS = IDEA_POOL.slice(0, 5);
   var DONE_IDEAS = ['Recent songs history — ek tap me wahi gaana dobara', 'Cover thumbnail auto banana (reel ke liye)', 'Lyrics line tap karke timing theek karna', '1080p export quality option', 'Duet / 2 singer ke liye alag-alag colour', 'Chorus par editor colour change', 'Beat par line pop aur strong', 'Template gallery me aur reel styles', 'Ek click WhatsApp/Instagram share size', 'Song Finder: best 30s part auto suggest'];
   function queue() {
     var q = null;
     try { q = JSON.parse(localStorage.getItem(QKEY) || 'null'); } catch (e) {}
     if (!Array.isArray(q)) return DEFAULT_IDEAS.slice();
-    var kept = q.filter(function (x) { return DONE_IDEAS.indexOf(x) < 0; });
-    DEFAULT_IDEAS.forEach(function (d) { if (kept.indexOf(d) < 0) kept.push(d); });
-    return kept.slice(0, 50);
+    // v61: saved queue hi final hai — purane defaults zabardasti wapas
+    // nahi jodte, warna Refresh ke naye ideas ke saath purane ghus jayenge.
+    var kept = q.filter(function (x) { return typeof x === 'string' && x.trim() && DONE_IDEAS.indexOf(x) < 0; });
+    return (kept.length ? kept : DEFAULT_IDEAS.slice()).slice(0, 50);
   }
   function saveQueue(q) { try { localStorage.setItem(QKEY, JSON.stringify(q.slice(0, 50))); } catch (e) {} renderQueue(); }
   function renderQueue() { var el = document.getElementById('improvequeue'); if (el) el.textContent = queue().map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'); }
+  function seenIdeas() {
+    var v = null;
+    try { v = JSON.parse(localStorage.getItem(SEENKEY) || 'null'); } catch (e) {}
+    return Array.isArray(v) ? v.filter(function (x) { return IDEA_POOL.indexOf(x) >= 0; }) : [];
+  }
+  function saveSeen(v) { try { localStorage.setItem(SEENKEY, JSON.stringify(v.slice(-IDEA_POOL.length))); } catch (e) {} }
+  function refreshIdeas() {
+    var current = queue();
+    var custom = current.filter(function (x) { return IDEA_POOL.indexOf(x) < 0; }); // user ke apne ideas — hamesha safe
+    var currentAuto = current.filter(function (x) { return IDEA_POOL.indexOf(x) >= 0; });
+    var seen = seenIdeas();
+    currentAuto.forEach(function (x) { if (seen.indexOf(x) < 0) seen.push(x); });
+    var fresh = IDEA_POOL.filter(function (x) { return seen.indexOf(x) < 0 && currentAuto.indexOf(x) < 0; });
+    function shuffled(a) { for (var i = a.length - 1; i > 0; i--) { var j = Math.floor(Math.random() * (i + 1)); var t = a[i]; a[i] = a[j]; a[j] = t; } return a; }
+    var nextAuto;
+    if (fresh.length >= 5) {
+      nextAuto = shuffled(fresh).slice(0, 5);
+    } else { // pool khatam hone wala hai — bache hue naye pehle, phir naya cycle
+      var fill = shuffled(IDEA_POOL.filter(function (x) { return currentAuto.indexOf(x) < 0 && fresh.indexOf(x) < 0; }));
+      nextAuto = shuffled(fresh).concat(fill).slice(0, 5); // abhi wale turant repeat nahi
+      seen = currentAuto.slice();
+    }
+    nextAuto.forEach(function (x) { if (seen.indexOf(x) < 0) seen.push(x); });
+    saveSeen(seen);
+    var next = custom.concat(nextAuto).slice(0, 50);
+    saveQueue(next);
+    if (window.__lcvToast) window.__lcvToast('🔄 Naye ideas aa gaye — pasand na aaye toh phir Refresh dabao');
+    return next;
+  }
+  window.__lcvImprove = { queue: queue, refreshIdeas: refreshIdeas, ideaPool: IDEA_POOL.slice() };
   function check(id, label, ok, fix) { return { id: id, label: label, ok: !!ok, fix: fix }; }
   function keysCount() { try { var k = JSON.parse(localStorage.getItem('lcv_api_keys_v1') || '[]'); return Array.isArray(k) ? k.length : 0; } catch (e) { return 0; } }
   function run(manual) {
@@ -3897,7 +3975,7 @@ if ($('agentgrid')) {
     else if (app.buf && !lyrLines) sug.push('Audio ready hai, lyrics ke liye Whisper dabao aur kahan se kahan tak chuno — usi hisse ke lyrics ban jayenge.');
     else if (app.buf && lyrLines && !app.asrRel) sug.push('Gaana + lyrics ready hain — timing lagte hi Play dabao, typing audio ke saath chalegi.');
     else if (make && !make.disabled) sug.push('Sab ready hai — Play karke dekho, pasand aaye toh video download kar lo. Hissa badalna ho toh Kahan se / Kahan tak se badlo.');
-    sug.push('Aage ke improvements queue me hain — ek-ek karke add honge. Apna idea bhi Add kar sakte ho.');
+    sug.push('Aage ke improvements queue me hain — pasand na aaye toh 🔄 Naye ideas dabao, dusre update ideas aa jayenge. Apna idea bhi Add kar sakte ho, woh Refresh me delete nahi hoga.');
     var el = document.getElementById('improvesuggest');
     if (el) el.innerHTML = '<b>🚀 Auto Improve report</b>' + (applied.length ? '<p>Khud theek kiya: ' + applied.join(' · ') + '</p>' : '<p>Safe settings sab sahi hain, kuch badalna nahi pada.</p>') + sug.map(function (x) { return '<p>• ' + x.replace(/</g, '&lt;') + '</p>'; }).join('');
     if (manual && window.__lcvToast) window.__lcvToast('🚀 Auto Improve check ho gaya');
@@ -3906,6 +3984,8 @@ if ($('agentgrid')) {
   if (runBtn) { renderQueue(); setTimeout(function () { run(false); }, 1200); runBtn.addEventListener('click', function () { run(true); }); }
   var add = document.getElementById('improveadd');
   if (add) add.addEventListener('click', function () { var v = document.getElementById('improveidea').value.trim(); if (!v) return; var q = queue(); q.unshift(v); saveQueue(q); document.getElementById('improveidea').value = ''; });
+  var refresh = document.getElementById('improverefresh');
+  if (refresh) refresh.addEventListener('click', function () { refreshIdeas(); });
   var copy = document.getElementById('improvequeuecopy');
   if (copy) copy.addEventListener('click', function () { if (navigator.clipboard) navigator.clipboard.writeText(queue().join('\n')); if (window.__lcvToast) window.__lcvToast('Ideas queue copy ho gayi 📋'); });
 })();
