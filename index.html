@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=57">
-<link rel="icon" href="icon.svg?v=57" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=57">
-<link rel="preload" as="script" href="engine.js?v=57">
-<link rel="preload" as="script" href="app.js?v=57">
+<link rel="manifest" href="manifest.json?v=58">
+<link rel="icon" href="icon.svg?v=58" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=58">
+<link rel="preload" as="script" href="engine.js?v=58">
+<link rel="preload" as="script" href="app.js?v=58">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v57</span>
+      <span class="local-badge" id="appversion" title="App version">v58</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
@@ -99,6 +99,7 @@
             <div style="margin-top:12px">
               <label class="l" for="songsearch">🔎 Gaana search</label>
               <input id="songsearch" type="search" autocomplete="off" placeholder="Gaana type karo… jaise Kalyani" style="width:100%">
+              <div id="recentbox" hidden style="margin-top:8px"><span class="hint">🕘 Recent:</span> <span id="recentlist"></span></div>
             </div>
             <div style="margin-top:12px">
               <label class="l" for="yturl"><span data-t="l_yt"></span></label>
@@ -197,6 +198,7 @@
           <button class="btn ghost" type="button" data-tpl="lofi">🌙 Lo-fi</button>
           <button class="btn ghost" type="button" data-tpl="trend">🐍 Python Trend</button>
         </div>
+        <div class="row" style="margin-top:12px"><button class="btn ghost" id="duetbtn" type="button">👥 Duet colour: Off</button></div>
         <label class="l" for="layoutmode" style="margin-top:12px">Layout</label>
         <div class="row" id="layoutbtns" role="group" aria-label="Layout">
           <button class="btn ghost on" type="button" data-layout="phone">📱 Phone</button>
@@ -248,6 +250,11 @@
           <div class="bar"><div id="asrbar"></div></div>
           <div class="hint" id="asrmsg" aria-live="polite"></div>
         </div>
+        <button class="btn ghost wide" id="linetapbtn" type="button" style="margin-top:10px">👆 Line tap karke timing theek karo</button>
+        <div id="linetapbox" hidden style="margin-top:8px">
+          <p class="hint">Gaana chalao, phir jis line par tap karoge uski timing wahi pal ho jayegi. Line tap karne se gaana wahi se chalega bhi. −/+ se 0.1s aage-peeche.</p>
+          <div id="linetaplist"></div>
+        </div>
         <div id="timemsg" class="hint" aria-live="polite"></div>
       </section>
 
@@ -263,7 +270,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v57</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v58</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -290,7 +297,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v57</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v58</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -350,6 +357,12 @@
           <input type="range" id="scrub" min="0" max="1000" value="0" disabled aria-label="Timeline">
           <span class="time"><b id="curt">0:00</b> / <span id="durt">0:30</span></span>
         </div>
+        <div class="row" style="margin:10px 0" role="group" aria-label="Video quality">
+          <span class="hint" style="align-self:center">🎬 Quality</span>
+          <button class="btn ghost" id="q720" type="button">720p</button>
+          <button class="btn ghost" id="q1080" type="button">1080p ✨</button>
+          <button class="btn ghost" id="coverbtn" type="button" disabled>🖼️ Cover</button>
+        </div>
         <button class="btn wide" id="make" type="button" disabled><span class="lbl"></span></button>
         <div class="variant-box" aria-label="Style variants">
           
@@ -401,18 +414,18 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script defer src="engine.js?v=57"></script>
-<script defer src="lcv-core.js?v=57"></script>
-<script defer src="roman.js?v=57"></script>
-<script defer src="synced.js?v=57"></script>
-<script defer src="mp4mux.js?v=57"></script>
-<script defer src="exporter.js?v=57"></script>
-<script defer src="mood.js?v=57"></script>
-<script defer src="app.js?v=57"></script>
+<script defer src="engine.js?v=58"></script>
+<script defer src="lcv-core.js?v=58"></script>
+<script defer src="roman.js?v=58"></script>
+<script defer src="synced.js?v=58"></script>
+<script defer src="mp4mux.js?v=58"></script>
+<script defer src="exporter.js?v=58"></script>
+<script defer src="mood.js?v=58"></script>
+<script defer src="app.js?v=58"></script>
 <script>
 /* v26 speed: heavy/non-critical background scripts idle-load, UI pehle */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
-function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=57';sc.async=false;document.body.appendChild(sc);});}
+function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=58';sc.async=false;document.body.appendChild(sc);});}
 function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);

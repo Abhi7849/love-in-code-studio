@@ -1,3 +1,11 @@
+## v58
+- 🕘 **Recent songs history:** gaana select karte hi recent me save ho jata hai (cover photo ke saath, 8 gaane tak) — ek tap me wahi gaana dobara, lyrics/link/audio automatic.
+- 🖼️ **Cover thumbnail auto:** Preview ke paas **Cover** button — reel ke liye 1080×1920 PNG cover khud ban kar download hoga (video wala frame + gaane ka naam/artist + album cover photo).
+- 👆 **Lyrics line tap timing:** Timing section me line list — gaana chalao aur sahi pal par line tap karo, usi line ki timing wahi ho jayegi. Line tap se gaana wahi se chalega bhi, −/+ se 0.1s theek kar sakte ho.
+- 🎬 **1080p quality:** Preview ke upar 720p / **1080p** chip — 1080×1920 video, zyada bitrate (~8 Mbps), choice yaad rahegi.
+- 👥 **Duet colour:** 2 singer wala gaana (artist me comma/&/feat ya lyrics me Male/Female) khud pehchan kar singer 1 💗 pink, singer 2 💙 cyan lines rang dega; Look section se khud On/Off bhi kar sakte ho.
+- Auto Improve queue ke 5 points pure hue, naye ideas queue me aaye. Frontend same simple, **saved API keys waise ke waise**.
+
 ## v57
 - 🚀 **Auto Improve suggestions check karke update:** purani queue ke ho chuke kaam (beat pop, template gallery, best-30s suggest) hataye, naye useful ideas aaye (recent songs history, cover thumbnail, lyrics line tap-timing, 1080p export, duet colours). Health ab asli state dikhati hai — audio, lyrics lines, timing, look/mood, download ready, saved keys count. Gaane ke mood wala look ab Trend par force nahi hota, aur auto-run chup-chaap chalta hai (toast/setting-change sirf manual Chalao par).
 - 🩺 **Error log fix:** har load par 'naya version mila' error log me jaakar hamesha '1 error hai' dikhata tha — update/recovery ab error count nahi hote, same error baar-baar count nahi hota, benign network/abort errors ignore hote hain, aur Saaf dabane par Auto Improve bhi turant saaf dikhata hai. Version mismatch (55 vs 56) bhi theek.

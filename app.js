@@ -150,7 +150,7 @@ function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
 const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
-            start: 0, len: 30, durMode: '30', pickedStart: false, projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
+            start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, pickedStart: false, projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
@@ -587,7 +587,7 @@ function waveTime(e){ const cv=$('wave'),r=cv.getBoundingClientRect(); return Ma
 $('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); scheduleMood(); }, 400); });
 $('title').addEventListener('input', () => { scheduleMood(); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 400); });
 if($('songname')) $('songname').addEventListener('input', scheduleMood);
-$('res').addEventListener('change', () => { S.presetPicked = true; rebuild(); });
+$('res').addEventListener('change', () => { S.presetPicked = true; localStorageSet('lcv_res', $('res').value); markQuality(); rebuild(); });
 $('shift').addEventListener('input', () => { S.shift = +$('shift').value; $('shiftv').textContent = S.shift.toFixed(2) + ' s'; fillRange($('shift')); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 150); });
 
 $('listen').addEventListener('click', () => {
@@ -1667,7 +1667,10 @@ async function autoGenerateLyrics(nameHint) {
     $('title').value = (got.track || name).slice(0, 28);
     msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
     // v43: gaana milte hi YouTube link bhi automatic box me aa jaye
-    const songObj = {
+    S.songTitle = cleanTrack || title; S.songArtist = hit.artistName || '';
+  S.artwork = hit.artwork || (hit._ytId ? 'https://i.ytimg.com/vi/' + hit._ytId + '/hqdefault.jpg' : '');
+  saveRecentSong(hit); autoDuet(hit.artistName, plain);
+  const songObj = {
       trackName: got.track || name,
       artistName: got.title && got.track && got.title.endsWith(' - ' + got.track)
         ? got.title.slice(0, -(' - ' + got.track).length) : '',
@@ -1752,11 +1755,11 @@ function rankSuggestions(hits, q) {
     const richness = (h.syncedLyrics ? 4 : 0) + (h.plainLyrics ? 3 : 0) +
       (h._src === 'itunes' ? 2 : h._src === 'youtube' ? 1 : 0);
     if (!prev || richness > prev._rich) {
-      if (prev) { h.albumName = h.albumName || prev.albumName; h.duration = h.duration || prev.duration; }
+      if (prev) { h.albumName = h.albumName || prev.albumName; h.duration = h.duration || prev.duration; h.artwork = h.artwork || prev.artwork; h._ytId = h._ytId || prev._ytId; }
       h._rich = richness; seen.set(key, h);
     } else if (prev) {
       prev.albumName = prev.albumName || h.albumName;
-      prev.duration = prev.duration || h.duration;
+      prev.duration = prev.duration || h.duration; prev.artwork = prev.artwork || h.artwork;
       if (!prev._ytId && h._ytId) prev._ytId = h._ytId;
     }
   }
@@ -1813,6 +1816,7 @@ async function fetchItunesSongs(q, signal) {
       if (!r.trackName) continue;
       out.push({ trackName: r.trackName, artistName: r.artistName || '',
         albumName: r.collectionName || '', duration: Math.round((r.trackTimeMillis || 0) / 1000),
+        artwork: (r.artworkUrl100 || '').replace('100x100', '600x600'),
         plainLyrics: '', syncedLyrics: '', _src: 'itunes' });
     }
     if (out.length >= 8) break;
@@ -1867,7 +1871,7 @@ async function fetchSuggestions(q, signal) {
         return { trackName: cleanTrackName(parsed.tracks[0] || v.title),
           artistName: v.author || parsed.artists[0] || '', albumName: '',
           duration: v.duration || 0, plainLyrics: '', syncedLyrics: '',
-          _src: 'youtube', _ytId: v.id, _ytTitle: v.title };
+          _src: 'youtube', _ytId: v.id, _ytTitle: v.title, artwork: 'https://i.ytimg.com/vi/' + v.id + '/hqdefault.jpg' };
       });
       all = all.concat(ytHits);
       out = rankSuggestions(all, q);
@@ -1987,6 +1991,52 @@ async function autoFillYouTubeLink(song) {
   }
   return url;
 }
+// ---- v58: recent songs history (ek tap me wahi gaana dobara) ----
+const RECENT_KEY = 'lcv_recent_songs_v1';
+function recentSongs() { try { const a = JSON.parse(localStorageGet(RECENT_KEY) || '[]'); return Array.isArray(a) ? a.filter((x) => x && x.trackName) : []; } catch (e) { return []; } }
+function saveRecentSong(hit) {
+  try {
+    const item = { trackName: hit.trackName || '', artistName: hit.artistName || '', albumName: hit.albumName || '',
+      duration: hit.duration || 0, artwork: hit.artwork || (hit._ytId ? 'https://i.ytimg.com/vi/' + hit._ytId + '/hqdefault.jpg' : ''),
+      plainLyrics: String(hit.plainLyrics || '').slice(0, 12000), syncedLyrics: String(hit.syncedLyrics || '').slice(0, 16000),
+      _src: hit._src || '', _ytId: hit._ytId || '', at: Date.now() };
+    if (!item.trackName) return recentSongs();
+    const key = normKey(item.trackName) + '|' + normKey(item.artistName);
+    const list = [item, ...recentSongs().filter((x) => normKey(x.trackName) + '|' + normKey(x.artistName) !== key)].slice(0, 8);
+    try { localStorageSet(RECENT_KEY, JSON.stringify(list)); }
+    catch (e) { localStorageSet(RECENT_KEY, JSON.stringify(list.map((x) => ({ ...x, plainLyrics: '', syncedLyrics: '' })))); }
+    renderRecentSongs();
+    return list;
+  } catch (e) { return []; }
+}
+function renderRecentSongs() {
+  const box = $('recentbox'), list = $('recentlist'); if (!box || !list) return;
+  const items = recentSongs();
+  box.hidden = !items.length; list.innerHTML = '';
+  items.forEach((hit) => {
+    const b = document.createElement('button'); b.type = 'button'; b.className = 'recent-chip';
+    b.title = [hit.artistName, hit.trackName].filter(Boolean).join(' - ');
+    if (hit.artwork) { const im = document.createElement('img'); im.src = hit.artwork; im.alt = ''; im.loading = 'lazy'; im.onerror = () => im.remove(); b.appendChild(im); }
+    const s = document.createElement('span'); s.textContent = hit.trackName; b.appendChild(s);
+    b.addEventListener('click', () => pickSuggestion(hit));
+    list.appendChild(b);
+  });
+}
+// ---- v58: duet / 2 singer alag colour (auto detect + manual toggle) ----
+function duetDetect(artist, lyrics) {
+  const a = String(artist || '');
+  const parts = a.split(/\s*,\s*|\s+&\s+|\s+feat\.?\s+|\s+ft\.?\s+|\s+x\s+|\s+vs\.?\s+/i).filter((x) => x.trim().length > 1);
+  if (parts.length >= 2) return true;
+  const l = String(lyrics || '');
+  if (/\b(male|female|boy|girl|singer\s*[12]|duet)\b/i.test(l) && /\[[^\]]*(male|female|boy|girl|singer|duet)[^\]]*\]|\((male|female|boy|girl)\)/i.test(l)) return true;
+  const labels = new Set([...l.matchAll(/^\s*\[([^\]]{2,30})\]\s*$/gm)].map((m) => m[1].trim().toLowerCase()));
+  return labels.size >= 2;
+}
+function markDuetBtn() { const b = $('duetbtn'); if (b) { b.textContent = '👥 Duet colour: ' + (S.duetOn ? 'On 💗💙' : 'Off'); b.classList.toggle('on', !!S.duetOn); } }
+function autoDuet(artist, lyrics) {
+  if (!S.duetManual && duetDetect(artist, lyrics)) S.duetOn = true;
+  markDuetBtn();
+}
 function pickSuggestion(hit) {
   const cleanTrack = cleanTrackName(hit.trackName) || hit.trackName || '';
   const title = [hit.artistName, cleanTrack].filter(Boolean).join(' - ');
@@ -2072,7 +2122,9 @@ function attachSongSuggest(input) {
     hits.forEach((hit, i) => {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'suggest-item'; b.setAttribute('role', 'option');
-      const ico = document.createElement('span'); ico.className = 'suggest-ico'; ico.textContent = '🎵';
+      const ico = document.createElement('span'); ico.className = 'suggest-ico';
+      if (hit.artwork) { const im = document.createElement('img'); im.src = hit.artwork; im.alt = ''; im.loading = 'lazy'; im.style.cssText = 'width:42px;height:42px;border-radius:10px;object-fit:cover;display:block'; im.onerror = () => { ico.textContent = '🎵'; }; ico.appendChild(im); }
+      else ico.textContent = '🎵';
       const main = document.createElement('span'); main.className = 'suggest-main';
       const t = document.createElement('b'); t.textContent = hit.trackName || '';
       const sub = document.createElement('small');
@@ -2482,6 +2534,7 @@ function buildProjectFor(preset) {
   const { W, H } = aspectSize();
   const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30 });
   if (layoutMode() === 'desktop') { mp.project.desktop = true; mp.project.style = Object.assign({}, mp.project.style || {}, { layout: 'ide', family: 'ide', cam: { tilt: { y: 0, x: 0, z: 0 }, baseTilt: { y: 0, x: 0, z: 0 }, drift: 0, shake: 0, kick: 0.3, punch: 0.038 }, font: { size: 40, lineH: 64, charsAcross: 34 } }); }
+  mp.project.duet = !!S.duetOn; // v58 duet colours engine me
   LCVCore.attachTypingSchedule(mp.project, rel);
   return mp.project;
 }
@@ -2493,7 +2546,7 @@ function rebuild() {
   S.project = null;
   try { S.project = buildProjectFor(S.preset); } catch (e) { console.error(e); }
   S.projectStart = S.start; S.projectLen = S.len;
-  mount(); updateTimeMsg(); updateStepStates(); updateFilePrev();
+  mount(); updateTimeMsg(); updateStepStates(); updateFilePrev(); if (typeof renderLineTap === 'function') renderLineTap();
   $('durt').textContent = fmt(S.project ? S.project.duration : S.len);
   fillRange($('scrub'));
 }
@@ -2517,6 +2570,7 @@ function mount() {
   root.style.transform = ''; root.innerHTML = '';
   $('pvempty').hidden = !!S.project; $('make').disabled = $('scrub').disabled = !S.project; $('play').disabled = !S.project && !S.buf && !$('lyrics').value.trim();
   if ($('variantsgo')) $('variantsgo').disabled = $('variantnext').disabled = !S.project;
+  if ($('coverbtn')) $('coverbtn').disabled = !S.project;
   if (!S.project) {
     S.lcv = null; S.stage = null; $('capmsg').textContent = '';
     $('curt').textContent = '0:00'; $('durt').textContent = fmt(S.len);
@@ -2721,8 +2775,169 @@ if ($('variantnext')) $('variantnext').addEventListener('click', () => {
 });
 window.__lcvVariants = { list: VARIANTS, make: makeVariants, select: selectVariant };
 
+
+// ---- v58: 1080p quality chips (720/1080, choice yaad rahegi) ----
+function markQuality() {
+  const v = $('res') ? $('res').value : '720';
+  if ($('q720')) $('q720').classList.toggle('on', v === '720');
+  if ($('q1080')) $('q1080').classList.toggle('on', v === '1080');
+}
+function setQuality(v) {
+  if (!$('res')) return;
+  $('res').value = String(v); localStorageSet('lcv_res', String(v)); markQuality(); rebuild();
+  const { W, H } = aspectSize();
+  toast('🎬 Quality ' + v + 'p — video ' + W + '×' + H + ' banega');
+}
+if ($('q720')) $('q720').addEventListener('click', () => setQuality(720));
+if ($('q1080')) $('q1080').addEventListener('click', () => setQuality(1080));
+if ($('duetbtn')) $('duetbtn').addEventListener('click', () => {
+  S.duetOn = !S.duetOn; S.duetManual = true; markDuetBtn(); rebuild();
+  toast(S.duetOn ? '👥 Duet colour On — singer 1 💗 singer 2 💙' : '👥 Duet colour Off');
+});
+
+// ---- v58: cover thumbnail auto (reel ke liye PNG) ----
+function coverFileName() {
+  const base = (S.songTitle || $('title').value || 'love-in-code').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'love-in-code';
+  return base + '-cover.png';
+}
+async function makeCover() {
+  if (!S.project || !S.stage || !S.lcv) { toast('Pehle gaana + lyrics daalo, phir cover banega'); return null; }
+  const btn = $('coverbtn'); if (btn) btn.disabled = true;
+  try {
+    const proj = S.project;
+    const t = Math.max(0, Math.min(proj.duration - 0.2, Math.max(previewStartT(), proj.duration * 0.35)));
+    S.lcv.renderFrame(t); updateOverlay(t);
+    const tmp = document.createElement('canvas'); tmp.width = proj.width; tmp.height = proj.height;
+    await LCVExport.drawStage(tmp.getContext('2d'), S.stage, proj.width, proj.height, 'none');
+    // cover hamesha bada: phone 1080×1920, desktop 1920×1080
+    const W = proj.width >= proj.height ? 1920 : 1080, H = proj.width >= proj.height ? 1080 : 1920;
+    const draw = async (withArt) => {
+      const cv = document.createElement('canvas'); cv.width = W; cv.height = H;
+      const x = cv.getContext('2d');
+      x.drawImage(tmp, 0, 0, W, H);
+      const g = x.createLinearGradient(0, H * 0.55, 0, H);
+      g.addColorStop(0, 'rgba(0,0,0,0)'); g.addColorStop(1, 'rgba(0,0,0,0.78)');
+      x.fillStyle = g; x.fillRect(0, 0, W, H);
+      if (withArt && S.artwork) {
+        const im = await new Promise((res) => { const i = new Image(); i.crossOrigin = 'anonymous'; i.onload = () => res(i); i.onerror = () => res(null); i.src = S.artwork; });
+        if (im) {
+          const s = Math.round(W * 0.24), px = W - s - Math.round(W * 0.05), py = Math.round(H * 0.04), r = Math.round(s * 0.14);
+          x.save(); x.beginPath(); x.roundRect(px, py, s, s, r); x.clip();
+          x.drawImage(im, px, py, s, s); x.restore();
+          x.strokeStyle = 'rgba(255,255,255,0.65)'; x.lineWidth = 4; x.beginPath(); x.roundRect(px, py, s, s, r); x.stroke();
+        }
+      }
+      const title = (S.songTitle || $('title').value || 'Love in Code').trim();
+      x.fillStyle = '#ffffff'; x.textAlign = 'left';
+      x.shadowColor = 'rgba(0,0,0,0.8)'; x.shadowBlur = 24;
+      let fs = Math.round(W * 0.085);
+      x.font = '800 ' + fs + 'px system-ui, sans-serif';
+      while (x.measureText(title).width > W * 0.88 && fs > 30) { fs -= 4; x.font = '800 ' + fs + 'px system-ui, sans-serif'; }
+      x.fillText(title, W * 0.06, H * 0.88);
+      x.font = '600 ' + Math.round(W * 0.04) + 'px system-ui, sans-serif'; x.fillStyle = '#ffd7ef';
+      x.fillText([S.songArtist, '❤️ Love in Code'].filter(Boolean).join('  ·  '), W * 0.06, H * 0.88 + Math.round(W * 0.065));
+      return cv;
+    };
+    let blob = null;
+    try { blob = await new Promise((res) => draw(true).then((cv) => cv.toBlob(res, 'image/png')).catch(() => res(null))); } catch (e) { blob = null; }
+    if (!blob) blob = await new Promise((res) => draw(false).then((cv) => cv.toBlob(res, 'image/png')));
+    if (!blob) throw new Error('COVER_FAIL');
+    const a = document.createElement('a');
+    a.href = URL.createObjectURL(blob); a.download = coverFileName();
+    document.body.appendChild(a); a.click(); a.remove();
+    setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+    toast('🖼️ Cover ready — ' + W + '×' + H + ' PNG download ho gaya');
+    return blob;
+  } catch (e) {
+    console.error(e); toast('Cover nahi bana — ek baar phir try karo'); return null;
+  } finally {
+    if (btn) btn.disabled = !S.project;
+    if (S.project) showAt(+$('scrub').value / 1000 * S.project.duration);
+  }
+}
+if ($('coverbtn')) $('coverbtn').addEventListener('click', makeCover);
+
+// ---- v58: lyrics line tap karke timing theek karna ----
+function lineGroups(words) {
+  const groups = [];
+  (words || []).forEach((w, i) => {
+    const last = groups[groups.length - 1];
+    if (!last || last.line !== w.line) groups.push({ line: w.line, idx: [i], start: w.start, end: w.end, text: w.w });
+    else { last.idx.push(i); last.end = Math.max(last.end, w.end); last.text += ' ' + w.w; }
+  });
+  return groups;
+}
+function adjustLineTiming(words, groupIdx, newStart, clipLen) {
+  const out = (words || []).map((w) => ({ ...w }));
+  const groups = lineGroups(out);
+  const g = groups[groupIdx]; if (!g) return out;
+  const dur = Math.max(0.1, g.end - g.start);
+  const prevEnd = groupIdx > 0 ? groups[groupIdx - 1].end + 0.05 : 0;
+  const nextStart = groupIdx < groups.length - 1 ? groups[groupIdx + 1].start - 0.05 : (clipLen || 30);
+  const target = Math.max(prevEnd, Math.min(Math.max(prevEnd, nextStart - dur), newStart)); // agli line se takraye nahi
+  const delta = target - g.start;
+  g.idx.forEach((i) => { out[i].start = +(out[i].start + delta).toFixed(3); out[i].end = +(out[i].end + delta).toFixed(3); });
+  return out;
+}
+function currentClipWords() {
+  let rel = relWords();
+  if ((!rel || !rel.length) && syncedTiming && window.SyncedLyrics) {
+    const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
+    const b = SyncedLyrics.buildSyncedWords(shiftedSyncedLines(), S.start, S.len, tr);
+    if (b.words.length >= 2) rel = b.words;
+  }
+  if (!rel || !rel.length) rel = evenClipWords();
+  return rel && rel.length ? rel.map((w) => ({ ...w })) : null;
+}
+function applyLineTiming(words) {
+  S.asrRel = words; S.asrClipStart = S.start; S.asrClipLen = S.len;
+  S.asrInfo = '👆 Line timing tumne theek ki hai'; S.method = 'auto'; markMethod();
+  autoHash = S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim();
+  rebuild(); renderLineTap();
+}
+function renderLineTap() {
+  const box = $('linetapbox'), list = $('linetaplist');
+  if (!box || !list || box.hidden) return;
+  const words = currentClipWords();
+  list.innerHTML = '';
+  if (!words) { list.innerHTML = '<p class="hint">Pehle gaana + lyrics daalo.</p>'; return; }
+  lineGroups(words).forEach((g, gi) => {
+    const row = document.createElement('button'); row.type = 'button'; row.className = 'linetap-row';
+    const b = document.createElement('b'); b.textContent = fmt(Math.max(0, g.start));
+    const s = document.createElement('span'); s.textContent = g.text;
+    const minus = document.createElement('i'); minus.textContent = '−';
+    const plus = document.createElement('i'); plus.textContent = '+';
+    row.append(b, s, minus, plus);
+    row.addEventListener('click', (e) => {
+      const cur = currentClipWords(); if (!cur) return;
+      const cg = lineGroups(cur)[gi]; if (!cg) return;
+      if (e.target === minus || e.target === plus) {
+        applyLineTiming(adjustLineTiming(cur, gi, cg.start + (e.target === plus ? 0.1 : -0.1), S.len));
+        return;
+      }
+      if (S.buf && aud.src && !aud.paused) {
+        // gaana chal raha hai: tap = is line ki timing abhi wala pal
+        applyLineTiming(adjustLineTiming(cur, gi, Math.max(0, aud.currentTime - S.start), S.len));
+        toast('👆 Line timing set: ' + fmt(Math.max(0, aud.currentTime - S.start)));
+      } else if (S.buf && aud.src) {
+        // gaana band hai: line tap = wahi se chalao, phir sahi pal par dobara tap
+        try { aud.currentTime = S.start + cg.start; aud.play(); S.playing = 'listen'; applyLang(); } catch (err) {}
+        toast('▶️ Line yahan se chal rahi hai — sahi pal par line dobara tap karo');
+      } else {
+        toast('Pehle gaana select karo (audio aayega), phir line tap timing chalegi');
+      }
+    });
+    list.appendChild(row);
+  });
+}
+if ($('linetapbtn')) $('linetapbtn').addEventListener('click', () => {
+  const box = $('linetapbox'); box.hidden = !box.hidden; renderLineTap();
+});
+window.__lcvV58 = { recentSongs, saveRecentSong, duetDetect, adjustLineTiming, lineGroups, makeCover, setQuality };
+
 // ------------------------------------------------------------------ boot
-markMethod(); updateLyrNums(); fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
+markMethod(); updateLyrNums();
+{ const savedRes = localStorageGet('lcv_res'); if (savedRes && $('res') && [...$('res').options].some((o) => o.value === savedRes)) $('res').value = savedRes; markQuality(); markDuetBtn(); renderRecentSongs(); } fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
 loadPresets().then(() => { rebuild(); }).catch((e) => { console.error(e); $('pvempty').textContent = 'Could not load presets.json: ' + e.message; });
 window.__lcvApp = S; window.__lcvRebuild = rebuild; window.__lcvToast = toast;   // error-finder recovery hooks
 })();
@@ -3023,7 +3238,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '57';
+  var APP_VERSION = '58';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3098,7 +3313,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=57', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=58', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {
@@ -3139,8 +3354,8 @@ if ($('agentgrid')) {
 // state se (audio/lyrics/timing/export/keys count), auto-run silent.
 (function () {
   var QKEY = 'lcv_improve_queue';
-  var DEFAULT_IDEAS = ['Recent songs history — ek tap me wahi gaana dobara', 'Cover thumbnail auto banana (reel ke liye)', 'Lyrics line tap karke timing theek karna', '1080p export quality option', 'Duet / 2 singer ke liye alag-alag colour'];
-  var DONE_IDEAS = ['Chorus par editor colour change', 'Beat par line pop aur strong', 'Template gallery me aur reel styles', 'Ek click WhatsApp/Instagram share size', 'Song Finder: best 30s part auto suggest'];
+  var DEFAULT_IDEAS = ['Cover par apni photo lagana', 'Duet me singer ke naam ka label', 'Recent songs se ek-click playlist reel', 'Line timing drag karke badalna', '4K export (device support kare toh)'];
+  var DONE_IDEAS = ['Recent songs history — ek tap me wahi gaana dobara', 'Cover thumbnail auto banana (reel ke liye)', 'Lyrics line tap karke timing theek karna', '1080p export quality option', 'Duet / 2 singer ke liye alag-alag colour', 'Chorus par editor colour change', 'Beat par line pop aur strong', 'Template gallery me aur reel styles', 'Ek click WhatsApp/Instagram share size', 'Song Finder: best 30s part auto suggest'];
   function queue() {
     var q = null;
     try { q = JSON.parse(localStorage.getItem(QKEY) || 'null'); } catch (e) {}
@@ -3170,6 +3385,8 @@ if ($('agentgrid')) {
       check('roman', 'Roman lyrics (English letters me)', !roman || roman.checked, function () { roman.checked = true; return 'Roman lyrics ON kar diya'; }),
       check('export', make && !make.disabled ? 'Video download ready' : 'Video abhi ready nahi (gaana + lyrics aate hi ready hoga)', !!(make && !make.disabled), null),
       check('keys', 'Saved API keys safe (' + keysCount() + ')', true, null),
+      check('recent', 'Recent songs history ready (' + (window.__lcvV58 ? window.__lcvV58.recentSongs().length : 0) + ' gaane)', true, null),
+      check('quality', 'Video quality ' + ((document.getElementById('res') || {}).value || '720') + 'p' + (app.duetOn ? ' · Duet colour On 💗💙' : ''), true, null),
       check('sw', 'Background auto-update (service worker)', 'serviceWorker' in navigator, null)
     ];
     var applied = [];

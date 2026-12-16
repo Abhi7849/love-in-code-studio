@@ -96,12 +96,14 @@
     return { text, segs, complete: text.length === line.len, frac };
   }
 
-  function codeHTML(text, segs, shell, python) {
+  function codeHTML(text, segs, shell, python, singer) {
     if (!text) return '';
     const cls = tokenize(text, shell, python);
     const err = new Array(text.length).fill(false);
     const hl = new Array(text.length).fill(false);
+    const duet = new Array(text.length).fill(-1); // v58 duet: lyric words singer colour me
     for (const sg of segs) {
+      if (singer != null && sg.c.w != null) for (let i = sg.s; i < sg.e; i++) duet[i] = singer;
       if (!sg.done) continue;
       for (let i = sg.s; i < sg.e; i++) { if (sg.c.err) err[i] = true; if (sg.c.hl) hl[i] = true; }
     }
@@ -110,8 +112,8 @@
       let j = i; while (j < text.length && hl[j] === hl[i]) j++;
       let inner = '', a = i;
       while (a < j) {
-        let b = a; while (b < j && cls[b] === cls[a] && err[b] === err[a]) b++;
-        inner += `<span class="c-${cls[a]}${err[a] ? ' e' : ''}">${esc(text.slice(a, b))}</span>`;
+        let b = a; while (b < j && cls[b] === cls[a] && err[b] === err[a] && duet[b] === duet[a]) b++;
+        inner += `<span class="c-${cls[a]}${err[a] ? ' e' : ''}${duet[a] >= 0 ? ' d' + duet[a] : ''}">${esc(text.slice(a, b))}</span>`;
         a = b;
       }
       html += hl[i] ? `<span class="hlbox">${inner}</span>` : inner;
@@ -149,12 +151,14 @@
     const FS = S.font.size, LH = S.font.lineH;
 
     // ---- normalise lines
+    let singerCount = 0;
     const lines = P.lines.map((l) => {
       const chunks = l.blank ? [] : l.chunks;
+      const singer = P.duet && !l.blank ? (singerCount++ % 2) : null; // v58 alternate lines = singer 1/2
       const len = chunks.reduce((a, c) => a + c.text.length, 0);
       return {
         blank: !!l.blank, chunks, len, indent: l.indent == null ? (l.blank ? 0 : (isTerm ? 0 : 1)) : l.indent,
-        error: l.error || null, out: l.out || null, outErr: !!l.outErr,
+        error: l.error || null, out: l.out || null, outErr: !!l.outErr, singer,
         ts: l.blank ? l.t : chunks[0].t0,
         te: l.blank ? l.t : chunks[chunks.length - 1].t1
       };
@@ -207,6 +211,7 @@
 .lcv .code{position:absolute;left:${X0}px}
 .lcv .c-head{color:${C.head}}.lcv .c-var{color:${C.var}}.lcv .c-prop{color:${C.prop}}.lcv .c-kw{color:${C.kw};font-style:italic}
 .lcv .c-str{color:${C.str}}.lcv .c-num{color:${C.num}}.lcv .c-com{color:${C.com};font-style:italic}
+.lcv .d0{color:#ff9ecb}.lcv .d1{color:#6ee7ff}.lcv .row.duet0 .ln{color:#ff9ecb}.lcv .row.duet1 .ln{color:#6ee7ff}
 .lcv .c-pun{color:${C.pun}}.lcv .c-brace{color:${C.brace}}.lcv .c-ws{color:${C.text}}.lcv .c-out{color:${C.out}}.lcv .c-oerr{color:${C.err}}
 ${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(10,FX.glow)}px currentColor,0 0 ${Math.min(26,FX.glow*2)}px currentColor}` : ''}
 .lcv .row.act .code span{text-shadow:0 0 12px currentColor,0 0 34px currentColor}
@@ -487,7 +492,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       let activeHTML = '', activeTyping = false, activeLine = null;
       rows.forEach((r, i) => {
         const o = getRow(i);
-        let html = '', pill = '', lnTxt = '', cls = 'row' + (i === act ? ' act' : '');
+        let html = '', pill = '', lnTxt = '', cls = 'row' + (i === act ? ' act' : '') + (r.line.singer != null ? ' duet' + r.line.singer : '');
         if (r.kind === 'out') {
           const L = r.line, n = Math.max(0, Math.floor((t - (L.te + OUT_DELAY)) / OUT_SPEED));
           const txt = L.out.slice(0, r.i < k - 1 ? L.out.length : n);
@@ -495,7 +500,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
           cls += ' outrow';
         } else if (r.line.chunks && r.line.chunks.length) {
           const tp = r.kind === 'tail' ? { text: wrap.tail, segs: [], complete: true } : typedPrefix(r.line, t);
-          html = codeHTML(tp.text, tp.segs, shell, python);
+          html = codeHTML(tp.text, tp.segs, shell, python, r.line.singer);
           if (i === act) { activeTyping = !tp.complete; activeLine = r.line; }
           if (r.line.error && tp.complete && t > r.line.te + 0.25) {
             const pu=smooth((t-(r.line.te+0.25))/0.28); pill = `<span class="pill" style="left:${Math.min(X0 + (r.line.indent * 2 + r.line.len) * cw + 40, Math.max(X0, X0 + longest * cw - 470))}px;opacity:${pu};transform:translateX(${(1-pu)*22}px) scale(${0.92+0.08*pu})">⊘ ${esc(r.line.error)}</span>`;
@@ -529,6 +534,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       // active band, cursor, reflection
       const ay = TOP + act * LH;
       const bandY = ay - (1-smooth(Math.min(1,Math.max(0,(t-(activeLine?activeLine.ts:t))/0.32))))*LH*0.55; band.style.top = bandY + 'px'; bar.style.top = bandY + 'px';
+      if (P.duet && activeLine && activeLine.singer != null) { const dc = activeLine.singer ? '#6ee7ff' : '#ff9ecb'; bar.style.background = dc; band.style.background = dc + '26'; }
       band.style.boxShadow = `0 0 ${Math.round(18 + 34 * beat)}px ${rgba(accent, 0.2 + 0.22 * beat, [190,130,255])},inset 0 0 14px rgba(255,255,255,${(0.07 + 0.12 * beat).toFixed(3)})`;
       refl.style.top = ay + LH + 'px';
       // v28 reflection disabled for readability
