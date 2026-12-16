@@ -1,10 +1,10 @@
-// Love in Code Studio service worker v32.
+// Love in Code Studio service worker v33.
 // Root-cause fix: purana SW fetch(e.request) HTTP cache se purana
 // index.html/app.js utha raha tha. NOTE: cache clear se localStorage ki
 // saved API keys kabhi delete nahi hoti — SW sirf Cache Storage saaf karta hai.
 // pahunch hi nahi raha tha. Ab har same-origin GET cache:'no-store' se
 // network se aata hai; cache sirf offline fallback hai.
-const CACHE = 'lcv-cache-v32';
+const CACHE = 'lcv-cache-v33';
 self.addEventListener('install', () => { self.skipWaiting(); });
 self.addEventListener('message', (e) => { if (e.data === 'SKIP_WAITING') self.skipWaiting(); });
 self.addEventListener('activate', (e) => {

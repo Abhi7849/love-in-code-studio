@@ -259,3 +259,7 @@ Step 1–5 clean with big clear buttons. Advanced/backend/agents/API-key/error/a
 
 ## v23 — One-screen simple
 Link/mp3 daalo → lyrics/look/timing/effects automatic → preview → download. Auto settings (Step 2–4) ek band box me, Advanced me agents/API keys/features safe. Backend web par nahi dikhta.
+
+
+## v33 — Auto download + awaaz saaf
+Export complete hote hi MP4 khud device me download hota hai (dusra tap nahi; iOS par Share/save, kyunki Safari auto-download nahi karta). Bina mp3 video bina awaaz banta hai — YouTube link se browser me gaana nahi aa sakta, sirf lyrics; awaaz ke liye mp3 chuno button result me bhi dikhta hai.

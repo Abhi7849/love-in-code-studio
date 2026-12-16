@@ -38,6 +38,7 @@ const STR = {
     asrcancel: 'Canceling…',
     capok: 'Your browser can create MP4 files.', capnoh264: 'This browser cannot encode H.264 video. Use Chrome or Edge (Android or computer).',
     capnoaac: 'No AAC encoder in this browser: the video is saved without sound. Add the song in Instagram or any editor.',
+    needmp3: '🔇 No song audio yet — pick the mp3 for sound. A YouTube link gives lyrics only, not the song.', pickmp3: '🎵 Pick mp3 for sound', autodl: '⬇️ Downloading to your device…', dlmanual: '⬇️ Tap MP4 download / Share to save on this phone.',
     exp: (p) => `Rendering ${Math.round(p * 100)}% · keep this screen on`, expdone: 'Done!', expfail: 'Export failed: ', aborted: 'Canceled.',
     resmsg: (mb, a) => `${mb.toFixed(1)} MB · ${a ? 'with song audio' : 'no audio'}`,
     resaudio: 'Tip: for Instagram, export without audio and add music from the Instagram library to avoid copyright strikes.',
@@ -78,6 +79,7 @@ const STR = {
     asrcancel: 'Cancel ho raha hai…',
     capok: 'Tumhara browser MP4 bana sakta hai.', capnoh264: 'Ye browser H.264 video nahi bana sakta. Chrome ya Edge use karo (Android ya computer).',
     capnoaac: 'Is browser me AAC encoder nahi hai: video bina awaaz ke save hoga. Gaana Instagram ya kisi editor me add kar lena.',
+    needmp3: '🔇 Awaaz ke liye mp3 chuno. YouTube link se sirf lyrics aate hain, gaana nahi.', pickmp3: '🎵 Awaaz ke liye mp3 chuno', autodl: '⬇️ Video device me download ho raha hai…', dlmanual: '⬇️ Is phone par save karne ke liye MP4 download / Share dabao.',
     exp: (p) => `Render ho raha hai ${Math.round(p * 100)}% · screen on rakho`, expdone: 'Ho gaya!', expfail: 'Export fail: ', aborted: 'Cancel ho gaya.',
     resmsg: (mb, a) => `${mb.toFixed(1)} MB · ${a ? 'gaane ki awaaz ke saath' : 'bina awaaz'}`,
     resaudio: 'Tip: Instagram ke liye bina audio export karo aur Instagram library se music add karo, copyright strike se bachoge.',
@@ -118,6 +120,7 @@ const STR = {
     asrcancel: 'Membatalkan…',
     capok: 'Browser kamu bisa membuat file MP4.', capnoh264: 'Browser ini tidak bisa meng-encode video H.264. Pakai Chrome atau Edge (Android atau komputer).',
     capnoaac: 'Browser ini tidak punya encoder AAC: video disimpan tanpa suara. Tambahkan lagunya di Instagram atau editor apa saja.',
+    needmp3: '🔇 Belum ada audio lagu — pilih mp3 untuk suara. Link YouTube hanya memberi lirik, bukan lagunya.', pickmp3: '🎵 Pilih mp3 untuk suara', autodl: '⬇️ Mengunduh ke perangkatmu…', dlmanual: '⬇️ Ketuk Unduh MP4 / Bagikan untuk menyimpan di ponsel ini.',
     exp: (p) => `Merender ${Math.round(p * 100)}% · biarkan layar tetap menyala`, expdone: 'Selesai!', expfail: 'Ekspor gagal: ', aborted: 'Dibatalkan.',
     resmsg: (mb, a) => `${mb.toFixed(1)} MB · ${a ? 'dengan audio lagu' : 'tanpa audio'}`,
     resaudio: 'Tips: untuk Instagram, ekspor tanpa audio lalu tambahkan musik dari perpustakaan Instagram agar aman dari hak cipta.',
@@ -176,7 +179,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on'
   setLabel('play', S.playing === 'play' ? T('pause') : T('play'));
   $('play').classList.toggle('is-playing', S.playing === 'play');
   setLabel('make', T('make')); setLabel('cancel', T('cancel'));
-  setLabel('dl', T('dl')); setLabel('share', T('share'));
+  setLabel('dl', T('dl')); setLabel('share', T('share')); setLabel('pickmp3', T('pickmp3'));
   $('tapttl').textContent = T('tapttl'); setLabel('tapundo', T('tapundo')); setLabel('tapclose', T('tapclose'));
   $('taphint').textContent = T('taphint'); setLabel('tapbtn', T('tapbtn'));
   const am = ($('asrmodel') && $('asrmodel').options) || [], al = ($('asrlang') && $('asrlang').options) || [];
@@ -190,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=32'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=33'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -1470,11 +1473,22 @@ async function updateCaps() {
   const proj = S.project;
   const c = await LCVExport.capabilities(proj.width, proj.height, 30);
   if (S.project !== proj) return;
-  el.className = 'hint ' + (c.video ? (c.audio ? 'ok' : 'warn') : 'err');
-  el.textContent = !c.video ? T('capnoh264') : (!c.audio && $('inclaudio').checked ? T('capnoaac') : T('capok'));
+  el.className = 'hint ' + (c.video ? ((c.audio && S.buf) ? 'ok' : 'warn') : 'err');
+  // v33: bina mp3 awaaz nahi aayegi — export se pehle hi saaf bolo.
+  // YouTube link se browser me gaana download nahi ho sakta, sirf lyrics.
+  el.textContent = !c.video ? T('capnoh264') : (!S.buf && $('inclaudio').checked ? T('needmp3') : (!c.audio && $('inclaudio').checked ? T('capnoaac') : T('capok')));
   $('make').disabled = !c.video || !S.project;
 }
 $('inclaudio').addEventListener('change', updateCaps);
+// v33: export hote hi video khud device me download ho — dusra tap nahi.
+// iOS Safari download attribute ignore karke video khol deta hai, wahan
+// auto-click nahi; Share/save button hi sahi rasta hai.
+function isIOS() { return /iP(hone|ad|od)/.test(navigator.userAgent) || (navigator.platform === 'MacIntel' && navigator.maxTouchPoints > 1); }
+function autoDownload(a) {
+  if (!a || !a.href || isIOS()) return false;
+  try { a.click(); return true; } catch (e) { return false; }
+}
+if ($('pickmp3')) $('pickmp3').addEventListener('click', () => { const f = $('file'); if (f) f.click(); });
 $('make').addEventListener('click', async () => {
   stopAll();
   updateRanges(); // sliders/waveform ki latest value hi sach hai
@@ -1507,9 +1521,13 @@ $('make').addEventListener('click', async () => {
     const file = new File([r.blob], name, { type: 'video/mp4' });
     $('share').hidden = !(navigator.canShare && navigator.canShare({ files: [file] }));
     $('share').onclick = () => navigator.share({ files: [file], title: name }).catch(() => {});
-    $('resmsg').textContent = T('resmsg', r.blob.size / 1048576, r.hasAudio) + (inc && !r.hasAudio ? ' · ' + T('capnoaac') : '') + ' ' + (r.hasAudio ? T('resaudio') : '');
+    if ($('pickmp3')) $('pickmp3').hidden = !!r.hasAudio;
     $('exppct').textContent = '100%'; $('expbar').style.width = '100%';
     $('result').hidden = false; $('expbox').hidden = true; $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    const started = autoDownload(a); // v33: khud download, button fallback bhi hai
+    $('resmsg').textContent = (started ? T('autodl') + ' ' : T('dlmanual') + ' ') + T('resmsg', r.blob.size / 1048576, r.hasAudio)
+      + (!r.hasAudio && !S.buf ? ' · ' + T('needmp3') : (inc && !r.hasAudio ? ' · ' + T('capnoaac') : ''))
+      + (r.hasAudio ? ' ' + T('resaudio') : '');
   } catch (err) {
     $('expbox').hidden = false;
     $('expmsg').className = 'hint err';
