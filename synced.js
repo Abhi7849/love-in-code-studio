@@ -17,6 +17,19 @@
   // lines: [{t,text}] absolute song seconds. Returns word timings relative to clip start.
   function buildSyncedWords(lines, clipStart, clipLen, transform) {
     const words = []; let lineNo = 0, usedLines = 0;
+    // v54 pace calibration: gaane ki asal speed usi gaane ki lines se
+    // seekho (seconds per syllable-weight, median). Fast gaana fast
+    // type hoga, slow gaana slow — fixed pace dono par galat padta tha.
+    const wtOf = (ws) => ws.reduce((s, w) => s + Math.max(0.6, Math.min(4, (w.toLowerCase().match(/[aeiouy]+/g) || []).length) + Math.min(1.2, w.length * 0.12)), 0);
+    const ratios = [];
+    for (let i = 0; i < lines.length; i++) {
+      const nx = i + 1 < lines.length ? lines[i + 1].t : lines[i].t + 4;
+      const gap = Math.min(lines[i].end && lines[i].end > lines[i].t ? lines[i].end : nx - 0.05, lines[i].t + 7) - lines[i].t;
+      const ws = String(transform ? transform(lines[i].text) : lines[i].text).split(/\s+/).filter(Boolean);
+      if (ws.length && gap >= 0.8 && gap <= 6) ratios.push(gap / wtOf(ws));
+    }
+    ratios.sort((a, b) => a - b);
+    const pace = ratios.length >= 3 ? Math.max(0.09, Math.min(0.3, ratios[Math.floor(ratios.length / 2)])) : 0.16;
     const clipEnd = clipStart + clipLen;
     for (let i = 0; i < lines.length; i++) {
       const t = lines[i].t;
@@ -35,7 +48,7 @@
         return Math.max(0.6, Math.min(4, syl) + Math.min(1.2, w.length * 0.12));
       });
       const gap = Math.max(0.6, lineEnd - t);
-      const natural = allWts.reduce((x, y) => x + y, 0) * 0.16;
+      const natural = allWts.reduce((x, y) => x + y, 0) * pace; // v54 calibrated pace
       const sung = natural >= gap * 0.85 ? gap : Math.max(Math.min(gap, 0.6), natural); // gap pace ke paas hai toh exact gap
       const sungEnd = t + sung;
       const b = Math.min(sungEnd, clipEnd);
@@ -90,11 +103,11 @@
     const base = score(0);
     let best = 0, bestScore = base;
     for (let sh = -maxShift; sh <= maxShift + 1e-9; sh += hop) {
-      if (Math.abs(sh) < 0.12) continue;
+      if (Math.abs(sh) < 0.08) continue; // v54 chhota offset bhi pakdo
       const s = score(sh);
       if (s > bestScore) { bestScore = s; best = sh; }
     }
-    if (!best || bestScore < Math.max(0.08, base * 1.35)) return 0;
+    if (!best || bestScore < Math.max(0.06, base * 1.2)) return 0; // v54 release-offset zyada pakdo
     return Math.round(best * 100) / 100;
   }
   // v32: bina mp3 clip 0:00 se shuru karne par intro me sirf 3-4 synced

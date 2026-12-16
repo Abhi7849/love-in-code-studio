@@ -693,6 +693,24 @@ function songOnsetEnv() {
   } catch (e) { return null; }
 }
 let syncedRefineToken = 0;
+// v54 exact sequence: onset-refine turant (synchronous) karo taaki pehle
+// Play/export se hi har word asal audio onset par type ho — background
+// refine aane tak sequence off rehta tha. Clip PCM mono ~16kHz bana kar
+// seedha refineWordTimings chalao; fail ho toh background wala fallback.
+function refineSyncedNow(words) {
+  if (!S.buf || !window.LCVCore || !words || !words.length) return null;
+  try {
+    const sr = S.buf.sampleRate, step = Math.max(1, Math.round(sr / 16000));
+    const a = Math.max(0, Math.floor(S.start * sr));
+    const b = Math.min(S.buf.length, Math.ceil((S.start + S.len) * sr));
+    if (b - a < sr * 0.5) return null;
+    const nch = Math.min(2, S.buf.numberOfChannels);
+    const chans = []; for (let c = 0; c < nch; c++) chans.push(S.buf.getChannelData(c));
+    const n = Math.floor((b - a) / step), pcm = new Float32Array(n);
+    for (let i = 0; i < n; i++) { let v = 0; const j = a + i * step; for (let c = 0; c < nch; c++) v += chans[c][j]; pcm[i] = v / nch; }
+    return LCVCore.refineWordTimings(pcm, sr / step, words, { maxShift: 0.22 });
+  } catch (e) { return null; }
+}
 function refineSyncedInBackground(words) {
   // Onset-snap synced word starts against the real audio, then rebuild.
   if (!S.buf || !window.LCVCore) return;
@@ -748,13 +766,15 @@ function trySyncedTiming() {
   // reject karke even/proportion fallback first lines par le jata tha.
   const sparseOk = S.pickedStart && built.usedLines >= 1 && built.words.length >= 2;
   if (!sparseOk && (built.usedLines < 2 || built.words.length < 4)) return false;
-  S.asrRel = built.words; S.asrClipStart = S.start; S.asrClipLen = S.len; S.asrInfo = T('syncedok', built.usedLines);
+  // v54: pehle turant onset-refine (audio ke asal pal), phir rebuild
+  const refinedNow = refineSyncedNow(built.words);
+  S.asrRel = refinedNow || built.words; S.asrClipStart = S.start; S.asrClipLen = S.len; S.asrInfo = T('syncedok', built.usedLines);
   S.method = 'auto'; markMethod();
   const bar = $('asrbar'), msg = $('asrmsg');
   if (bar) bar.style.width = '100%';
   if (msg) { msg.className = 'hint ok'; msg.textContent = S.asrInfo; }
   updateTimeMsg(); rebuild(); scrollLyricsToClip();
-  refineSyncedInBackground(built.words); // v27 invisible onset snap
+  if (!refinedNow) refineSyncedInBackground(built.words); // fallback only
   return true;
 }
 function clearAsrResult() {
@@ -1915,23 +1935,23 @@ function updateOverlay(t) {
   const W = S.project.width, H = S.project.height, dur = S.project.duration;
   let html = '';
   if ($('fxparticles').checked) {
-    // v53 mass particles: glowing rang-birange orbs + star sparkles,
-    // upar float + twinkle (deterministic, preview = export).
+    // v54 balanced particles: halke orbs + star sparkles, float +
+    // twinkle (deterministic, preview = export).
     const PCOL = ['#ff8fc0', '#6ee7ff', '#c792ea', '#ffd166', '#8affc1', '#ffffff'];
-    for (let i = 0; i < 42; i++) {
+    for (let i = 0; i < 20; i++) {
       const seed = Math.sin(i * 127.1) * 43758.5453, fx = seed - Math.floor(seed);
       const seed2 = Math.sin(i * 311.7) * 12543.21, fy = seed2 - Math.floor(seed2);
       const speed = 0.02 + (i % 7) * 0.011;
       const y = (((fy - t * speed) % 1) + 1) % 1 * H;
       const x = fx * W + Math.sin(t * 1.1 + i * 1.7) * W * 0.02;
-      const tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 2.1 + i * 2.3));
+      const tw = 0.3 + 0.7 * Math.abs(Math.sin(t * 1.5 + i * 2.3));
       const col = PCOL[i % PCOL.length];
       if (i % 4 === 0) {
-        const fs2 = Math.round(W * (0.02 + (i % 3) * 0.008) * (0.8 + 0.5 * tw));
-        html += `<span style="position:absolute;left:${x}px;top:${y}px;font-size:${fs2}px;line-height:1;color:${col};opacity:${(0.35 + 0.6 * tw).toFixed(3)};transform:translate(-50%,-50%) rotate(${Math.round((t * 50 + i * 40) % 360)}deg);text-shadow:0 0 16px ${col},0 0 34px ${col}">✦</span>`;
+        const fs2 = Math.round(W * (0.016 + (i % 3) * 0.006) * (0.8 + 0.4 * tw));
+        html += `<span style="position:absolute;left:${x}px;top:${y}px;font-size:${fs2}px;line-height:1;color:${col};opacity:${(0.2 + 0.35 * tw).toFixed(3)};transform:translate(-50%,-50%) rotate(${Math.round((t * 50 + i * 40) % 360)}deg);text-shadow:0 0 10px ${col},0 0 20px ${col}">✦</span>`;
       } else {
-        const size = Math.round((5 + (i % 5) * 4) * (0.75 + 0.6 * tw) * W / 1080);
-        html += `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle,#fff 0%,${col} 42%,transparent 72%);box-shadow:0 0 ${size * 2}px ${col};opacity:${(0.3 + 0.65 * tw).toFixed(3)};transform:translate(-50%,-50%)"></span>`;
+        const size = Math.round((4 + (i % 5) * 3) * (0.75 + 0.45 * tw) * W / 1080);
+        html += `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:radial-gradient(circle,#fff 0%,${col} 42%,transparent 72%);box-shadow:0 0 ${size}px ${col};opacity:${(0.18 + 0.38 * tw).toFixed(3)};transform:translate(-50%,-50%)"></span>`;
       }
     }
   }
@@ -1971,8 +1991,8 @@ function updateOverlay(t) {
         + `<span style="position:absolute;left:50%;top:52%;font-size:${fs}px;line-height:1;transform:translate(-50%,-50%);filter:brightness(1.24) saturate(1.14) drop-shadow(0 0 ${Math.round(fs * 0.16)}px rgba(255,255,255,.9)) drop-shadow(0 0 ${Math.round(fs * 0.3)}px rgba(255,190,235,.65))">${pop.emoji}</span>`
         + `</span>`;
       if (u < 0.38) { const ru = u / 0.38, rs = Math.round(bs * (0.7 + 1.5 * ru));
-        html += `<span style="position:absolute;left:${px}px;top:${py}px;width:${rs}px;height:${rs}px;border-radius:50%;border:${Math.max(2, Math.round(bs * 0.03))}px solid rgba(255,200,240,${(0.75 * (1 - ru)).toFixed(3)});box-shadow:0 0 ${Math.round(bs * 0.3)}px rgba(255,170,230,${(0.6 * (1 - ru)).toFixed(3)});opacity:${op.toFixed(3)};transform:translate(-50%,-50%)"></span>`; }
-      if (u < 0.7) html += `<span style="position:absolute;left:${px + bs * 0.52}px;top:${py - bs * 0.46}px;font-size:${Math.round(fs * 0.4)}px;line-height:1;opacity:${(op * 0.85).toFixed(3)};transform:translate(-50%,-50%) scale(${(0.4 + scale * 0.7).toFixed(3)});filter:brightness(1.3) drop-shadow(0 0 14px rgba(255,255,255,.9))">✨</span>`;
+        html += `<span style="position:absolute;left:${px}px;top:${py}px;width:${rs}px;height:${rs}px;border-radius:50%;border:${Math.max(2, Math.round(bs * 0.03))}px solid rgba(255,200,240,${(0.4 * (1 - ru)).toFixed(3)});box-shadow:0 0 ${Math.round(bs * 0.18)}px rgba(255,170,230,${(0.32 * (1 - ru)).toFixed(3)});opacity:${op.toFixed(3)};transform:translate(-50%,-50%)"></span>`; }
+      if (u < 0.7) html += `<span style="position:absolute;left:${px + bs * 0.52}px;top:${py - bs * 0.46}px;font-size:${Math.round(fs * 0.4)}px;line-height:1;opacity:${(op * 0.5).toFixed(3)};transform:translate(-50%,-50%) scale(${(0.4 + scale * 0.7).toFixed(3)});filter:brightness(1.3) drop-shadow(0 0 8px rgba(255,255,255,.7))">✨</span>`;
     }
   }
   const intro = $('intro').value.trim(), outro = $('outro').value.trim(), wm = $('wm').value.trim();
@@ -2210,11 +2230,11 @@ function previewStartT() {
   return 0;
 }
 let waveTimer = null;
-function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.3) contrast(1.11) brightness(1.04)'; } // auto colour grade preview (export same in exporter.js)
+function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)'; } // v54 balanced grade // auto colour grade preview (export same in exporter.js)
 window.addEventListener('resize', () => { fitPreview(); clearTimeout(waveTimer); waveTimer = setTimeout(drawWave, 120); });
 var lastShownFrame = -1;
 function showAt(t) {
-  const frame = Math.round(t * 30);
+  const frame = Math.floor(t * 30); // v54 kabhi audio se aage ka frame nahi
   if (S.lcv && frame !== lastShownFrame) { lastShownFrame = frame; const ct = Math.max(0, Math.min(t, S.project.duration)); S.lcv.renderFrame(ct); updateOverlay(ct); }
   $('scrub').value = S.project ? Math.round(t / S.project.duration * 1000) : 0;
   fillRange($('scrub')); $('curt').textContent = fmt(t);
@@ -2234,7 +2254,13 @@ function startPreview() {
   const begin = () => {
     if (S.playing !== 'play') return;
     aud.play().then(() => {
-      const tick = () => { if (S.playing !== 'play') return; const t = aud.currentTime - S.start; if (t >= S.project.duration) return stopPreview(); if (t >= -0.05) showAt(Math.max(0, t)); requestAnimationFrame(tick); };
+      // v54 sequence = jo awaaz kaan tak pahunchi hai wahi clock.
+      // getOutputTimestamp ka mediaTime speaker latency gin kar deta
+      // hai; na mile toh currentTime hi sahi hai.
+      const heard = () => { try { const ts = aud.getOutputTimestamp && aud.getOutputTimestamp();
+        if (ts && isFinite(ts.mediaTime) && ts.mediaTime > 0) { const d = aud.currentTime - ts.mediaTime; if (d >= 0 && d < 0.4) return ts.mediaTime; } } catch (e) {}
+        return aud.currentTime; };
+      const tick = () => { if (S.playing !== 'play') return; const t = heard() - S.start; if (t >= S.project.duration) return stopPreview(); if (t >= -0.05) showAt(Math.max(0, t)); requestAnimationFrame(tick); };
       tick();
     }).catch(() => { if (S.playing === 'play') stopPreview(); });
   };

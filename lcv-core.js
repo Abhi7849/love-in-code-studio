@@ -318,21 +318,22 @@
       while (i < ch.length) {
         if (ch[i].t0 != null) { prevEnd = ch[i].t1; i += 1; continue; }
         let j = i; while (j < ch.length && ch[j].t0 == null) j++;
-        const n = ch.slice(i, j).reduce((s, c) => s + c.text.length, 0);
-        const d = clamp(n * 0.022, 0.07, 0.28); // v34: structural code tez type ho
-        let start, end;
-        if (j < ch.length) { end = ch[j].t0; start = Math.max(prevEnd, end - d); if (end - start < 0.05) start = end - 0.05; }
-        else { start = prevEnd; end = start + d; }
-        start = Math.max(0, start);
-        let cur = start;
-        for (let k = i; k < j; k++) { const share = ch[k].text.length / n * (end - start); ch[k].t0 = cur; ch[k].t1 = cur + share; cur += share; }
-        prevEnd = end; i = j;
+        // v54 exact sequence: structural code (def/return/i./quotes) awaaz
+        // se PEHLE type nahi hoga. Pehle yeh lyric word se 0.28s pehle
+        // type ho jata tha, isliye line audio se pehle dikhti thi. Ab
+        // structural hissa usi pal aata hai jab uska lyric word gaaya
+        // jata hai (instant, ek frame), aur lyric chars audio ke saath
+        // type hote hain. Line ke aakhir ka structural pichhle word ke
+        // khatm hote hi aata hai.
+        const at = j < ch.length ? ch[j].t0 : prevEnd;
+        for (let k = i; k < j; k++) { ch[k].t0 = at; ch[k].t1 = at; }
+        prevEnd = Math.max(prevEnd, at); i = j;
       }
     });
     // v51 song-speed sync: typing word ki asal sung window me hi chale —
     // pehla char word start par, aakhri char word end se pehle, linear pace.
     // (Pehle 62% me complete ho jata tha = gaane se tez lagta tha.)
-    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; const dur=Math.max(0.05,c.t1-c.t0); c.ct=Array.from({length:n},(_,i)=>+(c.t0+dur*i/n).toFixed(3)); } });
+    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; if (c.w==null && c.t1<=c.t0) { c.ct=Array.from({length:n},()=>+c.t0.toFixed(3)); continue; } const dur=Math.max(0.05,c.t1-c.t0); c.ct=Array.from({length:n},(_,i)=>+(c.t0+dur*i/n).toFixed(3)); } });
     // v51: lyric chunk kabhi shift nahi hoga — uska t0 gaane ka exact time hai.
     // Sirf structural code chunk peeche dhakela ja sakta hai, lyrics nahi.
     lines.forEach((l) => { if (l.blank) return; let prev = 0;

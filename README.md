@@ -1,3 +1,7 @@
+## v54
+- 🎯 Exact sequence: jab audio aaye tabhi type ho. Structural code (def/return/i./quotes) pehle lyric word se 0.28s pehle type ho jata tha — ab woh usi pal aata hai jab word gaaya jata hai, pehla lyric char exact audio pal par, preview clock sunaai dene wali awaaz ka clock hai (speaker latency gin kar), frame kabhi audio se aage nahi. Onset-refine ab turant hota hai (background wait nahi) taaki pehle Play/export se hi har word asal audio onset par type ho, LRC release-offset chhota bhi pakda jata hai, aur typing pace usi gaane ki lines se calibrate hoti hai (fast gaana fast, slow gaana slow).
+- ✨ Effects balanced: v53 mass effects aadhe kar diye — aurora/flash/glow halke, spark particles 56→28 aur overlay orbs 42→20, grain/sweep/RGB-split kam, zoom punch naram, colour grade halka. Lyrics ab saaf padhenge, look phir bhi cinematic rahega. Frontend same simple, sab backend auto.
+
 ## v53
 - 🔥 Mass cinematic editing effects (sab backend auto, frontend same simple): aurora light leaks jo gaane ke saath behte hain, har beat par soft flash + vignette pulse + RGB split, 56 spark/star particles float + twinkle, 42 glowing orbs overlay, film grain, diagonal light sweep, panel/band/cursor glow beat par badhta hai, active line pop transition, zoom punch aur strong (beat + line-start), bubble emoji par expanding ring burst, cinematic fade in/out aur colour grade aur rich. Sab deterministic hai — preview me jo dikhega, export MP4 me bhi wahi aayega.
 
