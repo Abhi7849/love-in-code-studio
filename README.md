@@ -1,3 +1,6 @@
+## v41
+- Bubble emojis: emoji ab glass bubble ke andar float karta hai (halki safed chamak, kinare par light border, andar highlight), light colour me dikhta hai (brightness + safed/pink glow, dark shadow hata, dark emojis 🖤🕶️☠️ sets se hataye) aur slowly gayab hota hai (3s bubble, naram pop-in, lamba smooth fade-out). Preview + MP4 dono me.
+
 ## v40
 - Selected part lyrics fix: video me lyrics starting se aa rahe the, chune hue hisse se nahi. Root cause Whisper match ratio pure gaane ke words se tha (30s clip hamesha fail -> even timing line 1 se). Ab ratio clip ke sune words se, sirf heard region, plain/even lyrics bhi clip offset ke hisaab se slice, synced timing exact selected part, user ka chuna start auto-move/reset nahi (waveform/slider/time, 30/60 change, mp3 load), export se pehle fresh synced rebuild + stale clip guard.
 

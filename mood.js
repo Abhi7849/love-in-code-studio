@@ -26,10 +26,10 @@
   // (preview = export), rotation se apne aap change hote rehte hain.
   const EMOJIS = {
     romantic: ['❤️', '💖', '💕', '💗', '💓', '💞', '💘', '💝', '💟', '❣️', '🩷', '♥️', '⭐', '🌟', '✨', '💫', '🌠', '☄️', '🌌', '🌹', '🌷', '🌸', '🌺', '💐', '🪷', '🥰', '😍', '😘', '🫶', '💋', '💌', '💍', '🦋', '🌈', '🍓', '🧸'],
-    sad: ['🥺', '💔', '😢', '😭', '🥹', '😞', '😔', '🌧️', '💧', '🌙', '🥀', '🫧', '🌫️', '🍂', '🕯️', '🌑', '☁️', '💭', '🖤', '🩶', '🌊', '❄️', '🍃', '🪦', '📭', '🚶', '🌌', '⭐'],
-    attitude: ['🖤', '😎', '🔥', '👑', '💥', '⚡', '🦁', '💯', '🕶️', '💎', '🏆', '🥇', '🚀', '💪', '🦅', '🐺', '🎯', '💸', '🏎️', '⌚', '🧢', '⛓️', '🗡️', '🛡️', '🌪️', '☠️', '🤙', '👊'],
+    sad: ['🥺', '💔', '😢', '😭', '🥹', '😞', '😔', '🌧️', '💧', '🌙', '🥀', '🫧', '🌫️', '🍂', '🕯️', '🌕', '☁️', '💭', '🤍', '🩵', '🌊', '❄️', '🍃', '🫧', '📭', '🚶', '🌌', '⭐'],
+    attitude: ['🤍', '😎', '🔥', '👑', '💥', '⚡', '🦁', '💯', '✨', '💎', '🏆', '🥇', '🚀', '💪', '🦅', '🐺', '🎯', '💸', '🏎️', '⌚', '🧢', '🌟', '💫', '🛡️', '🌪️', '⭐', '🤙', '👊'],
     lofi: ['🌙', '☕', '🌧️', '✨', '🎧', '🍃', '⭐', '🫧', '🌌', '🕯️', '📚', '🎹', '🎸', '🌿', '🍵', '🧸', '💤', '🌠', '🪟', '☁️', '🌸', '🍂', '🎶', '💭', '🛋️', '🌃', '🦉', '🪴'],
-    energetic: ['🔥', '⚡', '🎉', '💃', '🕺', '✨', '🎶', '💥', '🎊', '🪩', '🎧', '🎤', '🥁', '🎸', '🚀', '💪', '🏋️', '🏃', '🌈', '⭐', '💫', '🎆', '🎇', '🙌', '👏', '🤩', '😆', '🕶️'],
+    energetic: ['🔥', '⚡', '🎉', '💃', '🕺', '✨', '🎶', '💥', '🎊', '🪩', '🎧', '🎤', '🥁', '🎸', '🚀', '💪', '🏋️', '🏃', '🌈', '⭐', '💫', '🎆', '🎇', '🙌', '👏', '🤩', '😆', '🌟'],
     trend: ['🎵', '✨', '💻', '❤️', '🔥', '🎧', '💫', '🎶', '⭐', '🌟', '💖', '🎤', '🪩', '🌈', '🦋', '💎', '🚀', '🎸', '🌙', '☕', '👑', '😎', '🥰', '🎉']
   };
   // Keyword par usi theme ke emojis rotate hote hain (har baar alag).
@@ -45,7 +45,7 @@
     [/^(coffee|chai)$/, ['☕', '🍵', '🧋']],
     [/^(sitaara|sitara|star|taara|tara|stars)$/, ['⭐', '🌟', '✨', '💫', '🌠', '☄️']],
     [/^(phool|gulab|rose|flower|kali|bagh|bahaar|bahar)$/, ['🌹', '🌷', '🌸', '🌺', '💐', '🪷', '🌻']],
-    [/^(attitude|swag|badmash|villain|mass|rowdy|gangster)$/, ['😎', '🖤', '🕶️', '🔥', '💯']],
+    [/^(attitude|swag|badmash|villain|mass|rowdy|gangster)$/, ['😎', '🤍', '✨', '🔥', '💯']],
     [/^(gaana|gana|song|music|dhun|sur|awaaz|awaz)$/, ['🎵', '🎶', '🎧', '🎤', '🎸', '🎹']],
     [/^(aankhein|aankhen|mizhi|eyes|naina|nain|nazar|nazrein)$/, ['👀', '✨', '💫', '🥰']],
     [/^(smile|muskurahat|hansi|hasna|khushi|khush)$/, ['😊', '😄', '🥰', '✨', '🌈']],
@@ -73,11 +73,11 @@
     { x: 0.85, y: 0.46 }, { x: 0.42, y: 0.84 }
   ];
   const rand = (n) => { const v = Math.sin(n * 127.1 + 311.7) * 43758.5453; return v - Math.floor(v); };
-  // words: [{w,start,end}] clip-relative. v37: pops ghane + lambe taaki
-  // preview ke kisi bhi frame par dikhein (pehle 1.5s pop / 1.8s gap me
-  // static frame aksar khaali padta tha). Har ~1.35s par ek pop (dur
-  // 1.9s, halka overlap), keyword word par turant (min gap 0.8s), aur
-  // pehla word der se aaye toh shuru me hi ek intro pop.
+  // words: [{w,start,end}] clip-relative. v41: glass bubble ke andar
+  // light-colour emoji float karta hai aur slowly gayab hota hai —
+  // har ~1.6s par ek bubble (dur 3.0s, overlap ke saath dheere fade),
+  // keyword word par turant (min gap 0.95s), aur pehla word der se
+  // aaye toh shuru me hi ek intro bubble.
   function planPops(words, mood, duration) {
     const pops = [];
     if (!words || !words.length) return pops;
@@ -86,7 +86,7 @@
     const add = (t, word) => {
       const slot = SLOTS[idx % SLOTS.length];
       pops.push({
-        t: +t.toFixed(3), dur: 1.9, emoji: emojiForWord(word, mood, idx), word,
+        t: +t.toFixed(3), dur: 3.0, emoji: emojiForWord(word, mood, idx), word,
         x: +(slot.x + (rand(idx * 3 + 1) - 0.5) * 0.05).toFixed(3),
         y: +(slot.y + (rand(idx * 3 + 2) - 0.5) * 0.05).toFixed(3),
         size: +(0.13 + rand(idx * 3 + 3) * 0.045).toFixed(3),
@@ -99,7 +99,7 @@
       const t = Math.max(0, +w.start || 0);
       if (t > dur - 0.4) break;
       const isKw = KEYWORD_EMOJI.some(([rx]) => rx.test(String(w.w || '').toLowerCase().replace(/[^a-z]/g, '')));
-      if (!(isKw && t - last >= 0.8) && t - last < 1.35) continue;
+      if (!(isKw && t - last >= 0.95) && t - last < 1.6) continue;
       add(t, w.w);
     }
     return pops;

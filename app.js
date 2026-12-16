@@ -1421,6 +1421,7 @@ function updateOverlay(t) {
   }
   // v34 emoji pops: mood/lyrics ke hisaab se emoji bada hoke gayab,
   // apne aap change hote rahe (preview + export dono, deterministic).
+  // v41: glass bubble ke andar light-colour emoji float, slowly fade.
   // v37: pops Particles toggle se alag hamesha on (toggle band/collapsed
   // state me pops gayab ho jate the), aur timing ready na ho toh bhi
   // wordsEven fallback — jaise project banta hai, waise hi pops banein.
@@ -1433,15 +1434,27 @@ function updateOverlay(t) {
     for (const pop of updateOverlay._pops || []) {
       const u = (t - pop.t) / pop.dur;
       if (u < 0 || u > 1) continue;
-      const back = (x) => { const c = 1.9; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
-      const inU = Math.min(1, u / 0.26);
-      const outU = u > 0.62 ? (u - 0.62) / 0.38 : 0;
-      const scale = Math.max(0.01, back(inU) * (1 - 0.45 * outU * outU));
-      const op = Math.min(1, u / 0.12) * (1 - outU * outU);
+      // v41: glass bubble ke andar light-colour emoji float kare,
+      // slowly gayab ho — naram pop-in, lamba smooth fade-out,
+      // dark shadow bilkul nahi (sirf halki safed/pink roshni).
+      const back = (x) => { const c = 1.35; return 1 + (c + 1) * Math.pow(x - 1, 3) + c * Math.pow(x - 1, 2); };
+      const smooth = (x) => x * x * (3 - 2 * x);
+      const inU = Math.min(1, u / 0.2);
+      const outU = u > 0.48 ? smooth((u - 0.48) / 0.52) : 0;
+      const scale = Math.max(0.01, back(inU) * (1 - 0.18 * outU));
+      const op = smooth(Math.min(1, u / 0.14)) * (1 - outU);
       const fs = Math.round(W * pop.size);
-      const px = pop.x * W, py = pop.y * H - u * H * 0.035;
-      html += `<span style="position:absolute;left:${px}px;top:${py}px;font-size:${fs}px;line-height:1;opacity:${op.toFixed(3)};transform:translate(-50%,-50%) rotate(${(pop.rot * (1 - u * 0.6)).toFixed(1)}deg) scale(${scale.toFixed(3)});filter:drop-shadow(0 10px 26px rgba(0,0,0,.45)) drop-shadow(0 0 22px rgba(255,120,210,.55))">${pop.emoji}</span>`;
-      if (u < 0.55) html += `<span style="position:absolute;left:${px + fs * 0.55}px;top:${py - fs * 0.5}px;font-size:${Math.round(fs * 0.42)}px;line-height:1;opacity:${(op * 0.9).toFixed(3)};transform:translate(-50%,-50%) scale(${(0.4 + scale * 0.7).toFixed(3)})">✨</span>`;
+      const bs = Math.round(fs * 1.62); // bubble diameter
+      const age = t - pop.t;
+      const floatY = Math.sin(age * 2.1 + pop.x * 17) * H * 0.009;
+      const sway = Math.sin(age * 1.4 + pop.y * 23) * W * 0.006;
+      const px = pop.x * W + sway, py = pop.y * H - u * H * 0.028 + floatY;
+      const rot = (pop.rot * 0.35 * (1 - u * 0.6) + Math.sin(age * 1.7 + pop.x * 9) * 4).toFixed(1);
+      html += `<span style="position:absolute;left:${px}px;top:${py}px;width:${bs}px;height:${bs}px;border-radius:50%;opacity:${op.toFixed(3)};transform:translate(-50%,-50%) rotate(${rot}deg) scale(${scale.toFixed(3)});background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85) 0%,rgba(255,255,255,.28) 34%,rgba(190,225,255,.14) 58%,rgba(255,196,235,.20) 82%,rgba(255,255,255,.10) 100%);border:${Math.max(2, Math.round(bs * 0.022))}px solid rgba(255,255,255,.65);box-shadow:inset 0 ${Math.round(bs * 0.08)}px ${Math.round(bs * 0.16)}px rgba(255,255,255,.55),inset 0 -${Math.round(bs * 0.1)}px ${Math.round(bs * 0.18)}px rgba(170,215,255,.35),0 0 ${Math.round(bs * 0.34)}px rgba(255,214,244,.55),0 0 ${Math.round(bs * 0.16)}px rgba(255,255,255,.65)">`
+        + `<span style="position:absolute;left:24%;top:16%;width:${Math.round(bs * 0.26)}px;height:${Math.round(bs * 0.15)}px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);transform:rotate(-24deg)"></span>`
+        + `<span style="position:absolute;left:50%;top:52%;font-size:${fs}px;line-height:1;transform:translate(-50%,-50%);filter:brightness(1.24) saturate(1.14) drop-shadow(0 0 ${Math.round(fs * 0.16)}px rgba(255,255,255,.9)) drop-shadow(0 0 ${Math.round(fs * 0.3)}px rgba(255,190,235,.65))">${pop.emoji}</span>`
+        + `</span>`;
+      if (u < 0.7) html += `<span style="position:absolute;left:${px + bs * 0.52}px;top:${py - bs * 0.46}px;font-size:${Math.round(fs * 0.4)}px;line-height:1;opacity:${(op * 0.85).toFixed(3)};transform:translate(-50%,-50%) scale(${(0.4 + scale * 0.7).toFixed(3)});filter:brightness(1.3) drop-shadow(0 0 14px rgba(255,255,255,.9))">✨</span>`;
     }
   }
   const intro = $('intro').value.trim(), outro = $('outro').value.trim(), wm = $('wm').value.trim();
