@@ -483,3 +483,16 @@ body.taplock{overflow:hidden}
 .advanced-box .card{margin-top:14px}
 #make{min-height:62px;font-size:18px}
 input,select,textarea{font-size:16px}
+
+/* v23 one-screen simple: link/mp3 -> auto -> preview -> download */
+.hero-simple{display:block;padding:18px 0 10px;text-align:left}
+.hero-simple h1{font-size:clamp(30px,4vw,44px);margin:0 0 6px}
+.hero-simple .sub{font-size:15px}
+.pipe{display:flex;flex-wrap:wrap;gap:7px;align-items:center;margin-top:14px}
+.pipe span{padding:8px 13px;border-radius:999px;border:1px solid var(--line);color:var(--dim);font:700 13px var(--sans);background:rgba(255,255,255,.03);transition:.3s}
+.pipe span.on{color:#052015;background:linear-gradient(135deg,#4be38a,#38e8ff);border-color:transparent;box-shadow:0 8px 22px -10px rgba(75,227,138,.8)}
+.pipe i{color:var(--faint);font-style:normal}
+.auto-box .card{margin-top:14px}
+#s1{border-color:rgba(56,232,255,.35)}
+#make{min-height:68px;font-size:19px}
+@media(max-width:900px){.layout{display:flex;flex-direction:column}.studio{position:static;max-height:none;overflow:visible;width:100%}.col-controls{width:100%}}

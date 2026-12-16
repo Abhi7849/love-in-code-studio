@@ -228,3 +228,6 @@ Step 3 look auto-selects from song title/lyrics mood: romantic→Dracula, sad→
 
 ## v22 — Simple UI
 Step 1–5 clean with big clear buttons. Advanced/backend/agents/API-key/error/auto-improve sections are collapsed under “⚙️ Advanced (optional)”; all features and saved keys are preserved.
+
+## v23 — One-screen simple
+Link/mp3 daalo → lyrics/look/timing/effects automatic → preview → download. Auto settings (Step 2–4) ek band box me, Advanced me agents/API keys/features safe. Backend web par nahi dikhta.
