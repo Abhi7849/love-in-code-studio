@@ -1172,6 +1172,13 @@ async function autoGenerateLyrics(nameHint) {
     setLyrics(got.plain, got.title, got.synced, got.duration);
     $('title').value = (got.track || name).slice(0, 28);
     msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
+    // v43: gaana milte hi YouTube link bhi automatic box me aa jaye
+    autoFillYouTubeLink({
+      trackName: got.track || name,
+      artistName: got.title && got.track && got.title.endsWith(' - ' + got.track)
+        ? got.title.slice(0, -(' - ' + got.track).length) : '',
+      duration: got.duration || 0, title: got.title,
+    });
   } finally { lyrAutoBusy = false; }
 }
 $('lyrauto').addEventListener('click', () => {
@@ -1235,6 +1242,117 @@ async function fetchSuggestions(q, signal) {
   suggestCache.set(key, out);
   return out;
 }
+// ---- v43: song select karte hi YouTube link automatic aa jaye ----
+// Pehle turant YouTube search link box me (select karte hi link dikhe),
+// phir background me asli watch link search karke wahi box me badal do.
+// Search ke liye bina-key public YouTube frontends (CORS wale) — dono
+// parallel, ek fail ho toh dusra; dono fail toh search link hi rehta hai,
+// kabhi 'Ye YouTube link samajh nahi aaya' wala error nahi aata.
+let ytAutoSeq = 0, ytSelectedSong = null;
+const ytLinkCache = new Map();
+function ytSearchUrl(song) {
+  const q = [song && song.trackName, song && song.artistName, 'official']
+    .filter(Boolean).join(' ').trim() || (song && song.title) || '';
+  return 'https://www.youtube.com/results?search_query=' + encodeURIComponent(q);
+}
+function ytSearchQueryOf(url) {
+  const m = String(url || '').match(/youtube\.com\/results\?[^#]*search_query=([^&#]+)/i);
+  if (!m) return '';
+  try { return decodeURIComponent(m[1].replace(/\+/g, ' ')).trim(); } catch (e) { return ''; }
+}
+function scoreYouTubeHit(v, song) {
+  const vt = normKey(v.title), va = normKey(v.author);
+  const track = normKey(song.trackName || song.title || '');
+  if (!vt || !track) return -999;
+  const tWords = track.split(' ').filter((w) => w.length > 1);
+  const hitWords = tWords.filter((w) => (' ' + vt + ' ').includes(' ' + w + ' '));
+  if (vt.includes(track)) var sc = 60;
+  else if (tWords.length && hitWords.length / tWords.length >= 0.7) sc = 42;
+  else return -999; // gaane ka naam hi nahi — galat video nahi lagega
+  const artists = String(song.artistName || '').split(/\s*,\s*|\s+&\s+|\s+feat\.?\s+/i).filter(Boolean);
+  for (const a of artists) {
+    const na = normKey(a); if (!na) continue;
+    if (va === na || va.includes(na)) { sc += 25; break; }
+    if (vt.includes(na)) { sc += 16; break; }
+  }
+  if (/\bofficial\b/.test(vt)) sc += 12;
+  if (/\b(music video|official audio|full song)\b/.test(vt)) sc += 6;
+  if (/\bvevo\b/.test(va) || /\btopic\b/.test(va)) sc += 8;
+  const bad = ['cover','karaoke','instrumental','live','concert','remix','slowed','reverb',
+    'sped','nightcore','8d','reaction','tutorial','status','shorts','mashup','lofi','lo fi',
+    'duet','reprise'];
+  const asked = bad.some((w) => track.includes(w));
+  // Galat version (cover/remix/duet…) kabhi auto nahi lagega — aisa hi
+  // mile toh search link rehta hai, user khud chun sakta hai.
+  if (!asked && bad.some((w) => (' ' + vt + ' ').includes(' ' + w + ' '))) return -999;
+  if (/\blyrics?\b/.test(vt) || /\blyrical\b/.test(vt)) sc -= 8;
+  const dur = +v.duration || 0, want = +song.duration || 0;
+  if (dur && dur < 60) sc -= 45; // Shorts/clip nahi, pura gaana chahiye
+  if (dur > 900) sc -= 20;
+  if (dur && want) {
+    const diff = Math.abs(dur - want);
+    sc += diff <= 3 ? 18 : diff <= 8 ? 14 : diff <= 15 ? 8 : diff <= 30 ? 3 : diff > 60 ? -26 : -10;
+  }
+  return sc;
+}
+async function fetchYouTubeResults(q) {
+  const sources = [
+    'https://yt.chocolatemoo53.com/api/v1/search?type=video&q=' + encodeURIComponent(q),
+    'https://pipedapi.ducks.party/search?filter=videos&q=' + encodeURIComponent(q),
+  ];
+  const lists = await Promise.all(sources.map(async (u) => {
+    const ctl = new AbortController();
+    const killer = setTimeout(() => ctl.abort(), 7000);
+    try {
+      const r = await fetch(u, { signal: ctl.signal });
+      if (!r.ok) return [];
+      const j = await r.json();
+      const items = Array.isArray(j) ? j : (j && j.items) || [];
+      return items.map((it) => ({
+        id: it.videoId || ((String(it.url || '').match(/[?&]v=([A-Za-z0-9_-]{6,})/) || [])[1] || ''),
+        title: it.title || '', author: it.author || it.uploaderName || '',
+        duration: +(it.lengthSeconds || it.duration) || 0,
+      })).filter((v) => v.id && v.title);
+    } catch (e) { return []; } finally { clearTimeout(killer); }
+  }));
+  const byId = new Map();
+  for (const v of lists.flat()) if (!byId.has(v.id)) byId.set(v.id, v);
+  return [...byId.values()];
+}
+async function searchYouTubeLink(song) {
+  const q = [song.trackName || song.title, song.artistName].filter(Boolean).join(' ').trim();
+  if (!q) return null;
+  const key = normKey(q);
+  if (ytLinkCache.has(key)) return ytLinkCache.get(key);
+  const results = await fetchYouTubeResults(q);
+  let best = null, bestScore = -999;
+  for (const v of results) {
+    const sc = scoreYouTubeHit(v, song);
+    if (sc > bestScore) { bestScore = sc; best = v; }
+  }
+  const url = best && bestScore >= 40 ? 'https://www.youtube.com/watch?v=' + best.id : null;
+  if (url) ytLinkCache.set(key, url);
+  return url;
+}
+async function autoFillYouTubeLink(song) {
+  if (!song || !(song.trackName || song.title)) return null;
+  ytSelectedSong = song;
+  const my = ++ytAutoSeq;
+  const box = $('yturl'), msg = $('ytmsg');
+  // Select karte hi link box me aa jaye (search link), watch link peeche se.
+  if (box) box.value = ytSearchUrl(song);
+  if (msg) { msg.className = 'hint'; msg.textContent = '🔎 YouTube link dhoondh raha hai…'; }
+  const url = await searchYouTubeLink(song).catch(() => null);
+  if (my !== ytAutoSeq) return url; // beech me dusra gaana select ho gaya
+  if (url) {
+    if (box) box.value = url;
+    ytLastId = ytVideoId(url) || ytLastId; // lyrics pehle se lage hain, dobara fetch nahi
+    if (msg) { msg.className = 'hint ok'; msg.textContent = '✅ YouTube link aa gaya'; }
+  } else if (msg) {
+    msg.className = 'hint ok'; msg.textContent = '✅ YouTube search link ready hai';
+  }
+  return url;
+}
 function pickSuggestion(hit) {
   const title = [hit.artistName, hit.trackName].filter(Boolean).join(' - ');
   const plain = hit.plainLyrics || String(hit.syncedLyrics || '').replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
@@ -1244,6 +1362,11 @@ function pickSuggestion(hit) {
   const msg = $('lyrmsg');
   if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', title); }
   toast('🎵 ' + title);
+  // v43: select karte hi YouTube link automatic box me aa jaye
+  return autoFillYouTubeLink({
+    trackName: hit.trackName || title, artistName: hit.artistName || '',
+    duration: hit.duration || 0, title,
+  });
 }
 function attachSongSuggest(input) {
   if (!input) return;
@@ -1525,8 +1648,41 @@ let ytLastId = '', ytBusy = false;
 async function ytFetchLyrics() {
   const url = $('yturl').value.trim(), msg = $('ytmsg');
   const id = ytVideoId(url);
-  if (!id) { msg.className = 'hint err'; msg.textContent = T('ytbad'); return; }
-  if (ytBusy || id === ytLastId) return; ytBusy = true; ytLastId = id;
+  if (!id) {
+    // v43: 'Ye YouTube link samajh nahi aaya' error nahi — box khaali ho,
+    // search link ho, ya gaane ka naam likha ho, link khud search karke
+    // box me aa jayega (gaana select kiya hai toh usi ka).
+    const q = ytSearchQueryOf(url)
+      || (url && !/^https?:\/\//i.test(url) ? url : '')
+      || (ytSelectedSong && ytSelectedSong.title)
+      || ($('songsearch') && $('songsearch').value.trim())
+      || ($('songname') && $('songname').value.trim()) || '';
+    if (!q) {
+      msg.className = 'hint';
+      msg.textContent = '🎵 Gaana search karke select karo — YouTube link apne aap aa jayega.';
+      return;
+    }
+    const sel = ytSelectedSong;
+    const song = sel && (normKey(sel.title) === normKey(q) || normKey(q).includes(normKey(sel.trackName)))
+      ? sel
+      : { trackName: q.replace(/\s+official\s*$/i, ''), artistName: '', duration: 0, title: q };
+    if ($('lyrics').value.trim()) { await autoFillYouTubeLink(song); return; }
+    msg.className = 'hint'; msg.textContent = T('ytsearch');
+    const [got] = await Promise.all([
+      fetchLyricsSmart(q).catch(() => null),
+      autoFillYouTubeLink(song),
+    ]);
+    if (!got) { msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return; }
+    $('title').value = (got.track || 'song').slice(0, 28);
+    setLyrics(got.plain, got.title, got.synced, got.duration);
+    msg.className = 'hint ok'; msg.textContent = '✅ ' + got.title + (S.buf ? '' : ' · mp3 chuno');
+    return;
+  }
+  if (id === ytLastId) {
+    if ($('lyrics').value.trim()) { msg.className = 'hint ok'; msg.textContent = '✅ YouTube link ready hai'; }
+    return;
+  }
+  if (ytBusy) return; ytBusy = true; ytLastId = id;
   msg.className = 'hint'; msg.textContent = '🚀 Auto start: gaana pehchan raha hu → lyrics (Roman) → timing → reel template → preview…';
   try {
     const oe = await (await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json')).json();

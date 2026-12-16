@@ -1,3 +1,6 @@
+## v43
+- Song select karte hi YouTube link automatic aa jata hai: select karte hi box me YouTube search link, phir background me asli watch link search karke (bina-key public YouTube frontends, gaane ke naam + artist + duration se sahi video score karke) wahi box me badal jata hai. Search fail ho toh search link hi rehta hai. Box khaali ho, search link ho ya gaane ka naam likha ho — 'Lyrics lao' par 'Ye YouTube link samajh nahi aaya' error nahi aata, link khud search hoke aa jata hai.
+
 ## v42
 - Bina mp3 part selection fix: search se gaana select karne ke baad Kahan se / Kahan tak + 'Ye hissa lo' aur Start/Length sliders bina mp3 bhi kaam karte hain ('Pehle gaana chuno' error gaya). Gaane ki duration search/synced lyrics se milti hai, custom length (jaise 1:03-1:48) reset nahi hoti, Kahan se/tak box chune hisse se sync rehta hai, aur synced timing bina mp3 bhi exact chune hisse par lagti hai (lyrics starting se nahi).
 

@@ -1,1 +1,1 @@
-{"version": "42", "note": "v42: bina mp3 search-select ke baad bhi part selection (Kahan se/tak, Ye hissa lo, sliders) kaam kare, Pehle gaana chuno error nahi; custom length reset nahi, synced timing bina mp3 bhi exact hisse par"}
+{"version": "43", "note": "v43: song select karte hi YouTube link automatic box me aa jata hai (pehle search link turant, phir asli watch link background search se); khaali/search link/gaane ke naam par 'Ye YouTube link samajh nahi aaya' error nahi"}
