@@ -1,3 +1,8 @@
+## v57
+- 🚀 **Auto Improve suggestions check karke update:** purani queue ke ho chuke kaam (beat pop, template gallery, best-30s suggest) hataye, naye useful ideas aaye (recent songs history, cover thumbnail, lyrics line tap-timing, 1080p export, duet colours). Health ab asli state dikhati hai — audio, lyrics lines, timing, look/mood, download ready, saved keys count. Gaane ke mood wala look ab Trend par force nahi hota, aur auto-run chup-chaap chalta hai (toast/setting-change sirf manual Chalao par).
+- 🩺 **Error log fix:** har load par 'naya version mila' error log me jaakar hamesha '1 error hai' dikhata tha — update/recovery ab error count nahi hote, same error baar-baar count nahi hota, benign network/abort errors ignore hote hain, aur Saaf dabane par Auto Improve bhi turant saaf dikhata hai. Version mismatch (55 vs 56) bhi theek.
+- Frontend same simple, sab backend auto. **Saved API keys waise ke waise** — storage naam nahi badla, keys delete nahi hongi.
+
 ## v56
 - 🔎 **Obscure / galat-spelling gaane bhi milenge:** kuch gaane LRCLIB par hote hi nahi (jaise 'The Fool' - Velvet Frequency) ya spelling alag likhi jati hai (tum hii ho, kesriya, butta boma, arjit). Ab search backend me spelling/phonetic variants, Hindi/Roman word swaps (hii->hi, pyaar/pyar, aashiqui/ashiqui), artist+title dono order, Devanagari->Roman, aur partial naam try karta hai.
 - 🎵 **Suggestions zyada sources se:** LRCLIB (q/track/artist) ke saath iTunes catalog aur YouTube results bhi — gaana list me aa jayega chahe lyrics online na hon. Select karne par lyrics chain khud chalti hai: LRCLIB variants -> lyrics.ovh -> YouTube captions (official lyrics video) -> audio aate hi Whisper. Artist pakka pata ho toh same-naam dusre singer ke lyrics galti se nahi lagenge.

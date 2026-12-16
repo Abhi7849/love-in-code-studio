@@ -3023,29 +3023,47 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '55';
-  var errors = [];
-  function logError(kind, msg) {
-    var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
-    if (errors[errors.length - 1] === line) return;
-    errors.push(line); if (errors.length > 30) errors.shift();
+  var APP_VERSION = '57';
+  var errors = [], infos = [], seen = {};
+  // v57: update/recovery jaise normal events error nahi hain. Pehle har
+  // load par 'naya version mila' error log me jaata tha, isliye hamesha
+  // '1 error hai' dikhta tha. Ab sirf asli gadbad hi errors me jayegi.
+  function renderLog() {
     var el = document.getElementById('errorlog');
-    if (el) el.textContent = errors.join('\n');
+    if (el) el.textContent = errors.length ? errors.join('\n') : '✅ Koi error nahi mila.';
   }
-  var retried = false;
+  function benign(msg) {
+    return /ResizeObserver loop|AbortError|The operation was aborted|Load failed|NetworkError when attempting to fetch/i.test(String(msg || ''));
+  }
+  function logError(kind, msg) {
+    var text = String(msg || 'unknown').slice(0, 300);
+    if (benign(text)) return false;
+    var key = kind + ':' + text;
+    if (seen[key]) return false; // same error baar-baar count nahi hoga
+    seen[key] = 1;
+    errors.push('[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + text);
+    if (errors.length > 30) errors.shift();
+    renderLog();
+    return true;
+  }
+  function logInfo(kind, msg) {
+    infos.push(kind + ': ' + String(msg || '').slice(0, 200));
+    if (infos.length > 10) infos.shift();
+    renderLog();
+  }
+  var lastRetry = 0;
   function friendly(kind, msg) {
-    logError(kind, msg);
+    if (!logError(kind, msg)) return;
+    if (Date.now() - lastRetry < 30000) return;
+    lastRetry = Date.now();
     if (window.__lcvToast) window.__lcvToast('⚠️ Chhoti si gadbad hui, khud theek karne ki koshish kar raha hu…');
-    if (!retried) {
-      retried = true;
-      setTimeout(function () {
-        try {
-          if (window.__lcvRebuild) window.__lcvRebuild();
-          logError('recovery', 'auto-retry ho gaya (preview dobara banaya)');
-          if (window.__lcvToast) window.__lcvToast('✅ Retry ho gaya. Phir bhi dikkat ho toh Error log copy karke bhej do.');
-        } catch (e) { logError('recovery-fail', e && e.message); }
-      }, 600);
-    }
+    setTimeout(function () {
+      try {
+        if (window.__lcvRebuild) window.__lcvRebuild();
+        logInfo('recovery', 'auto-retry ho gaya (preview dobara banaya)');
+        if (window.__lcvToast) window.__lcvToast('✅ Retry ho gaya. Phir bhi dikkat ho toh Error log copy karke bhej do.');
+      } catch (e) { logError('recovery-fail', e && e.message); }
+    }, 600);
   }
   window.__lcvErrors = errors;
   window.addEventListener('error', function (e) { friendly('error', (e.message || 'script error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
@@ -3063,13 +3081,13 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_auto_reloaded', String(v.version));
             setTimeout(function () { location.replace(location.pathname + '?v=' + v.version + '&t=' + Date.now()); }, 800);
           } } catch (e) {}
-          logError('update', 'naya version ' + v.version + ' mila');
+          logInfo('update', 'naya version ' + v.version + ' mila');
         } else if (el) el.textContent = '✅ Tum latest version (' + APP_VERSION + ') par ho. Update auto-check on hai.';
       })
       .catch(function () {
         var el = document.getElementById('vermsg');
         if (el) el.textContent = 'Version check nahi ho paya (net slow hoga) — kaam phir bhi chalega.';
-        if (manual) logError('update-check', 'version.json nahi mila');
+        if (manual) logInfo('update-check', 'version.json nahi mila (net slow hoga)');
       });
   }
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
@@ -3080,7 +3098,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=55', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=57', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {
@@ -3105,47 +3123,74 @@ if ($('agentgrid')) {
   });
   var cl = document.getElementById('clearerrors');
   if (cl) cl.addEventListener('click', function () {
-    errors = []; retried = false;
+    // v57: array wahi rakho (window.__lcvErrors bhi wahi hai) — pehle
+    // naya array ban jaata tha, Auto Improve purane errors hi dikhata tha.
+    errors.length = 0; infos.length = 0; seen = {}; lastRetry = 0;
+    renderLog();
     var el = document.getElementById('errorlog'); if (el) el.textContent = '✅ Log saaf. Abhi tak koi error nahi mila.';
   });
 })();
 
 
 // ---- Auto Improve Agent: health check, safe fixes, ideas queue (local only) ----
+// v57: suggestions check karke update ki — purani queue ke ho chuke kaam
+// (beat pop, template gallery, best-30s) hataye, mood look ko Trend par
+// force karna band (woh gaane ke mood se khud lagta hai), health asli
+// state se (audio/lyrics/timing/export/keys count), auto-run silent.
 (function () {
   var QKEY = 'lcv_improve_queue';
-  var DEFAULT_IDEAS = ['Chorus par editor colour change', 'Beat par line pop aur strong', 'Template gallery me aur reel styles', 'Ek click WhatsApp/Instagram share size', 'Song Finder: best 30s part auto suggest'];
-  function queue() { try { return JSON.parse(localStorage.getItem(QKEY) || 'null') || DEFAULT_IDEAS.slice(); } catch (e) { return DEFAULT_IDEAS.slice(); } }
+  var DEFAULT_IDEAS = ['Recent songs history — ek tap me wahi gaana dobara', 'Cover thumbnail auto banana (reel ke liye)', 'Lyrics line tap karke timing theek karna', '1080p export quality option', 'Duet / 2 singer ke liye alag-alag colour'];
+  var DONE_IDEAS = ['Chorus par editor colour change', 'Beat par line pop aur strong', 'Template gallery me aur reel styles', 'Ek click WhatsApp/Instagram share size', 'Song Finder: best 30s part auto suggest'];
+  function queue() {
+    var q = null;
+    try { q = JSON.parse(localStorage.getItem(QKEY) || 'null'); } catch (e) {}
+    if (!Array.isArray(q)) return DEFAULT_IDEAS.slice();
+    var kept = q.filter(function (x) { return DONE_IDEAS.indexOf(x) < 0; });
+    DEFAULT_IDEAS.forEach(function (d) { if (kept.indexOf(d) < 0) kept.push(d); });
+    return kept.slice(0, 50);
+  }
   function saveQueue(q) { try { localStorage.setItem(QKEY, JSON.stringify(q.slice(0, 50))); } catch (e) {} renderQueue(); }
   function renderQueue() { var el = document.getElementById('improvequeue'); if (el) el.textContent = queue().map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'); }
   function check(id, label, ok, fix) { return { id: id, label: label, ok: !!ok, fix: fix }; }
-  function run() {
+  function keysCount() { try { var k = JSON.parse(localStorage.getItem('lcv_api_keys_v1') || '[]'); return Array.isArray(k) ? k.length : 0; } catch (e) { return 0; } }
+  function run(manual) {
     var errs = window.__lcvErrors || [];
+    var app = window.__lcvApp || {};
+    var lyrEl = document.getElementById('lyrics');
+    var lyrLines = lyrEl && lyrEl.value.trim() ? lyrEl.value.trim().split('\n').filter(function (x) { return x.trim(); }).length : 0;
+    var make = document.getElementById('make');
+    var roman = document.getElementById('romanize');
     var checks = [
-      check('version', 'Version / auto-update', !!document.getElementById('vermsg'), null),
-      check('errors', 'Error log saaf (' + errs.length + ' errors)', errs.length === 0, null),
-      check('lyrics', 'Auto lyrics + Roman', !!document.getElementById('lyrauto') && document.getElementById('romanize').checked, function () { document.getElementById('romanize').checked = true; return 'Roman lyrics ON kar diya'; }),
-      check('trend', 'Reel (Python Trend) template', !!(window.__lcvApp && window.__lcvApp.preset === 'trend'), function () { var b = document.querySelector('#templates button[data-tpl="trend"]'); if (b) b.click(); return 'Python Trend reel template laga diya'; }),
-      check('aspect', 'Layout shape sahi hai', true, null),
-      check('agents', 'Agents + API key option', !!document.getElementById('agentgrid'), null),
-      check('sw', 'Background auto-update (service worker)', 'serviceWorker' in navigator, null),
-      check('export', 'MP4 export ready', !!document.getElementById('make'), null)
+      check('errors', 'Error log saaf (' + errs.length + ' asli errors)', errs.length === 0, null),
+      check('online', 'Net on hai (search/lyrics/audio ke liye)', navigator.onLine !== false, null),
+      check('audio', app.buf ? 'Gaana audio ready' + (app.fileName ? ' — ' + app.fileName : '') : 'Gaana audio abhi nahi aaya', !!app.buf, null),
+      check('lyrics', lyrLines ? 'Lyrics ready (' + lyrLines + ' lines)' : 'Lyrics abhi nahi aaye', lyrLines > 0, null),
+      check('timing', app.asrRel ? 'Timing ready — typing audio ke saath chalegi' : 'Timing abhi ready nahi', !!app.asrRel, null),
+      check('look', 'Look ready (' + (app.mood ? 'mood: ' + app.mood + ' · ' : '') + 'style: ' + (app.preset || 'trend') + ')', !!app.preset, null),
+      check('roman', 'Roman lyrics (English letters me)', !roman || roman.checked, function () { roman.checked = true; return 'Roman lyrics ON kar diya'; }),
+      check('export', make && !make.disabled ? 'Video download ready' : 'Video abhi ready nahi (gaana + lyrics aate hi ready hoga)', !!(make && !make.disabled), null),
+      check('keys', 'Saved API keys safe (' + keysCount() + ')', true, null),
+      check('sw', 'Background auto-update (service worker)', 'serviceWorker' in navigator, null)
     ];
     var applied = [];
-    checks.forEach(function (c) { if (!c.ok && c.fix) { try { applied.push(c.fix()); c.ok = true; } catch (e) {} } });
+    // Safe fix sirf manual Chalao par — auto-run user ki setting nahi badlega
+    if (manual) checks.forEach(function (c) { if (!c.ok && c.fix) { try { applied.push(c.fix()); c.ok = true; } catch (e) {} } });
     var health = document.getElementById('improvehealth');
-    if (health) health.textContent = checks.map(function (c) { return (c.ok ? '✅ ' : '⚠️ ') + c.label; }).join('\n');
+    if (health) health.textContent = checks.map(function (c) { return (c.ok ? '✅ ' : 'ℹ️ ') + c.label; }).join('\n');
     var sug = [];
-    if (errs.length) sug.push('Error log me ' + errs.length + ' error hai — upar se copy karke bhej do, fix ho jayega.');
-    if (!window.__lcvApp || !window.__lcvApp.buf) sug.push('Gaane ki mp3 chuno ya sirf YouTube link paste karo — baaki sab auto ho jayega.');
-    if (!document.getElementById('lyrics').value.trim()) sug.push('Link paste karte hi Roman lyrics auto aa jayenge.');
-    sug.push('Bade improvements queue me hain — ek-ek karke add honge.');
+    if (errs.length) sug.push('Error log me ' + errs.length + ' asli error hai — upar Copy karke bhej do, fix ho jayega. (Update/recovery ab error me count nahi hote.)');
+    if (!app.buf && !lyrLines) sug.push('Gaana search karke select karo — lyrics, link aur audio apne aap aa jayenge. Famous ho ya low-view, sab chalega.');
+    else if (lyrLines && !app.buf) sug.push('Lyrics aa gaye, audio aa raha hoga — thoda ruko, ya apni mp3/m4a chuno.');
+    else if (app.buf && !lyrLines) sug.push('Audio ready hai, lyrics ke liye Whisper dabao aur kahan se kahan tak chuno — usi hisse ke lyrics ban jayenge.');
+    else if (app.buf && lyrLines && !app.asrRel) sug.push('Gaana + lyrics ready hain — timing lagte hi Play dabao, typing audio ke saath chalegi.');
+    else if (make && !make.disabled) sug.push('Sab ready hai — Play karke dekho, pasand aaye toh video download kar lo. Hissa badalna ho toh Kahan se / Kahan tak se badlo.');
+    sug.push('Aage ke improvements queue me hain — ek-ek karke add honge. Apna idea bhi Add kar sakte ho.');
     var el = document.getElementById('improvesuggest');
     if (el) el.innerHTML = '<b>🚀 Auto Improve report</b>' + (applied.length ? '<p>Khud theek kiya: ' + applied.join(' · ') + '</p>' : '<p>Safe settings sab sahi hain, kuch badalna nahi pada.</p>') + sug.map(function (x) { return '<p>• ' + x.replace(/</g, '&lt;') + '</p>'; }).join('');
-    if (window.__lcvToast) window.__lcvToast('🚀 Auto Improve check ho gaya');
+    if (manual && window.__lcvToast) window.__lcvToast('🚀 Auto Improve check ho gaya');
   }
   var runBtn = document.getElementById('improverun');
-  if (runBtn) { renderQueue(); setTimeout(run, 1200); runBtn.addEventListener('click', run); }
+  if (runBtn) { renderQueue(); setTimeout(function () { run(false); }, 1200); runBtn.addEventListener('click', function () { run(true); }); }
   var add = document.getElementById('improveadd');
   if (add) add.addEventListener('click', function () { var v = document.getElementById('improveidea').value.trim(); if (!v) return; var q = queue(); q.unshift(v); saveQueue(q); document.getElementById('improveidea').value = ''; });
   var copy = document.getElementById('improvequeuecopy');

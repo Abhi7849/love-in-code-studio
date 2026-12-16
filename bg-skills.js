@@ -7,18 +7,14 @@
    report.runs++; report.at=new Date().toISOString();
    report.errors=(window.__lcvErrors||[]).length;
    try{
-     var roman=$('romanize'); if(roman&&!roman.checked){roman.checked=true;report.fixes.push('Roman ON');}
-     var desk=$('layoutmode')&&$('layoutmode').value==='desktop';
-     var asp=$('aspect'); if(asp&&!desk&&asp.value==='16:9'){asp.value='9:16';}
+     // v57: user ki setting (Roman/aspect) background se force nahi hogi,
+     // aur Auto Improve ki health report overwrite nahi hogi.
      // verify-before-done: project/lyrics/keys sane before user exports
      var lyr=$('lyrics'), make=$('make');
      report.verified=!!(lyr&&lyr.value.trim()&&make);
      report.keysSaved=0;
      try{var k=JSON.parse(localStorage.getItem('lcv_api_keys_v1')||'[]');report.keysSaved=Array.isArray(k)?k.length:0;}catch(e){}
-     var h=$('improvehealth');
-     if(h)h.textContent='✅ Background skills auto chal rahe hain (auto quality · error finder · auto improve · verify-before-done)\n'+
-       (report.errors?'⚠️ '+report.errors+' error log me hai':'✅ Koi error nahi')+'\n'+
-       '🔐 Saved keys safe: '+report.keysSaved+'\n'+(report.verified?'✅ Verify-before-done: ready':'ℹ️ Gaana/lyrics aate hi verify hoga');
+     // health report sirf Auto Improve likhega (do jagah se ladai band)
    }catch(e){/* silent: background skill kabhi UI nahi rokega */}
    window.__lcvBgSkills=report;
  }
