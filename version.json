@@ -1,1 +1,1 @@
-{"version": "14", "note": "v14: typing types exact song lyrics in order (Roman), no random/generated code words, no autocomplete random items; saved API keys preserved"}
+{"version": "15", "note": "v15: Whisper defaults tiny/CPU with empty-words fallback chain + even-timing fallback, synced timing first; Desktop VS Code 16:9 layout alongside Phone; exact lyrics, auto effects, saved API keys preserved"}

@@ -453,3 +453,7 @@ body.taplock{overflow:hidden}
 .agent-task-box{border:1px solid rgba(255,92,214,.45);background:linear-gradient(160deg,rgba(255,92,214,.08),rgba(61,255,158,.05));border-radius:16px;padding:14px;margin-top:14px}
 .agent-task-box textarea{width:100%;box-sizing:border-box}
 .agent-task-out{margin-top:12px;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:12px;white-space:pre-wrap;word-break:break-word;font-size:13px;line-height:1.55;min-height:44px}
+
+#layoutbtns .btn.on{background:linear-gradient(135deg,#38e8ff,#ff5cd6);color:#070812;font-weight:800}
+.phone.desktop{border-radius:14px;padding:5px}
+.phone.desktop #pvwrap{max-width:100%;aspect-ratio:16/9;border-radius:10px}

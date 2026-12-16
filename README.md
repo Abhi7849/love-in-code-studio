@@ -26,7 +26,10 @@ hota hai — kuch bhi upload nahi hota.
      sahi gaana dhundhte hain (LRCLIB + lyrics.ovh dono try hote hain).
 3. **Duration** chuno: **30s / 60s** (best/chorus hissa auto) ya **Pura gaana**.
 4. **Look** chuno — 16 presets, default 🐍 **Python Trend (reel style)**: blue gradient par tilted dark editor, `def song(you):`, bade Python lyric lines, autocomplete popup, `AssertionError: False` punchline.
-5. Bas! Lyrics aate hi preview ban jata hai, **Whisper** background me
+5. **Layout** chuno — 📱 **Phone Reel (9:16)** ya 🖥️ **Desktop VS Code (16:9)**
+   (sidebar Explorer, tabs aur neeche blue status bar ke saath; preview aur
+   MP4 export dono me aata hai).
+6. Bas! Lyrics aate hi preview ban jata hai, **Whisper** background me
    word timing sync kar deta hai. Phir **MP4 banao** → download.
 
 Timing ke 3 tareeke: Auto (Whisper AI), Tap along (sabse sahi), Even (quick).
@@ -165,3 +168,24 @@ Whisper fallback (faster-whisper/WhisperX ka browser equivalent).
 
 ## v14 — Exact lyrics typing (2026-12-16)
 Typing animation ab asli gaane ke lyrics words order me, exactly jaise likhe hain (Roman) type karti hai. Random/generated code words (`the_only("one...`, snake_case, `i.method(you)`, autocomplete `move_on/mute`) hata diye. Reel visual style waisa hi hai. Saved API keys preserved.
+
+
+## v15 — Whisper timing fix + Desktop VS Code
+
+- Whisper default **tiny + CPU (safe)** hai. Base/GPU par gaane me aksar
+  `[no words]` aata tha — ab empty result par bhi auto fallback chain chalti
+  hai: chuna model/device → wahi model CPU → tiny CPU → tiny CPU dusre
+  tareeke (segment timing) se. Synced (LRCLIB) timing hamesha pehle try hoti
+  hai; sab fail ho aur lyrics box me hon toh barabar timing lag jati hai —
+  dead-end error nahi, video hamesha banega. Status har try saaf dikhata hai.
+- Step 3 me **Layout**: 📱 Phone Reel (9:16) / 🖥️ Desktop VS Code (16:9,
+  Explorer sidebar + tabs + status bar), preview + export dono me.
+- Exact lyrics typing, auto effects aur saved API keys waise ke waise.
+- **📜 Transcript paste** (Step 2): YouTube transcript (`0:01 line`), SRT,
+  VTT ya LRC paste karo — lyrics + timestamp timing apne aap lag jati hai.
+  Lyrics box me transcript paste karne par bhi auto pehchan leta hai.
+- Confusing options hata diye: Whisper model/GPU/language aur shape selectors
+  gayab — sab simple auto defaults (tiny/CPU, layout buttons se shape).
+- **Background skills invisible** chalte hain: auto quality (CIPHER),
+  error finder, auto improve safe fixes, verify-before-done — koi extra
+  UI clutter nahi, koi data kahin bheja nahi jata.

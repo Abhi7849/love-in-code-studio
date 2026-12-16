@@ -128,7 +128,8 @@
     const W = P.width, H = P.height, K = W / 1080;
     const S = merge(P.presetDef, P.style || {});
     const C = S.colors, U = S.ui, FX = S.fx, CAM = S.cam, LAY = S.layout;
-    const isTerm = LAY === 'term', isVim = LAY === 'vim', isWin = LAY === 'window', isIde = LAY === 'ide', isBare = LAY === 'bare';
+    const desktop = !!P.desktop;
+    const isTerm = !desktop && LAY === 'term', isVim = !desktop && LAY === 'vim', isWin = !desktop && LAY === 'window', isIde = desktop || LAY === 'ide', isBare = !desktop && LAY === 'bare';
     const shell = S.family === 'term';
     const python = S.family === 'trend';
     const showNums = S.chrome ? S.chrome.lineNumbers !== false : !isTerm;
@@ -232,6 +233,12 @@ ${FX.glow ? `.lcv .code span,.lcv .refl span,.lcv .ln{text-shadow:0 0 ${FX.glow}
 .lcv .led i{display:block;width:${Math.round(12 * K)}px;height:${Math.round(12 * K)}px;border-radius:50%;background:#4ade80;box-shadow:0 0 14px #4ade80;margin:0 auto 6px}
 .lcv .wm{position:absolute;right:${Math.round(40 * K)}px;top:${Math.round(40 * K)}px;text-align:right;color:#e9e9ee;font-size:${Math.round(22 * K)}px;letter-spacing:3px}
 .lcv .wm small{display:block;font-size:.55em;opacity:.55;letter-spacing:4px}
+.lcv .vsside{position:absolute;left:0;top:0;width:${Math.round(W*0.19)}px;height:${H}px;background:#181818;border-right:2px solid #2b2b2b;color:#cccccc;font-size:${Math.round(26*K)}px;z-index:6;overflow:hidden}
+.lcv .vsside .act{position:absolute;left:0;top:0;width:${Math.round(64*K)}px;height:100%;background:#333333;text-align:center;padding-top:${Math.round(24*K)}px;line-height:${Math.round(76*K)}px;font-size:${Math.round(34*K)}px}
+.lcv .vsside .exp{position:absolute;left:${Math.round(64*K)}px;right:0;top:0;padding:${Math.round(22*K)}px ${Math.round(18*K)}px;line-height:1.9;white-space:nowrap}
+.lcv .vsside .exp b{color:#fff;font-size:.82em;letter-spacing:2px}
+.lcv .vsside .exp .on{background:#37373d;color:#fff;border-radius:6px;padding:2px 8px}
+.lcv .vsstatus{position:absolute;left:0;bottom:0;width:${W}px;height:${Math.round(44*K)}px;background:#007acc;color:#fff;font-size:${Math.round(24*K)}px;line-height:${Math.round(44*K)}px;padding:0 ${Math.round(20*K)}px;z-index:7;white-space:nowrap;overflow:hidden}
 .lcv .hud{position:absolute;left:0;bottom:0;width:${W}px;font-size:${Math.round(30 * K)}px;color:${U.hudText || U.chrome}}
 .lcv .hud .sl{display:flex;align-items:center;height:${Math.round(62 * K)}px;background:${U.hudBg || U.termBg};padding:0 ${Math.round(24 * K)}px;gap:${Math.round(26 * K)}px}
 .lcv .hud .mode{background:${U.modeBg || C.bar};color:${U.modeText || '#000'};padding:${Math.round(6 * K)}px ${Math.round(18 * K)}px;border-radius:${Math.round(6 * K)}px;font-weight:700}
@@ -269,7 +276,8 @@ ${FX.rain ? `<canvas id="lcv-rain" width="${W}" height="${H}" style="position:ab
 ${isVim ? '<div class="hud" id="lcv-hud"></div>' : ''}
 </div></div></div>
 <div class="ov vig"></div><div class="ov scan"></div><div class="roll" id="lcv-roll"></div>
-<div class="ov" id="lcv-fx"></div>`);
+<div class="ov" id="lcv-fx"></div>
+${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>⬡</div><div class="exp"><b>EXPLORER</b><br>▾ ${esc(P.folder || 'LOVE-IN-CODE')}<br>&nbsp;&nbsp;<span class="on">♪ ${esc(P.file || 'song.py')}</span><br>&nbsp;&nbsp;lyrics.txt<br>&nbsp;&nbsp;main.py<br>&nbsp;&nbsp;README.md<br>&nbsp;&nbsp;package.json</div></div><div class="vsstatus">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;Python&nbsp;&nbsp;🖥️ Desktop VS Code</div>` : ''}`);
     const $ = (id) => stage.querySelector('#' + id);
     const fw = $('lcv-fw'), camEl = $('lcv-cam'), world = $('lcv-world'), rowsEl = $('lcv-rows'),
       band = $('lcv-band'), bar = $('lcv-bar'), refl = $('lcv-refl'), cur = $('lcv-cur'),
@@ -332,7 +340,8 @@ ${isVim ? '<div class="hud" id="lcv-hud"></div>' : ''}
 
     // ---- camera precompute (exponential smoothing, deterministic)
     const RATE = 60, DT = 1 / RATE;
-    const zf = W / (cw * S.font.charsAcross);
+    const SIDE = desktop ? Math.round(W * 0.19) : 0;
+    const zf = (W - SIDE) / (cw * S.font.charsAcross);
     const zo = Math.min((W * (isWin ? 0.8 : 0.9)) / worldW, (H * 0.62) / worldH);
     const N = Math.ceil(P.duration * RATE) + 2;
     const camT = { tx: new Float32Array(N), ty: new Float32Array(N), z: new Float32Array(N), w: new Float32Array(N) };
@@ -351,7 +360,7 @@ ${isVim ? '<div class="hud" id="lcv-hud"></div>' : ''}
         for (const c of camWin) w = Math.max(w, smooth((t - c.a) / 0.6) * (1 - smooth((t - c.b) / 0.6)));
         const z = Math.exp(lerp(Math.log(zf), Math.log(zo), w));
         camT.z[i] = z; camT.w[i] = w;
-        camT.tx[i] = lerp(-vl * zf, (W - worldW * zo) / 2, w);
+        camT.tx[i] = SIDE + lerp(-vl * zf, (W - SIDE - worldW * zo) / 2, w);
         camT.ty[i] = lerp(-vt * zf, (H - worldH * zo) / 2, w);
       }
     })();

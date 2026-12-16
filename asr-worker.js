@@ -82,9 +82,11 @@ function planWindows(dur) {
 }
 
 function collectChunks(out, offset, end, into) {
-  for (const c of out.chunks || []) {
+  const raw = (out.chunks && out.chunks.length) ? out.chunks
+    : (out.text ? [{ text: out.text, timestamp: [0, end - offset] }] : []);
+  for (const c of raw) {
     const text = String(c.text || '').trim();
-    if (!text) continue;
+    if (!text || /^\[.*\]$/.test(text)) continue;
     let s = Number(c.timestamp && c.timestamp[0]);
     let e = Number(c.timestamp && c.timestamp[1]);
     if (!isFinite(s)) continue;
@@ -93,7 +95,11 @@ function collectChunks(out, offset, end, into) {
     if (s > end + 0.15) continue;          // a token sitting in the 30 s padding
     e = Math.min(e, end);
     if (e <= s) e = s + 0.05;
-    into.push({ text, timestamp: [s, e] });
+    const ws = text.split(/\s+/).filter(Boolean);
+    if (ws.length > 1 && e - s > 0.6) {
+      const step = (e - s) / ws.length;
+      ws.forEach((w, i) => into.push({ text: w, timestamp: [s + i * step, s + (i + 1) * step] }));
+    } else into.push({ text, timestamp: [s, e] });
   }
 }
 

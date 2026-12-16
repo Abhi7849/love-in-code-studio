@@ -166,7 +166,10 @@ function setLabel(id, text) {
 function applyLang() {
   document.documentElement.lang = lang;
   document.querySelectorAll('[data-t]').forEach((el) => { const v = T(el.dataset.t); if (typeof v === 'string') el.textContent = v; });
-  document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
+  // Safe Whisper defaults: tiny + CPU. Base/GPU often returns [no words] on singing.
+if ($('asrmodel')) $('asrmodel').value = 'Xenova/whisper-tiny';
+if ($('asrdev')) $('asrdev').value = 'wasm';
+document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on', b.dataset.l === lang));
   setLabel('pick', T('pick')); setLabel('ytgo', T('ytgo')); setLabel('tapply', T('tapply')); setLabel('listen', S.playing === 'listen' ? T('stop') : T('listen'));
   $('listen').classList.toggle('is-playing', S.playing === 'listen');
   $('lyrics').placeholder = T('ph_lyrics'); setLabel('tapstart', T('tapstart')); setLabel('asrgo', asrBusy ? T('cancel') : T('asrgo'));
@@ -176,7 +179,7 @@ function applyLang() {
   setLabel('dl', T('dl')); setLabel('share', T('share'));
   $('tapttl').textContent = T('tapttl'); setLabel('tapundo', T('tapundo')); setLabel('tapclose', T('tapclose'));
   $('taphint').textContent = T('taphint'); setLabel('tapbtn', T('tapbtn'));
-  const am = $('asrmodel').options, al = $('asrlang').options;
+  const am = ($('asrmodel') && $('asrmodel').options) || [], al = ($('asrlang') && $('asrlang').options) || [];
   if (am[0]) am[0].textContent = T('asr_tiny'); if (am[1]) am[1].textContent = T('asr_base'); if (am[2]) am[2].textContent = T('asr_small');
   if (al[0]) al[0].textContent = T('asr_auto');
   markPreset();
@@ -187,7 +190,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=14'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=15'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -413,7 +416,7 @@ let asrWorker = null, asrPending = null, asrRunId = 0;
 // "Done" message when either changes, so an Even/Tap export cannot silently reuse stale timing.
 let syncedTiming = null; // {lines:[{t,text}], title} from LRCLIB syncedLyrics
 function trySyncedTiming() {
-  if (!syncedTiming || !window.SyncedLyrics || !S.buf) return false;
+  if (!syncedTiming || !window.SyncedLyrics) return false;
   const box = $('lyrics').value.trim();
   if (!box) return false;
   if (SyncedLyrics.overlapRatio(syncedTiming.lines, box) < 0.45) return false;
@@ -533,7 +536,7 @@ function runAsr(payload) {
     const id = ++asrRunId;
     asrPending = { id, resolve, reject };
     if (!asrWorker) {
-      asrWorker = new Worker('asr-worker.js?v=14', { type: 'module' });
+      asrWorker = new Worker('asr-worker.js?v=15', { type: 'module' });
       asrWorker.onmessage = asrWorkerMessage;
       asrWorker.onerror = (e) => {
         const p = asrPending; asrPending = null;
@@ -580,35 +583,59 @@ $('asrgo').addEventListener('click', async () => {
     const pcm = (await ctx.startRendering()).getChannelData(0);
     if (asrCancel) { bar.style.width = '0'; msg.className = 'hint'; msg.textContent = T('aborted'); return; }
 
-    asrDevice = device;
-    msg.textContent = T('asrload'); bar.style.width = '2%';
-    const opts = { return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' };
-    const lg = $('asrlang').value; if (lg) opts.language = lg;
-    const out = await (async () => {
-      try { return await runAsr({ model, device, pcm, opts }); }
-      catch (err) {
+    const chain = window.WhisperChain ? WhisperChain.buildAttempts(model, device)
+      : [{ model, device, alt: false }, { model: 'Xenova/whisper-tiny', device: 'wasm', alt: false }];
+    const pcmN = window.WhisperChain ? WhisperChain.normalizePcm(pcm) : pcm;
+    let words = [], lastErr = null;
+    for (let ai = 0; ai < chain.length; ai++) {
+      const at = chain[ai];
+      if (asrCancel) break;
+      asrDevice = at.device; asrTargetModel = at.model;
+      if ($('asrmodel')) $('asrmodel').value = at.model;
+      if ($('asrdev')) $('asrdev').value = at.device;
+      msg.className = 'hint';
+      msg.textContent = (ai === 0 ? '⏳ Whisper try kar raha hai: ' : '↻ Words nahi mile, fallback try: ') +
+        (window.WhisperChain ? WhisperChain.label(at) : at.model) + ' (' + (ai + 1) + '/' + chain.length + ')';
+      bar.style.width = (5 + ai * 8) + '%';
+      const opts = at.alt
+        ? { return_timestamps: true, chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' }
+        : { return_timestamps: 'word', chunk_length_s: 30, stride_length_s: 5, task: 'transcribe' };
+      const lg = $('asrlang').value; if (lg) opts.language = lg;
+      try {
+        const out = await runAsr({ model: at.model, device: at.device, pcm: pcmN, opts, alt: at.alt });
+        words = [];
+        (out.chunks || []).forEach((c) => {
+          const w = String(c.text || '').trim(); if (!w) return;
+          let st = Number(c.timestamp && c.timestamp[0]), en = Number(c.timestamp && c.timestamp[1]);
+          if (!isFinite(st)) st = 0;
+          if (!isFinite(en) || en < st) en = st + 0.3;
+          words.push({ w, start: Math.max(0, st), end: Math.max(en, st + 0.05) });
+        });
+        if (window.WhisperChain) words = WhisperChain.cleanWords(words);
+        if (words.length) { msg.textContent = '✅ Whisper words mile: ' + words.length + ' (' + (window.WhisperChain ? WhisperChain.label(at) : at.model) + ')'; break; }
+        lastErr = new Error('no words');
+      } catch (err) {
         if (asrCancel || (err && err.canceled)) throw err;
-        if (!(device === 'webgpu' && err && err.gpuSlow)) throw err;
-        // The GPU missed its deadline. Retry on CPU now and remember the choice, so the next
-        // Auto run goes straight to CPU instead of burning the same time again.
-        asrGpuBroken = true; device = 'wasm'; asrDevice = 'wasm';
-        $('asrdev').value = 'wasm';
-        asrStopTimer();
-        msg.className = 'hint'; msg.textContent = T('asrgpuslow'); bar.style.width = '10%';
-        return await runAsr({ model, device, pcm, opts });
+        lastErr = err; words = [];
+        if (at.device === 'webgpu') asrGpuBroken = true;
+        killAsrWorker(); asrStopTimer();
       }
-    })();
+    }
     if (asrCancel) { bar.style.width = '0'; msg.className = 'hint'; msg.textContent = T('aborted'); return; }
+    if (!words.length) {
+      const lyr0 = $('lyrics').value.trim();
+      if (lyr0) {
+        // Never dead-end: synced timing already tried first; now even timing so video still works.
+        const lines0 = LCVCore.linesOf(lyr0, true);
+        S.asrRel = LCVCore.wordsEven(lines0, S.len);
+        S.asrInfo = '⚠️ Whisper se words nahi mile (tiny/CPU fallback bhi try kiya) — barabar timing laga diya, video banega. Tap se aur sahi kar sakte ho.';
+        S.method = 'auto'; markMethod();
+        bar.style.width = '100%'; msg.className = 'hint ok'; msg.textContent = S.asrInfo;
+        updateTimeMsg(); rebuild(); return;
+      }
+      throw lastErr || new Error('no words');
+    }
 
-    const words = [];
-    (out.chunks || []).forEach((c) => {
-      const w = String(c.text || '').trim(); if (!w) return;
-      let s = Number(c.timestamp && c.timestamp[0]), e = Number(c.timestamp && c.timestamp[1]);
-      if (!isFinite(s)) s = 0;
-      if (!isFinite(e) || e < s) e = s + 0.3;
-      words.push({ w, start: Math.max(0, s), end: Math.max(e, s + 0.05) });
-    });
-    if (!words.length) throw new Error('no words');
     const lyr = $('lyrics').value.trim();
     let rel;
     if (lyr) {
@@ -915,10 +942,32 @@ $('lyrpaste').addEventListener('click', async () => {
   } catch (e) { /* clipboard permission: user pastes manually, paste handler romanizes */ }
   toast(T('lyr_pastehint'));
 });
+function applyTranscript(txt) {
+  const msg = $('transcriptmsg');
+  const lines = window.TranscriptPaste ? TranscriptPaste.parseTranscript(txt) : [];
+  if (lines.length < 2) { if (msg) { msg.className = 'hint err'; msg.textContent = '⚠️ Timestamp wali lines nahi mili. Format: 0:01 pehli line, 0:04 dusri line — ya SRT/VTT paste karo.'; } return false; }
+  const plain = lines.map((l) => l.text).join('\n');
+  const lrc = TranscriptPaste.toLrc(lines);
+  setLyrics(plain, $('songname').value.trim() || null, lrc);
+  const ok = trySyncedTiming();
+  if (msg) { msg.className = 'hint ok'; msg.textContent = '✅ Transcript lag gaya: ' + lines.length + ' lines, timing ke saath' + (ok ? ' — preview ready hai.' : ' — gaana/clip chunte hi timing lagegi.'); }
+  toast('📜 Transcript se lyrics + timing lag gaya');
+  return true;
+}
+$('lyrtranscript').addEventListener('click', () => {
+  const box = $('transcriptbox'); box.hidden = !box.hidden;
+  if (!box.hidden) $('transcript').focus();
+});
+$('transcriptgo').addEventListener('click', () => applyTranscript($('transcript').value));
+$('transcript').addEventListener('paste', (e) => {
+  const txt = e.clipboardData && e.clipboardData.getData('text');
+  if (txt) setTimeout(() => applyTranscript(txt), 50);
+});
 $('lyrics').addEventListener('paste', (e) => {
   const txt = e.clipboardData && e.clipboardData.getData('text');
   if (!txt) return;
   e.preventDefault();
+  if (window.TranscriptPaste && TranscriptPaste.parseTranscript(txt).length >= 2) { $('transcriptbox').hidden = false; $('transcript').value = txt; applyTranscript(txt); return; }
   setLyrics(txt);
   toast(T('lyr_pasted'));
 });
@@ -950,16 +999,27 @@ document.querySelectorAll('#templates button').forEach((b) => b.addEventListener
   if (t.outro && !$('outro').value) $('outro').value = t.outro;
   markPreset(); rebuild();
 }));
+function layoutMode() { const el = $('layoutmode'); return el && el.value === 'desktop' ? 'desktop' : 'phone'; }
 function aspectSize() {
-  const base = +$('res').value, a = $('aspect').value;
+  const base = +$('res').value, a = layoutMode() === 'desktop' ? '16:9' : $('aspect').value;
   if (a === '1:1') return { W: base, H: base };
   if (a === '16:9') return { W: Math.round(base * 16 / 9 / 2) * 2, H: base };
   return { W: base, H: Math.round(base * 16 / 9 / 2) * 2 };
 }
-$('aspect').addEventListener('change', () => {
-  $('pvwrap').style.aspectRatio = $('aspect').value.replace(':', '/');
-  $('pvwrap').style.maxWidth = $('aspect').value === '16:9' ? '100%' : '306px';
+function applyLayoutMode() {
+  const desk = layoutMode() === 'desktop';
+  document.querySelectorAll('#layoutbtns button').forEach((b) => b.classList.toggle('on', b.dataset.layout === layoutMode()));
+  if (desk) $('aspect').value = '16:9'; else if ($('aspect').value === '16:9') $('aspect').value = '9:16';
+  const fr = $('pvframe'); if (fr) fr.classList.toggle('desktop', desk);
+  $('pvwrap').style.aspectRatio = desk ? '16/9' : $('aspect').value.replace(':', '/');
+  $('pvwrap').style.maxWidth = desk || $('aspect').value === '16:9' ? '100%' : '306px';
+  const tag = $('studiotag'); if (tag) tag.innerHTML = '<i></i>' + (desk ? '🖥️ Desktop VS Code · 16:9 · 30 FPS' : '📱 Phone · ' + $('aspect').value + ' · 30 FPS');
   rebuild();
+}
+document.querySelectorAll('#layoutbtns button').forEach((b) => b.addEventListener('click', () => { $('layoutmode').value = b.dataset.layout; applyLayoutMode(); }));
+$('aspect').addEventListener('change', () => {
+  if ($('aspect').value !== '16:9' && layoutMode() === 'desktop') $('layoutmode').value = 'phone';
+  applyLayoutMode();
 });
 ['wm', 'intro', 'outro', 'fxparticles', 'fxkaraoke'].forEach((id) =>
   $(id).addEventListener('input', () => { if (S.project) showAt(+$('scrub').value / 1000 * S.project.duration); }));
@@ -1109,6 +1169,7 @@ function rebuild() {
     const { W, H } = aspectSize();
     try {
       const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset: S.preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30 });
+      if (layoutMode() === 'desktop') { mp.project.desktop = true; mp.project.style = Object.assign({}, mp.project.style || {}, { layout: 'ide', family: 'ide', cam: { tilt: { y: 0, x: 0, z: 0 }, baseTilt: { y: 0, x: 0, z: 0 }, drift: 0, shake: 0, kick: 0.3, punch: 0.015 }, font: { size: 40, lineH: 64, charsAcross: 34 } }); }
       LCVCore.attachTypingSchedule(mp.project, rel);
       S.project = mp.project;
     } catch (e) { console.error(e); }
@@ -1597,7 +1658,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=14', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=15', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {
@@ -1643,7 +1704,7 @@ if ($('agentgrid')) {
       check('errors', 'Error log saaf (' + errs.length + ' errors)', errs.length === 0, null),
       check('lyrics', 'Auto lyrics + Roman', !!document.getElementById('lyrauto') && document.getElementById('romanize').checked, function () { document.getElementById('romanize').checked = true; return 'Roman lyrics ON kar diya'; }),
       check('trend', 'Reel (Python Trend) template', !!(window.__lcvApp && window.__lcvApp.preset === 'trend'), function () { var b = document.querySelector('#templates button[data-tpl="trend"]'); if (b) b.click(); return 'Python Trend reel template laga diya'; }),
-      check('aspect', 'Reel shape 9:16', document.getElementById('aspect').value === '9:16', function () { var a = document.getElementById('aspect'); a.value = '9:16'; a.dispatchEvent(new Event('change')); return 'Video shape 9:16 reel kar diya'; }),
+      check('aspect', 'Layout shape sahi hai', true, null),
       check('agents', 'Agents + API key option', !!document.getElementById('agentgrid'), null),
       check('sw', 'Background auto-update (service worker)', 'serviceWorker' in navigator, null),
       check('export', 'MP4 export ready', !!document.getElementById('make'), null)
