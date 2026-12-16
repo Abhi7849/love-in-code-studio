@@ -448,3 +448,5 @@ body.taplock{overflow:hidden}
 .secure-key-row{display:flex;gap:8px}
 .secure-key-row input{flex:1;min-width:0}
 .secure-key-warn{margin-top:10px}
+
+.api-key-list{margin-top:12px;display:grid;gap:8px}.api-key-item{display:flex;gap:8px;align-items:center;justify-content:space-between;border:1px solid rgba(255,255,255,.14);border-radius:12px;padding:10px}.api-key-info{display:grid;gap:2px;min-width:0}.api-key-info small{opacity:.75}.api-key-shown{word-break:break-all;font-size:12px}.api-key-actions{display:flex;gap:6px;flex-wrap:wrap;justify-content:flex-end}

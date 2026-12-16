@@ -274,12 +274,18 @@
         <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 Secure API Key Store</span><span id="apikeystatus" class="secure-key-status">○ Key saved nahi hai</span></div>
+          <div class="secure-key-head"><span>🔐 Secure API Key Store — sabhi keys</span><span id="apikeystatus" class="secure-key-status">○ Koi key saved nahi hai</span></div>
+          <label class="l" for="apikeyname">Key ka naam (apna naam do)</label>
+          <input id="apikeyname" type="text" autocomplete="off" placeholder="Jaise: Meri Gemini key, College OpenAI">
           <label class="l" for="apiprovider">API provider chuno</label>
           <select id="apiprovider" style="width:100%">
-            <option value="openai">OpenAI</option>
             <option value="gemini">Google Gemini</option>
+            <option value="openai">OpenAI</option>
             <option value="claude">Anthropic Claude</option>
+            <option value="groq">Groq</option>
+            <option value="openrouter">OpenRouter</option>
+            <option value="huggingface">Hugging Face</option>
+            <option value="github">GitHub Token</option>
             <option value="other">Other</option>
           </select>
           <label class="l" for="apikey">API key (masked)</label>
@@ -288,10 +294,11 @@
             <button class="btn ghost" id="apikeytoggle" type="button" aria-pressed="false" aria-label="API key dikhao ya chhupao">👁 Dikhao</button>
           </div>
           <div class="row" style="margin-top:10px">
-            <button class="btn primary" id="apikeysave" type="button">🔒 Secure save · Agents ACTIVE</button>
-            <button class="btn ghost" id="apikeyremove" type="button">🗑 Key delete karo</button>
+            <button class="btn primary" id="apikeysave" type="button">🔒 Key add karo · Agents ACTIVE</button>
+            <button class="btn ghost" id="apikeyremove" type="button">🗑 Sab keys delete karo</button>
           </div>
-          <p class="hint secure-key-warn" id="apikeywarn">⚠️ <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai — GitHub/code me kabhi commit nahi hoti, kahin upload/send nahi hoti. <b>Key chat, screenshot ya kisi ko mat bhejo;</b> galti se bhej di ho toh use revoke karke nayi banao. Shared/public computer par key mat daalo — kaam ho jaye toh “Key delete karo” dabao.</p>
+          <div id="apikeylist" class="api-key-list" aria-label="Saved API keys"></div>
+          <p class="hint secure-key-warn" id="apikeywarn">⚠️ <b>Safety:</b> Key sirf tumhare is browser ke localStorage me save hoti hai — GitHub/code me kabhi commit nahi hoti, kahin upload/send nahi hoti. <b>Key chat, screenshot ya kisi ko mat bhejo;</b> galti se bhej di ho toh use revoke karke nayi banao. Shared/public computer par key mat daalo — kaam ho jaye toh har key delete kar do. Jitni chaaho utni keys naam dekar save kar sakte ho.</p>
         </div>
         <div id="agentmsg" class="hint" aria-live="polite"></div>
       </section>

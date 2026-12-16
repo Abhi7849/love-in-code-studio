@@ -1225,8 +1225,23 @@ const AGENTS = [
   { name: 'Auto Improve', ico: '🚀', role: 'Site khud check karke sudhaarta hai', skill: 'Health check (version/errors/features), safe settings auto-fix, improvement ideas queue', when: 'Site slow, error, ya naya feature chahiye ho', ex: '"Site check karke jo safe hai khud theek kar do"' },
   { name: 'Reel/Social', ico: '📱', role: 'Caption, hashtag, reel ideas', skill: 'Trend samajhna, caption + hashtag, reply style', when: 'Post/reel daalna ho ya idea chahiye', ex: '"Is reel ke liye caption aur hashtag do"' },
 ];
-const AGENT_KEY = 'lcv_agent_api_key', AGENT_PROVIDER = 'lcv_agent_provider';
-function agentKeySaved() { try { return !!localStorage.getItem(AGENT_KEY); } catch (e) { return false; } }
+const AGENT_KEY = 'lcv_agent_api_key', AGENT_PROVIDER = 'lcv_agent_provider', KEYS_STORE = 'lcv_api_keys_v1';
+function loadApiKeys() {
+  try {
+    let arr = JSON.parse(localStorage.getItem(KEYS_STORE) || '[]');
+    if (!Array.isArray(arr)) arr = [];
+    const old = localStorage.getItem(AGENT_KEY);
+    if (old && !arr.some((x) => x.key === old)) {
+      arr.push({ id: 'k' + Date.now(), name: 'Meri pehli key', provider: localStorage.getItem(AGENT_PROVIDER) || 'other', key: old });
+      localStorage.setItem(KEYS_STORE, JSON.stringify(arr));
+    }
+    if (old) { localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); }
+    return arr.filter((x) => x && x.key);
+  } catch (e) { return []; }
+}
+function saveApiKeys(arr) { localStorage.setItem(KEYS_STORE, JSON.stringify(arr)); }
+function agentKeySaved() { return loadApiKeys().length > 0; }
+let editingKeyId = null;
 function renderAgents() {
   const grid = $('agentgrid'); if (!grid) return;
   const active = agentKeySaved();
@@ -1244,19 +1259,56 @@ function renderAgents() {
     d.addEventListener('click', () => showAgent(ag, d));
     grid.appendChild(d);
   });
-  const prov = $('apiprovider');
-  try { if (prov && localStorage.getItem(AGENT_PROVIDER)) prov.value = localStorage.getItem(AGENT_PROVIDER); } catch (e) {}
+  renderApiKeyList();
   $('agentmsg').textContent = active
-    ? '✅ 13 agents ACTIVE hain. Key sirf is browser me saved hai.'
+    ? '✅ 13 agents ACTIVE hain. ' + loadApiKeys().length + ' key(s) sirf is browser me saved hain.'
     : 'API key daalte hi 13 agents ACTIVE ho jayenge.';
   $('agentmsg').className = 'hint' + (active ? ' ok' : '');
   const inp = $('apikey');
-  if (inp) inp.placeholder = active ? '•••••••• (saved hai, badalne ke liye nayi key daalo)' : 'Apni API key yahan paste karo';
+  if (inp) inp.placeholder = 'Nayi API key yahan paste karo';
   const status = $('apikeystatus');
   if (status) {
-    status.textContent = active ? '● Key is browser me saved hai' : '○ Key saved nahi hai';
+    status.textContent = active ? '● ' + loadApiKeys().length + ' key(s) is browser me saved hain' : '○ Koi key saved nahi hai';
     status.className = 'secure-key-status' + (active ? ' on' : '');
   }
+}
+function renderApiKeyList() {
+  const box = $('apikeylist'); if (!box) return;
+  const keys = loadApiKeys(); box.innerHTML = '';
+  if (!keys.length) { box.innerHTML = '<p class="hint">Abhi koi key saved nahi hai. Upar naam + provider + key daal ke add karo.</p>'; return; }
+  keys.forEach((entry) => {
+    const row = document.createElement('div'); row.className = 'api-key-item';
+    const info = document.createElement('div'); info.className = 'api-key-info';
+    const title = document.createElement('b'); title.textContent = '🔑 ' + (entry.name || 'Bina naam');
+    const meta = document.createElement('small'); meta.textContent = entry.provider + ' · ••••••••' + String(entry.key).slice(-4);
+    const shown = document.createElement('code'); shown.className = 'api-key-shown'; shown.hidden = true;
+    info.append(title, meta, shown);
+    const actions = document.createElement('div'); actions.className = 'api-key-actions';
+    const showBtn = document.createElement('button'); showBtn.type='button'; showBtn.className='btn ghost'; showBtn.textContent='👁';
+    let timer=null;
+    showBtn.addEventListener('click', () => {
+      const show = shown.hidden;
+      shown.hidden = !show; shown.textContent = show ? entry.key : '';
+      showBtn.textContent = show ? '🙈' : '👁';
+      clearTimeout(timer);
+      if (show) timer=setTimeout(()=>{ shown.hidden=true; shown.textContent=''; showBtn.textContent='👁'; },15000);
+    });
+    const editBtn = document.createElement('button'); editBtn.type='button'; editBtn.className='btn ghost'; editBtn.textContent='✏️ Edit';
+    editBtn.addEventListener('click', () => {
+      editingKeyId = entry.id;
+      $('apikeyname').value = entry.name || ''; $('apiprovider').value = entry.provider || 'other'; $('apikey').value = entry.key;
+      $('apikeysave').textContent = '🔒 Key update karo';
+      $('apikeyname').focus(); toast('Edit mode: badal ke update karo');
+    });
+    const delBtn = document.createElement('button'); delBtn.type='button'; delBtn.className='btn ghost'; delBtn.textContent='🗑';
+    delBtn.addEventListener('click', () => {
+      saveApiKeys(loadApiKeys().filter((x)=>x.id!==entry.id));
+      if (editingKeyId===entry.id) editingKeyId=null;
+      renderAgents(); toast('Ek key delete ho gayi');
+    });
+    actions.append(showBtn, editBtn, delBtn);
+    row.append(info, actions); box.appendChild(row);
+  });
 }
 function maskApiKeyInput() {
   const inp = $('apikey'), btn = $('apikeytoggle');
@@ -1297,22 +1349,30 @@ if ($('agentgrid')) {
   $('apikeysave').addEventListener('click', () => {
     const v = $('apikey').value.trim();
     if (!v) { toast('Pehle API key paste karo'); return; }
+    const name = ($('apikeyname').value.trim() || $('apiprovider').selectedOptions[0].textContent + ' key');
     try {
-      localStorage.setItem(AGENT_KEY, v); // sirf is browser ka localStorage
-      localStorage.setItem(AGENT_PROVIDER, $('apiprovider').value);
+      const keys = loadApiKeys();
+      if (editingKeyId) {
+        const i = keys.findIndex((x)=>x.id===editingKeyId);
+        if (i>=0) keys[i] = { ...keys[i], name, provider: $('apiprovider').value, key: v };
+        editingKeyId = null; $('apikeysave').textContent = '🔒 Key add karo · Agents ACTIVE';
+      } else {
+        keys.push({ id: 'k' + Date.now() + Math.random().toString(36).slice(2,7), name, provider: $('apiprovider').value, key: v });
+      }
+      saveApiKeys(keys);
     } catch (e) { toast('Browser storage band hai, key save nahi hui'); return; }
-    $('apikey').value = ''; maskApiKeyInput();
-    renderAgents(); toast('Agents ACTIVE ✅ Key sirf is browser me hai');
+    $('apikey').value = ''; $('apikeyname').value=''; maskApiKeyInput();
+    renderAgents(); toast('Key save ho gayi ✅ Agents ACTIVE, key sirf is browser me hai');
   });
   $('apikeyremove').addEventListener('click', () => {
-    try { localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); } catch (e) {}
-    $('apikey').value = ''; maskApiKeyInput(); renderAgents(); toast('Key delete ho gayi, agents OFF');
+    try { localStorage.removeItem(KEYS_STORE); localStorage.removeItem(AGENT_KEY); localStorage.removeItem(AGENT_PROVIDER); } catch (e) {} editingKeyId=null;
+    $('apikey').value = ''; maskApiKeyInput(); renderAgents(); toast('Sab keys delete ho gayi, agents OFF');
   });
 }
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '6';
+  var APP_VERSION = '7';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);

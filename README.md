@@ -89,3 +89,5 @@ as Love in Code Studio by [Abhishek Pradhan](https://github.com/Abhi7849).
 
 - 🔐 Masked password box with 👁 show / 🙈 hide (auto re-masks after 15 seconds), secure save and 🗑 delete buttons, and a saved/not-saved status.
 - The key is stored **only in your browser's localStorage** — never committed, uploaded, or sent anywhere. Never paste your key in chat or screenshots; if you did, revoke it and create a new one.
+
+- 🔐 Secure API Key Store: sabhi API keys naam + provider ke saath add/edit/delete, masked, sirf browser localStorage me — kahin send/commit nahi.
