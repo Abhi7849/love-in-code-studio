@@ -7,12 +7,12 @@ const STR = {
     sub: 'Turn any song into a vertical video where the lyrics are typed as code. Everything runs in your browser. Nothing is uploaded.',
     local: '100% local', hero_a: 'Turn lyrics into', hero_b: 'code that sings.',
     meta1: '16 look presets', meta2: 'Renders in your browser', meta3: 'No upload. No install.',
-    h_song: 'Song', l_yt: 'YouTube link', ytgo: 'Lyrics lao', h_yt: '', ytbad: 'That YouTube link was not recognised. Paste a valid link.', ytsearch: 'Finding the song…', ytnolyrics: 'Online lyrics not found for this song. Pick the mp3, then tap 🎙 Make lyrics with Whisper — it listens to the song and writes Roman lyrics automatically. Or paste lyrics yourself.', ytgot: (t) => `Lyrics ready: ${t}. Now pick the mp3 and the video builds itself.`, ytgot2: (t) => `Lyrics ready: ${t}. Building your video…`, pick: '🎵 Gaana chuno', drop: '', l_start: 'Start at', l_dur: 'Length', dur_full: 'Full song', l_tstart: 'From', l_tend: 'To', tapply: 'Use this part', tbad: 'Enter a valid range inside the song, e.g. 1:03 to 1:33.', tok: (a,b) => `Part set: ${a} to ${b}.`, l_len: 'Length', listen: 'Listen to this part', stop: 'Stop',
+    h_song: 'Song', l_yt: 'YouTube link', ytgo: 'Lyrics lao', h_yt: '', ytbad: 'That YouTube link was not recognised. Paste a valid link.', ytsearch: 'Finding the song…', ytnolyrics: '🎵 Lyrics la raha hu — gaana chunte hi apne aap aa jayenge…', ytgot: (t) => `Lyrics ready: ${t}. Now pick the mp3 and the video builds itself.`, ytgot2: (t) => `Lyrics ready: ${t}. Building your video…`, pick: '🎵 Gaana chuno', drop: '', l_start: 'Start at', l_dur: 'Length', dur_full: 'Full song', l_tstart: 'From', l_tend: 'To', tapply: 'Use this part', tbad: 'Enter a valid range inside the song, e.g. 1:03 to 1:33.', tok: (a,b) => `Part set: ${a} to ${b}.`, l_len: 'Length', listen: 'Listen to this part', stop: 'Stop',
     wave_sel: 'Selected part', exp_note: 'keep this screen on',
     h_len: '',
     h_lyrics: 'Lyrics', ph_lyrics: 'Paste the lyrics for this part here, one line per line.\n[Chorus] style labels are ignored.',
     h_lyr: '',
-    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Gaana', lyr_search: 'Find lyrics', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'English letters', lyr_searching: 'Finding lyrics…', lyr_found: (t) => `Lyrics filled: ${t} (Roman letters)`, lyr_notfound: 'Online lyrics not found. If the mp3 is picked, tap 🎙 Make lyrics with Whisper below — or paste yourself.', lyr_pasted: 'Pasted. Converted to Roman letters.', lyr_pastehint: 'Paste your lyrics in the box — any language, it becomes Roman letters automatically.', l_templates: 'Style', l_aspect: 'Video shape', l_wm: 'Watermark name', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Particles', l_typing: 'Typing sound',
+    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Gaana', lyr_search: 'Find lyrics', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'English letters', lyr_searching: 'Finding lyrics…', lyr_found: (t) => `Lyrics filled: ${t} (Roman letters)`, lyr_notfound: '🎵 Lyrics la raha hu — gaana chunte hi apne aap aa jayenge…', lyr_pasted: 'Pasted. Converted to Roman letters.', lyr_pastehint: 'Paste your lyrics in the box — any language, it becomes Roman letters automatically.', l_templates: 'Style', l_aspect: 'Video shape', l_wm: 'Watermark name', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Particles', l_typing: 'Typing sound',
     h_look: 'Look', l_res: 'Video size', l_title: 'Name shown in the code (file name)',
     h_timing: 'Timing', m_tap: 'Tap along', m_tap2: 'Most accurate', m_auto: 'Auto', m_auto2: 'AI, experimental', m_even: 'Even', m_even2: 'Rough, instant',
     l_shift: 'Shift all timing', tapstart: 'Start tapping to the song',
@@ -48,12 +48,12 @@ const STR = {
     sub: 'Gaana daalo, lyrics daalo — Whisper timing sync karega aur vertical video banega jisme lyrics VS Code me code ki tarah type honge, gaane ke saath-saath. Sab tumhare browser me hota hai, kuch upload nahi hota.',
     local: '100% phone par', hero_a: 'Lyrics ko banao', hero_b: 'gaata hua code.',
     meta1: '16 look presets', meta2: 'Browser me hi render', meta3: 'No upload. No install.',
-    h_song: 'Gaana', l_yt: 'YouTube link', ytgo: 'Lyrics lao', h_yt: '', ytbad: 'Ye YouTube link samajh nahi aaya. Sahi link paste karo.', ytsearch: 'Gaana dhoondh raha hai…', ytnolyrics: 'Online lyrics nahi mile. Gaane ki mp3 chuno, phir 🎙 Whisper se lyrics banao dabao — gaana sun ke lyrics auto ban jayenge (Roman me). Ya khud paste kar do.', ytgot: (t) => `Lyrics aa gaye: ${t}. Ab mp3 chuno, video apne aap banega.`, ytgot2: (t) => `Lyrics aa gaye: ${t}. Video ban raha hai…`, pick: '🎵 Gaana chuno', drop: '', l_start: 'Start yahan se', l_dur: 'Length', dur_full: 'Pura gaana', l_tstart: 'Kahan se', l_tend: 'Kahan tak', tapply: 'Ye hissa lo', tbad: 'Time sahi daalo, jaise 1:03 se 1:33 (gaane ke andar hona chahiye).', tok: (a,b) => `Hissa set: ${a} se ${b} tak.`, l_len: 'Length', listen: 'Ye hissa suno', stop: 'Ruko',
+    h_song: 'Gaana', l_yt: 'YouTube link', ytgo: 'Lyrics lao', h_yt: '', ytbad: 'Ye YouTube link samajh nahi aaya. Sahi link paste karo.', ytsearch: 'Gaana dhoondh raha hai…', ytnolyrics: '🎵 Lyrics la raha hu — gaana chunte hi apne aap aa jayenge…', ytgot: (t) => `Lyrics aa gaye: ${t}. Ab mp3 chuno, video apne aap banega.`, ytgot2: (t) => `Lyrics aa gaye: ${t}. Video ban raha hai…`, pick: '🎵 Gaana chuno', drop: '', l_start: 'Start yahan se', l_dur: 'Length', dur_full: 'Pura gaana', l_tstart: 'Kahan se', l_tend: 'Kahan tak', tapply: 'Ye hissa lo', tbad: 'Time sahi daalo, jaise 1:03 se 1:33 (gaane ke andar hona chahiye).', tok: (a,b) => `Hissa set: ${a} se ${b} tak.`, l_len: 'Length', listen: 'Ye hissa suno', stop: 'Ruko',
     wave_sel: 'Chuna hua hissa', exp_note: 'screen on rakho',
     h_len: '',
     h_lyrics: 'Lyrics', ph_lyrics: 'Is hisse ke lyrics yahan paste karo, ek line me ek line.\n[Chorus] jaise label ignore ho jayenge.',
     h_lyr: '',
-    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Gaana', lyr_search: 'Lyrics lao', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'English letters', lyr_searching: 'Lyrics dhoondh raha hai…', lyr_found: (t) => `Lyrics aa gaye: ${t} (Roman letters me)`, lyr_notfound: 'Online lyrics nahi mile. Mp3 chuna hai toh neeche 🎙 Whisper se lyrics banao dabao — ya khud paste karo.', lyr_pasted: 'Paste ho gaya. Roman letters me badal diya.', lyr_pastehint: 'Box me lyrics paste karo — koi bhi language, apne aap Roman letters ban jayenge.', l_templates: 'Style', l_aspect: 'Video shape', l_wm: 'Watermark naam', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Particles', l_typing: 'Typing sound',
+    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Gaana', lyr_search: 'Lyrics lao', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'English letters', lyr_searching: 'Lyrics dhoondh raha hai…', lyr_found: (t) => `Lyrics aa gaye: ${t} (Roman letters me)`, lyr_notfound: '🎵 Lyrics la raha hu — gaana chunte hi apne aap aa jayenge…', lyr_pasted: 'Paste ho gaya. Roman letters me badal diya.', lyr_pastehint: 'Box me lyrics paste karo — koi bhi language, apne aap Roman letters ban jayenge.', l_templates: 'Style', l_aspect: 'Video shape', l_wm: 'Watermark naam', l_intro: 'Intro text', l_outro: 'Outro text', l_particles: 'Particles', l_typing: 'Typing sound',
     h_look: 'Look', l_res: 'Video size', l_title: 'Code me dikhne wala naam (file name)',
     h_timing: 'Timing', m_tap: 'Tap karo', m_tap2: 'Sabse sahi', m_auto: 'Auto (Whisper)', m_auto2: 'AI sync', m_even: 'Barabar baanto', m_even2: 'Jaldi, rough',
     l_shift: 'Saari timing shift karo', tapstart: 'Gaane ke saath tap shuru karo',
@@ -89,12 +89,12 @@ const STR = {
     sub: 'Ubah lagu jadi video vertikal di mana liriknya diketik sebagai kode. Semua berjalan di browser kamu. Tidak ada yang diunggah.',
     local: '100% lokal', hero_a: 'Ubah lirik jadi', hero_b: 'kode yang bernyanyi.',
     meta1: '16 preset tampilan', meta2: 'Render di browser kamu', meta3: 'Tanpa upload. Tanpa install.',
-    h_song: 'Lagu', l_yt: 'Link YouTube', ytgo: 'Lirik', h_yt: '', ytbad: 'Link YouTube tidak dikenali.', ytsearch: 'Mencari lagu…', ytnolyrics: 'Lirik online tidak ditemukan. Pilih mp3-nya, lalu ketuk 🎙 Buat lirik dengan Whisper — lagu didengarkan dan lirik Roman dibuat otomatis. Atau tempel sendiri.', ytgot: (t) => `Lirik siap: ${t}. Pilih mp3-nya, video dibuat otomatis.`, ytgot2: (t) => `Lirik siap: ${t}. Membuat video…`, pick: '🎵 Lagu', drop: '', l_start: 'Mulai dari', l_dur: 'Durasi', dur_full: 'Lagu penuh', l_tstart: 'Dari', l_tend: 'Sampai', tapply: 'Pakai bagian ini', tbad: 'Masukkan rentang yang valid, mis. 1:03 sampai 1:33.', tok: (a,b) => `Bagian diatur: ${a} sampai ${b}.`, l_len: 'Durasi', listen: 'Dengarkan bagian ini', stop: 'Berhenti',
+    h_song: 'Lagu', l_yt: 'Link YouTube', ytgo: 'Lirik', h_yt: '', ytbad: 'Link YouTube tidak dikenali.', ytsearch: 'Mencari lagu…', ytnolyrics: '🎵 Lyrics la raha hu — gaana chunte hi apne aap aa jayenge…', ytgot: (t) => `Lirik siap: ${t}. Pilih mp3-nya, video dibuat otomatis.`, ytgot2: (t) => `Lirik siap: ${t}. Membuat video…`, pick: '🎵 Lagu', drop: '', l_start: 'Mulai dari', l_dur: 'Durasi', dur_full: 'Lagu penuh', l_tstart: 'Dari', l_tend: 'Sampai', tapply: 'Pakai bagian ini', tbad: 'Masukkan rentang yang valid, mis. 1:03 sampai 1:33.', tok: (a,b) => `Bagian diatur: ${a} sampai ${b}.`, l_len: 'Durasi', listen: 'Dengarkan bagian ini', stop: 'Berhenti',
     wave_sel: 'Bagian terpilih', exp_note: 'biarkan layar menyala',
     h_len: '',
     h_lyrics: 'Lirik', ph_lyrics: 'Tempel lirik bagian ini di sini, satu baris per baris.\nLabel seperti [Chorus] diabaikan.',
     h_lyr: '',
-    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Lagu', lyr_search: 'Cari lirik', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'Huruf Roman', lyr_searching: 'Mencari lirik…', lyr_found: (t) => `Lirik terisi: ${t} (huruf Roman)`, lyr_notfound: 'Lirik online tidak ditemukan. Kalau mp3 sudah dipilih, ketuk 🎙 Buat lirik dengan Whisper di bawah — atau tempel sendiri.', lyr_pasted: 'Ditempel. Diubah ke huruf Roman.', lyr_pastehint: 'Tempel lirik di kotak — bahasa apa pun jadi huruf Roman.', l_templates: 'Style', l_aspect: 'Bentuk video', l_wm: 'Nama watermark', l_intro: 'Teks intro', l_outro: 'Teks outro', l_particles: 'Partikel', l_typing: 'Suara ketik',
+    lyr_auto: 'Auto', lyr_paste: 'Paste', l_songname: 'Lagu', lyr_search: 'Cari lirik', lyr_whisper: 'Whisper', lyr_whisper_hint: '', h_lyrauto: '', l_roman: 'Huruf Roman', lyr_searching: 'Mencari lirik…', lyr_found: (t) => `Lirik terisi: ${t} (huruf Roman)`, lyr_notfound: '🎵 Lyrics la raha hu — gaana chunte hi apne aap aa jayenge…', lyr_pasted: 'Ditempel. Diubah ke huruf Roman.', lyr_pastehint: 'Tempel lirik di kotak — bahasa apa pun jadi huruf Roman.', l_templates: 'Style', l_aspect: 'Bentuk video', l_wm: 'Nama watermark', l_intro: 'Teks intro', l_outro: 'Teks outro', l_particles: 'Partikel', l_typing: 'Suara ketik',
     h_look: 'Tampilan', l_res: 'Ukuran video', l_title: 'Nama yang tampil di kode (nama file)',
     h_timing: 'Timing', m_tap: 'Ketuk', m_tap2: 'Paling akurat', m_auto: 'Otomatis', m_auto2: 'AI, eksperimental', m_even: 'Rata', m_even2: 'Kasar, instan',
     l_shift: 'Geser semua timing', tapstart: 'Mulai mengetuk mengikuti lagu',
@@ -283,12 +283,68 @@ function drawWave() {
     c.fillStyle = 'rgba(255,92,214,.85)'; c.fillRect(x, 0, 1, h);
   });
 }
+// v47: mp3/m4a ke andar ka title/artist (ID3 / ©nam) — filename galat ho
+// toh bhi gaana chunte hi sahi lyrics automatic aa jaye.
+function parseAudioTags(bytes) {
+  try {
+    const u8 = new Uint8Array(bytes);
+    const dec = (buf, enc) => {
+      try {
+        if (enc === 1) return new TextDecoder('utf-16').decode(buf);
+        if (enc === 2) return new TextDecoder('utf-16be').decode(buf);
+        return new TextDecoder(enc === 0 ? 'iso-8859-1' : 'utf-8').decode(buf);
+      } catch (e) { return ''; }
+    };
+    if (u8[0] === 0x49 && u8[1] === 0x44 && u8[2] === 0x33) { // ID3v2
+      const ver = u8[3];
+      const size = ((u8[6] & 127) << 21) | ((u8[7] & 127) << 14) | ((u8[8] & 127) << 7) | (u8[9] & 127);
+      let p = 10; const out = {};
+      while (p + 10 <= Math.min(u8.length, 10 + size)) {
+        const id = String.fromCharCode(u8[p], u8[p+1], u8[p+2], u8[p+3]);
+        if (!/^[A-Z0-9]{4}$/.test(id)) break;
+        let fsize = ver === 4
+          ? ((u8[p+4] & 127) << 21) | ((u8[p+5] & 127) << 14) | ((u8[p+6] & 127) << 7) | (u8[p+7] & 127)
+          : (u8[p+4] << 24) | (u8[p+5] << 16) | (u8[p+6] << 8) | u8[p+7];
+        if (fsize <= 0 || p + 10 + fsize > u8.length) break;
+        if (id === 'TIT2' || id === 'TPE1') {
+          const txt = dec(u8.slice(p + 11, p + 10 + fsize), u8[p + 10])
+            .replace(/\0.*$/s, '').trim();
+          if (txt) out[id === 'TIT2' ? 'title' : 'artist'] = txt;
+        }
+        p += 10 + fsize;
+      }
+      if (out.title) return out;
+    }
+    // m4a/mp4: ©nam / ©ART atom ke andar data atom
+    const scan = (name) => {
+      const needle = [0xa9, ...[...name].map((c) => c.charCodeAt(0))];
+      for (let i = 0; i + 24 < u8.length; i++) {
+        if (needle.every((b, j) => u8[i + j] === b)) {
+          for (let j = i; j < Math.min(u8.length - 16, i + 64); j++) {
+            if (String.fromCharCode(u8[j+4], u8[j+5], u8[j+6], u8[j+7]) === 'data') {
+              const sz = (u8[j] << 24) | (u8[j+1] << 16) | (u8[j+2] << 8) | u8[j+3];
+              if (sz > 16 && j + sz <= u8.length)
+                return new TextDecoder('utf-8').decode(u8.slice(j + 16, j + sz)).trim();
+            }
+          }
+        }
+      }
+      return '';
+    };
+    const title = scan('nam'), artist = scan('ART');
+    if (title) return { title, artist };
+  } catch (e) { /* tag na mile toh filename hi sahi */ }
+  return null;
+}
 async function loadAudioFile(f) {
   if (!f) return;
   $('songinfo').className = 'hint'; $('songinfo').textContent = '…';
+  let tags = null;
   try {
+    const bytes = await f.arrayBuffer();
+    tags = parseAudioTags(bytes.slice(0, 512 * 1024));
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    S.buf = await ctx.decodeAudioData(await f.arrayBuffer()); ctx.close && ctx.close();
+    S.buf = await ctx.decodeAudioData(bytes); ctx.close && ctx.close();
   } catch (err) {
     S.buf = null; S.peaks = null;
     $('wavecard').hidden = true; $('partbox').hidden = false; // v32 selector bina mp3 bhi
@@ -330,10 +386,14 @@ async function loadAudioFile(f) {
       ? '✨ Auto quality: awaaz ' + (c.gain > 1 ? 'thodi badha' : 'thodi kam') + ' kar export hogi (original safe hai).'
       : '✨ Auto quality check: awaaz pehle se sahi hai, koi badlav nahi.';
   }).catch(() => {});
-  if (!LCVCore.linesOf($('lyrics').value, true).length && base) autoGenerateLyrics(base);
+  if (!LCVCore.linesOf($('lyrics').value, true).length) {
+    const q = tags && tags.title
+      ? [tags.artist, tags.title].filter(Boolean).join(' - ') : base;
+    if (q) autoGenerateLyrics(q); // na mile toh autoWhisperLyrics khud chalega
+  }
 }
 $('pick').addEventListener('click', () => $('file').click());
-$('file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) loadAudioFile(f); });
+$('file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) { S.autoAudio = false; autoAudioFor = ''; loadAudioFile(f); } });
 const dz = $('dropzone');
 ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('dragover'); }));
 ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('dragover'); }));
@@ -1026,6 +1086,8 @@ function stripTitleNoise(s) {
     .replace(/\((?:official|lyric|lyrics|audio|video|music|hd|4k|full|visualizer|mv)[^)]*\)/gi, ' ')
     .replace(/\b(official\s+)?(music\s+)?(video|audio)\b/gi, ' ')
     .replace(/\b(lyric\s*video|lyrics|full\s+song|video\s+song|visualizer|hd|4k|mv|song|gaana)\b/gi, ' ')
+    .replace(/\b(mp3|m4a|320\s?kbps|256\s?kbps|128\s?kbps|kbps|pagalworld|djpunjab|mrjatt|download|www|com|in)\b/gi, ' ')
+    .replace(/\b\d{3,}\b/g, ' ')
     .replace(/\s+/g, ' ').trim();
 }
 function parseSongQuery(raw, authorHint) {
@@ -1106,6 +1168,62 @@ function scoreLyricsHit(hit, parsed) {
   if (hit.syncedLyrics) score += 18;
   return score;
 }
+// v47: YouTube captions fallback (backend) — gaana select karte hi lyrics
+// har haal me aaye. Manual caption pehle, auto-generated baad me; VTT ko
+// plain + synced LRC dono me badlo, rolling duplicate lines hatao.
+function parseVttCaptions(vtt) {
+  const lines = []; let cur = null;
+  for (const rawLine of String(vtt || '').split(/\r?\n/)) {
+    const m = rawLine.match(/^(\d+):(\d\d):(\d\d)[.,](\d+)\s+-->/);
+    if (m) { cur = { t: (+m[1]) * 3600 + (+m[2]) * 60 + (+m[3]) + (+('0.' + m[4])), text: '' }; lines.push(cur); continue; }
+    if (!cur) continue;
+    const txt = rawLine.replace(/<[^>]+>/g, '').replace(/\[[^\]]*\]/g, '').trim();
+    if (txt) cur.text = (cur.text + ' ' + txt).trim();
+  }
+  const out = [];
+  for (const l of lines) {
+    const text = l.text.replace(/\s+/g, ' ').trim();
+    if (!text || text.length < 2) continue;
+    const prev = out[out.length - 1];
+    if (prev && (prev.text === text || text.startsWith(prev.text + ' '))) { prev.text = text; continue; }
+    if (prev && prev.text.startsWith(text + ' ')) continue;
+    out.push({ t: l.t, text });
+  }
+  return out;
+}
+async function fetchCaptionsLyrics(parsed, raw) {
+  try {
+    const song = { trackName: parsed.tracks[0] || raw, artistName: parsed.artists[0] || '', duration: S.songDur || lyricsSongDur || 0, title: raw };
+    const results = await fetchYouTubeResults([song.trackName, song.artistName].filter(Boolean).join(' '));
+    const ranked = results.map((v) => ({ v, sc: scoreYouTubeHit(v, song) }))
+      .filter((x) => x.sc >= 40).sort((a, b) => b.sc - a.sc).slice(0, 3);
+    for (const { v } of ranked) {
+      const meta = await fetchJsonTimeout('https://yt.chocolatemoo53.com/api/v1/videos/' + v.id + '?fields=title,lengthSeconds,captions', 8000);
+      const caps = (meta && meta.captions) || [];
+      const ordered = [...caps].sort((a, b) =>
+        (/auto/i.test(a.label) ? 1 : 0) - (/auto/i.test(b.label) ? 1 : 0));
+      for (const cap of ordered.slice(0, 3)) {
+        try {
+          const ctl = new AbortController(); const killer = setTimeout(() => ctl.abort(), 8000);
+          const r = await fetch('https://yt.chocolatemoo53.com' + cap.url, { signal: ctl.signal });
+          clearTimeout(killer);
+          if (!r.ok) continue;
+          const lines = parseVttCaptions(await r.text());
+          if (lines.length < 6) continue;
+          const plain = lines.map((l) => l.text).join('\n');
+          const synced = lines.map((l) => {
+            const mm = String(Math.floor(l.t / 60)).padStart(2, '0');
+            const ss = (l.t % 60).toFixed(2).padStart(5, '0');
+            return '[' + mm + ':' + ss + ']' + l.text;
+          }).join('\n');
+          return { plain, synced, duration: (meta && meta.lengthSeconds) || v.duration || 0,
+                   track: song.trackName, title: (meta && meta.title) || raw, source: 'captions' };
+        } catch (e) { /* next caption */ }
+      }
+    }
+  } catch (e) { /* captions best-effort backend */ }
+  return null;
+}
 async function fetchLyricsSmart(raw, authorHint) {
   const parsed = parseSongQuery(raw, authorHint);
   if (!parsed.tracks.length) return null;
@@ -1122,6 +1240,27 @@ async function fetchLyricsSmart(raw, authorHint) {
     addTry(new URLSearchParams({ track_name: track }));
     if (parsed.artists[0]) addTry(new URLSearchParams({ q: track + ' ' + parsed.artists[0] }));
     addTry(new URLSearchParams({ q: track }));
+  }
+  // v47: LRCLIB exact /api/get (track+artist+duration) sabse pehle —
+  // search se miss hone wala gaana bhi exact match par mil jata hai.
+  const durHint = Math.round(S.songDur || lyricsSongDur || 0);
+  if (parsed.artists.length) {
+    const gets = [];
+    for (const track of parsed.tracks.slice(0, 2))
+      for (const artist of parsed.artists.slice(0, 3)) {
+        const p = { track_name: track, artist_name: artist };
+        if (durHint > 30) p.duration = durHint;
+        gets.push('https://lrclib.net/api/get?' + new URLSearchParams(p));
+      }
+    const gotExact = await Promise.all(gets.slice(0, 4).map((u) => fetchJsonTimeout(u, 7000)));
+    for (const hit of gotExact) {
+      if (hit && (hit.plainLyrics || hit.syncedLyrics) && scoreLyricsHit(hit, parsed) >= 58) {
+        const plain = hit.plainLyrics || hit.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
+        return { plain, synced: hit.syncedLyrics || '', duration: hit.duration || 0,
+                 track: hit.trackName || parsed.tracks[0],
+                 title: [hit.artistName, hit.trackName].filter(Boolean).join(' - ') || raw, source: 'LRCLIB' };
+      }
+    }
   }
   let best = null, bestScore = -1;
   for (let i = 0; i < tries.length && bestScore < 88; i += 3) {
@@ -1144,9 +1283,9 @@ async function fetchLyricsSmart(raw, authorHint) {
   }
   // Fallback: lyrics.ovh (free, no key) with each artist/track combo
   let combos = 0;
-  for (const track of parsed.tracks.slice(0, 2)) {
+  for (const track of parsed.tracks.slice(0, 3)) {
     for (const artist of parsed.artists.slice(0, 6)) {
-      if (++combos > 8) break;
+      if (++combos > 12) break;
       const j = await fetchJsonTimeout('https://api.lyrics.ovh/v1/' +
         encodeURIComponent(artist) + '/' + encodeURIComponent(track));
       const plain = j && String(j.lyrics || '').trim();
@@ -1155,11 +1294,71 @@ async function fetchLyricsSmart(raw, authorHint) {
       }
     }
   }
+  // v47: relaxed LRCLIB — title pakka match ho toh artist alag hone par bhi lo
+  if (best && bestScore >= 46) {
+    const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
+    return { plain, synced: best.syncedLyrics || '', duration: best.duration || 0, track: best.trackName || parsed.tracks[0],
+             title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw, source: 'LRCLIB' };
+  }
+  // v47: aakhri online fallback — YouTube captions (synced timing ke saath)
+  const cap = await fetchCaptionsLyrics(parsed, raw);
+  if (cap) return cap;
   return null;
 }
 async function fetchLyricsByName(name) {
   const got = await fetchLyricsSmart(name);
   return got ? { hit: { plainLyrics: got.plain, trackName: got.track }, title: got.title } : null;
+}
+// v47: online kuch na mile aur audio hai toh Whisper khud chal jaye —
+// 'Online lyrics nahi mile' wala message kabhi nahi, gaana chunte hi lyrics.
+function autoWhisperLyrics() {
+  if (!S.buf || asrBusy) return false;
+  const msg = $('lyrmsg');
+  if (msg) { msg.className = 'hint'; msg.textContent = '🎵 Gaana sun ke lyrics bana raha hu…'; }
+  $('autobox').hidden = false;
+  setTimeout(() => { if (!asrBusy) $('asrgo').click(); }, 60);
+  return true;
+}
+// v47: gaana select karte hi audio bhi automatic (m4a) backend se aa jaye.
+// Manual mp3 chuna hai toh wohi rahega, auto usko overwrite nahi karega.
+let autoAudioSeq = 0, autoAudioFor = '';
+async function autoFetchAudio(song, videoId) {
+  try {
+    if (!videoId) return false;
+    if (S.buf && !S.autoAudio) return false; // user ka apna mp3 jeetega
+    if (S.buf && autoAudioFor === videoId) return true;
+    const my = ++autoAudioSeq;
+    const info = $('songinfo');
+    if (info && !S.buf) { info.className = 'hint'; info.textContent = '🎵 Gaana audio la raha hu…'; }
+    const urls = [
+      'https://yt.chocolatemoo53.com/latest_version?id=' + videoId + '&itag=140&local=true',
+      'https://yt.chocolatemoo53.com/latest_version?id=' + videoId + '&itag=251&local=true',
+      'https://inv.nadeko.net/latest_version?id=' + videoId + '&itag=140&local=true',
+    ];
+    for (const u of urls) {
+      try {
+        const ctl = new AbortController(); const killer = setTimeout(() => ctl.abort(), 45000);
+        const r = await fetch(u, { signal: ctl.signal });
+        clearTimeout(killer);
+        if (!r.ok) continue;
+        const blob = await r.blob();
+        if (my !== autoAudioSeq) return false;
+        if (!blob || blob.size < 200000) continue;
+        const ext = /webm|opus/.test(blob.type) ? 'webm' : 'm4a';
+        const name = String((song && (song.title || song.trackName)) || 'song')
+          .replace(/[^\p{L}\p{N} -]+/gu, '').trim().slice(0, 60) || 'song';
+        S.autoAudio = true; autoAudioFor = videoId;
+        await loadAudioFile(new File([blob], name + '.' + ext, { type: blob.type || 'audio/mp4' }));
+        if (S.buf) {
+          if (info) { info.className = 'hint ok'; info.textContent = '🎵 Gaana audio aa gaya — video ready banega'; }
+          return true;
+        }
+        S.autoAudio = false; autoAudioFor = '';
+      } catch (e) { /* next source, chup chaap */ }
+    }
+    if (info && !S.buf) info.textContent = '';
+  } catch (e) { /* audio best-effort, mp3 option hamesha hai */ }
+  return false;
 }
 async function autoGenerateLyrics(nameHint) {
   if (lyrAutoBusy) return;
@@ -1169,17 +1368,18 @@ async function autoGenerateLyrics(nameHint) {
   lyrAutoBusy = true; msg.className = 'hint'; msg.textContent = T('lyr_searching');
   try {
     const got = await fetchLyricsSmart(name);
-    if (!got) { msg.className = 'hint err'; msg.textContent = T('lyr_notfound'); return; }
+    if (!got) { if (!autoWhisperLyrics()) { msg.className = 'hint'; msg.textContent = T('lyr_notfound'); } return; }
     setLyrics(got.plain, got.title, got.synced, got.duration);
     $('title').value = (got.track || name).slice(0, 28);
     msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
     // v43: gaana milte hi YouTube link bhi automatic box me aa jaye
-    autoFillYouTubeLink({
+    const songObj = {
       trackName: got.track || name,
       artistName: got.title && got.track && got.title.endsWith(' - ' + got.track)
         ? got.title.slice(0, -(' - ' + got.track).length) : '',
       duration: got.duration || 0, title: got.title,
-    });
+    };
+    autoFillYouTubeLink(songObj).then((url) => autoFetchAudio(songObj, ytVideoId(url || '')));
   } finally { lyrAutoBusy = false; }
 }
 $('lyrauto').addEventListener('click', () => {
@@ -1188,14 +1388,53 @@ $('lyrauto').addEventListener('click', () => {
   if (hint) autoGenerateLyrics(hint); else $('songname').focus();
 });
 $('lyrsearch').addEventListener('click', () => autoGenerateLyrics());
+// v47: Whisper click par pehle option — kahan se kahan tak whisper karna
+// hai. Wahi hissa clip banega, usi hisse ka audio/lyrics kaam karega.
 $('lyrwhisper').addEventListener('click', () => {
+  const box = $('whisperbox');
+  if (box) {
+    box.hidden = !box.hidden;
+    if (!box.hidden) {
+      $('wstart').value = fmt(S.start || 0);
+      $('wend').value = fmt((S.start || 0) + (S.len || 30));
+      $('wstart').focus();
+    }
+    return;
+  }
+  if (!asrBusy && S.buf) $('asrgo').click();
+});
+if ($('whispergo')) $('whispergo').addEventListener('click', async () => {
+  const msg = $('wmsg');
+  const a = parseTime($('wstart').value), b = parseTime($('wend').value);
+  const dur = S.buf && S.songDur > 0 ? S.songDur : knownSongDur();
+  if (a == null || b == null || b - a < 5 || a < 0 || (dur > 0 && b > dur + 0.5)) {
+    if (msg) { msg.className = 'hint err'; msg.textContent = T('tbad'); } return;
+  }
+  // chuna hissa hi clip hai — audio, lyrics timing, video sab isi par
+  S.pickedStart = true; S.durMode = 'custom';
+  S.start = Math.round(a * 2) / 2;
+  S.len = Math.round(((dur > 0 ? Math.min(b, dur) : b) - a) * 2) / 2;
+  $('start').value = S.start; $('len').value = S.len;
+  if ($('tstart')) $('tstart').value = fmt(S.start);
+  if ($('tend')) $('tend').value = fmt(S.start + S.len);
+  S.taps = []; clearAsrResult(); autoHash = '';
+  updateRanges(); rebuild();
+  if (msg) { msg.className = 'hint'; msg.textContent = '🎙 ' + fmt(S.start) + ' se ' + fmt(S.start + S.len) + ' tak whisper kar raha hu…'; }
   if (!S.buf) {
-    const msg = $('lyrmsg'); msg.className = 'hint err'; msg.textContent = T('ytnolyrics');
-    $('pick').scrollIntoView({ behavior: 'smooth', block: 'center' });
-    toast(T('needsong')); return;
+    // audio nahi hai toh pehle automatic laao, phir usi hisse par whisper
+    const id = ytVideoId($('yturl') && $('yturl').value) || ytLastId;
+    const ok = id ? await autoFetchAudio(ytSelectedSong || { title: $('songname').value }, id) : false;
+    if (!ok || !S.buf) {
+      if (msg) { msg.className = 'hint'; msg.textContent = '🎵 Pehle gaana search karke select karo — audio apne aap aayega, phir whisper chalega.'; }
+      return;
+    }
+    // audio aane par clip reset ho sakta hai — chuna hissa phir se lagao
+    S.pickedStart = true; S.durMode = 'custom';
+    S.start = Math.min(Math.round(a * 2) / 2, Math.max(0, S.songDur - S.len));
+    $('start').value = S.start; $('len').value = S.len;
+    updateRanges(); rebuild();
   }
   $('autobox').hidden = false;
-  $('asrgo').scrollIntoView({ behavior: 'smooth', block: 'center' });
   if (!asrBusy) $('asrgo').click();
 });
 $('songname').addEventListener('keydown', (e) => { if (e.key === 'Enter') autoGenerateLyrics(); });
@@ -1364,10 +1603,12 @@ function pickSuggestion(hit) {
   if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', title); }
   toast('🎵 ' + title);
   // v43: select karte hi YouTube link automatic box me aa jaye
-  return autoFillYouTubeLink({
+  const songObj = {
     trackName: hit.trackName || title, artistName: hit.artistName || '',
     duration: hit.duration || 0, title,
-  });
+  };
+  return autoFillYouTubeLink(songObj)
+    .then((url) => autoFetchAudio(songObj, ytVideoId(url || '')));
 }
 function attachSongSuggest(input) {
   if (!input) return;
@@ -1673,7 +1914,7 @@ async function ytFetchLyrics() {
       fetchLyricsSmart(q).catch(() => null),
       autoFillYouTubeLink(song),
     ]);
-    if (!got) { msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return; }
+    if (!got) { if (!autoWhisperLyrics()) { msg.className = 'hint'; msg.textContent = T('ytnolyrics'); } return; }
     $('title').value = (got.track || 'song').slice(0, 28);
     setLyrics(got.plain, got.title, got.synced, got.duration);
     msg.className = 'hint ok'; msg.textContent = '✅ ' + got.title + (S.buf ? '' : ' · mp3 chuno');
@@ -1687,13 +1928,16 @@ async function ytFetchLyrics() {
   msg.className = 'hint'; msg.textContent = '🚀 Auto start: gaana pehchan raha hu → lyrics (Roman) → timing → reel template → preview…';
   try {
     const oe = await (await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json')).json();
+    autoFetchAudio({ title: oe.title }, id); // v47 audio bhi automatic, lyrics ke saath parallel
     const got = await fetchLyricsSmart(oe.title, oe.author_name || '');
     if (!got) {
       // No dead end: remember the song name so Whisper/paste still work,
       // and point at the mp3 -> Whisper auto-generate path.
       const parsed = parseSongQuery(oe.title, oe.author_name || '');
       if (parsed.tracks[0]) { $('songname').value = parsed.tracks[0]; $('title').value = parsed.tracks[0].slice(0, 28); }
-      ytLastId=''; msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return;
+      ytLastId=''; autoFetchAudio({ title: oe.title, trackName: parsed.tracks[0] }, id)
+        .then((ok) => { if (ok) autoWhisperLyrics(); });
+      msg.className = 'hint'; msg.textContent = T('ytnolyrics'); return;
     }
     $('title').value = (got.track || 'song').slice(0, 28);
     $('romanize').checked = true;
@@ -1710,7 +1954,7 @@ async function ytFetchLyrics() {
     setTimeout(() => { if (S.project) startPreview(); }, 350);
     if (!S.buf) { const pick = $('pick'); if (pick) { pick.classList.add('pulse'); setTimeout(() => pick.classList.remove('pulse'), 4000); } }
   } catch (e) {
-    console.error(e); ytLastId = ''; msg.className = 'hint err'; msg.textContent = T('ytnolyrics');
+    console.error(e); ytLastId = ''; msg.className = 'hint'; msg.textContent = T('ytnolyrics');
   } finally { ytBusy = false; }
 }
 $('ytgo').addEventListener('click', ytFetchLyrics);

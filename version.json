@@ -1,1 +1,1 @@
-{"version": "46", "note": "v46: upar Step 1 edit pura remove — Gaana chuno, search, YouTube link, Lyrics lao, waveform, Length 30/60/full, Part sliders, Ye hissa suno, Kahan se/Kahan tak ab sirf Lyrics section me hai; duplicate sync code hata diya"}
+{"version": "47", "note": "v47: gaana chunte hi lyrics+audio automatic — LRCLIB exact/relaxed, lyrics.ovh, YouTube captions, ID3/m4a tag, na mile toh Whisper khud; audio m4a auto (manual mp3 jeetega); Whisper click par kahan se kahan tak option, usi hisse ka audio/lyrics; Online lyrics nahi mile message gaya"}

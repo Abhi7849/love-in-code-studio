@@ -1,3 +1,8 @@
+## v47
+- 🎵 Gaana select karte hi lyrics + audio (m4a) automatic backend se; manual mp3 chuna ho toh wohi rahega.
+- ✍️ Lyrics chain: LRCLIB exact/search/relaxed → lyrics.ovh → YouTube captions → Whisper khud chal jata hai. 'Online lyrics nahi mile' message hata diya.
+- 🎙 Whisper click par kahan se kahan tak ka option; usi hisse ka audio/lyrics/video kaam karta hai.
+
 ## v46
 - Upar wala Step 1 edit pura remove kar diya. Gaana chuno, Gaana search, YouTube link, Lyrics lao, waveform, Length 30s/60s/Pura gaana, Part sliders, Ye hissa suno, Kahan se/Kahan tak — ab sab sirf Lyrics section me hai, ek hi jagah se kaam hoga. Duplicate sync code bhi hata diya.
 
