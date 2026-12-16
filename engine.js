@@ -56,7 +56,7 @@
         else c = 'var';
       } else if (m[5]) c = 'brace';
       else if (m[6]) c = 'ws';
-      else c = 'pun';
+      else c = '()[]{}'.includes(m[0]) ? 'brace' : ':,.='.includes(m[0]) ? 'kw' : 'pun';
       if (!m[6]) first = false;
       for (let i = s; i < e; i++) out[i] = c;
     }
@@ -81,7 +81,9 @@
       text += c.text.slice(0, k);
       if (k < n) break;
     }
-    return { text, segs, complete: text.length === line.len };
+    let frac = text.length;
+    for (const c of line.chunks) { if (t>c.t0 && t<c.t1) { frac += Math.min(1,(t-c.t0)/Math.max(1e-6,c.t1-c.t0)); break; } }
+    return { text, segs, complete: text.length === line.len, frac };
   }
 
   function codeHTML(text, segs, shell, python) {
@@ -243,6 +245,13 @@ ${FX.glow ? `.lcv .code span,.lcv .refl span,.lcv .ln{text-shadow:0 0 ${FX.glow}
 .lcv .hud .sl{display:flex;align-items:center;height:${Math.round(62 * K)}px;background:${U.hudBg || U.termBg};padding:0 ${Math.round(24 * K)}px;gap:${Math.round(26 * K)}px}
 .lcv .hud .mode{background:${U.modeBg || C.bar};color:${U.modeText || '#000'};padding:${Math.round(6 * K)}px ${Math.round(18 * K)}px;border-radius:${Math.round(6 * K)}px;font-weight:700}
 .lcv .hud .g{flex:1}.lcv .hud .cmd{height:${Math.round(56 * K)}px;line-height:${Math.round(56 * K)}px;padding:0 ${Math.round(24 * K)}px;background:${S.panel};color:${U.hudText || U.chrome}}
+.lcv .guides{position:absolute;top:0;height:${LH}px;pointer-events:none;background-image:repeating-linear-gradient(to right,rgba(160,170,255,.20) 0,rgba(160,170,255,.20) 2px,transparent 2px,transparent ${Math.round(cw*2)}px)}
+.lcv .minimap{position:absolute;right:26px;top:150px;width:92px;height:46%;background:rgba(10,10,34,.55);border:1px solid rgba(170,170,255,.22);border-radius:8px;overflow:hidden;z-index:4}
+.lcv .minimap i{display:block;height:5px;margin:7px 8px;border-radius:3px;background:linear-gradient(90deg,#ff8fc0,#6ee7ff,#c792ea);opacity:.75}
+.lcv .scrollbar{position:absolute;right:6px;top:150px;width:12px;height:62%;background:rgba(255,255,255,.10);border-radius:8px;z-index:4}
+.lcv .scrollbar i{position:absolute;left:1px;width:10px;height:22%;border-radius:8px;background:rgba(200,205,255,.55)}
+.lcv .vsbar{position:absolute;left:-30px;bottom:0;width:${worldW+30}px;height:52px;background:#007acc;color:#fff;font-size:30px;line-height:52px;padding:0 26px;z-index:5;white-space:nowrap;overflow:hidden}
+.lcv .activity{position:absolute;left:-30px;top:0;width:76px;height:100%;background:rgba(20,18,54,.92);border-right:2px solid rgba(170,170,255,.18);color:#cfd6ff;text-align:center;font-size:40px;line-height:104px;padding-top:110px;z-index:3}
 .lcv .bgfx{position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden}
 .lcv .sun{position:absolute;left:${W * 0.5 - W * 0.3}px;top:${H * 0.3}px;width:${W * 0.6}px;height:${W * 0.6}px;border-radius:50%;background:linear-gradient(to bottom,#fff06a 0%,#ff9a3c 45%,#ff2d95 100%);-webkit-mask-image:repeating-linear-gradient(to bottom,#000 0,#000 ${Math.round(34 * K)}px,transparent ${Math.round(34 * K)}px,transparent ${Math.round(42 * K)}px);mask-image:repeating-linear-gradient(to bottom,#000 0,#000 ${Math.round(34 * K)}px,transparent ${Math.round(34 * K)}px,transparent ${Math.round(42 * K)}px);opacity:.42}
 .lcv .floor{position:absolute;left:${-W * 0.5}px;top:${H * 0.58}px;width:${W * 2}px;height:${H * 0.7}px;transform-origin:50% 0;transform:perspective(${Math.round(520 * K)}px) rotateX(62deg);background-image:linear-gradient(rgba(255,64,200,.75) 2px,transparent 2px),linear-gradient(90deg,rgba(255,64,200,.75) 2px,transparent 2px);background-size:${Math.round(120 * K)}px ${Math.round(120 * K)}px}
@@ -268,6 +277,8 @@ ${FX.rain ? `<canvas id="lcv-rain" width="${W}" height="${H}" style="position:ab
   <div class="band" id="lcv-band"></div><div class="bar" id="lcv-bar"></div>
   <div id="lcv-rows"></div>
   <div class="refl" id="lcv-refl"></div>
+  ${(isBare||isIde)?'<div class="activity">⧉<br>⌕<br>⑂<br>▷<br>⬡</div><div class="minimap" id="lcv-minimap">'+'<i></i>'.repeat(26)+'</div><div class="scrollbar"><i id="lcv-scrollthumb"></i></div>':''}
+  ${isBare?'<div class="vsbar" id="lcv-vsbar">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;Python</div>':''}
   <div class="cursor" id="lcv-cur"></div>
   <div class="ac" id="lcv-ac" style="display:none"></div>
   <div class="nr" id="lcv-nr" style="display:none"><span class="sp"></span><div>Editor is not responding</div><div style="opacity:.55;font-size:.8em">Wait for it to recover?</div><span class="btn">Force quit</span></div>
@@ -373,9 +384,9 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       while (rowEls.length <= i) {
         const d = document.createElement('div');
         d.className = 'row';
-        d.innerHTML = '<span class="ln"></span><span class="code"></span>';
+        d.innerHTML = '<span class="ln"></span><span class="guides"></span><span class="code"></span>';
         rowsEl.appendChild(d);
-        rowEls.push({ el: d, ln: d.firstChild, code: d.lastChild, h: '', n: '', c: '' });
+        rowEls.push({ el: d, ln: d.children[0], guides: d.children[1], code: d.children[2], h: '', n: '', c: '' });
       }
       return rowEls[i];
     }
@@ -420,7 +431,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
           html = codeHTML(tp.text, tp.segs, shell, python);
           if (i === act) { activeTyping = !tp.complete; activeLine = r.line; }
           if (r.line.error && tp.complete && t > r.line.te + 0.25) {
-            pill = `<span class="pill" style="left:${X0 + (r.line.indent * 2 + r.line.len) * cw + 40}px">⊘ ${esc(r.line.error)}</span>`;
+            const pu=smooth((t-(r.line.te+0.25))/0.28); pill = `<span class="pill" style="left:${X0 + (r.line.indent * 2 + r.line.len) * cw + 40}px;opacity:${pu};transform:translateX(${(1-pu)*22}px) scale(${0.92+0.08*pu})">⊘ ${esc(r.line.error)}</span>`;
           }
         } else if (i === act) activeLine = r.line;
         const pad = r.line.indent && r.kind !== 'out' ? ' '.repeat(r.line.indent * 2) : '';
@@ -430,6 +441,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         else if (showNums) lnTxt = python ? String(i + 1) + ' •' : String(i + 1).padStart(2, '0');
         o.el.style.display = 'block';
         o.el.style.top = TOP + i * LH + 'px';
+        if (o.guides) { const ind=(r.line.indent||0); o.guides.style.left=X0+'px'; o.guides.style.width=(ind*2*cw)+'px'; o.guides.style.display=ind?'block':'none'; }
         if (o.c !== cls) { o.el.className = cls; o.c = cls; }
         if (o.n !== lnTxt) { o.ln.textContent = lnTxt; o.n = lnTxt; }
         if (o.h !== full) { o.code.innerHTML = full; o.h = full; }
@@ -439,8 +451,8 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
           o.el.style.transformOrigin = 'left center'; }
         if (S.fx.dofPx) {
           const d = Math.abs(i - act);
-          o.el.style.filter = d > 0 ? `blur(${(Math.max(0, d - 0.3) * S.fx.dofPx).toFixed(2)}px)` : 'none';
-          o.el.style.opacity = d === 0 ? 1 : Math.max(0.18, 1 - d * (S.fx.dofFade || 0.14));
+          o.el.style.filter = d > 0 ? `blur(${(Math.pow(d,0.82) * S.fx.dofPx * 0.72).toFixed(2)}px)` : `drop-shadow(0 0 ${Math.round((FX.glow||0)*0.9)}px rgba(150,140,255,.45))`;
+          o.el.style.opacity = d === 0 ? 1 : Math.max(0.14, Math.pow(1-(S.fx.dofFade||0.14), d));
         }
         if (i === act) activeHTML = pad + '​' + html;
       });
@@ -448,13 +460,15 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
 
       // active band, cursor, reflection
       const ay = TOP + act * LH;
-      band.style.top = ay + 'px'; bar.style.top = ay + 'px';
+      const bandY = ay - (1-smooth(Math.min(1,Math.max(0,(t-(activeLine?activeLine.ts:t))/0.32))))*LH*0.55; band.style.top = bandY + 'px'; bar.style.top = bandY + 'px';
       refl.style.top = ay + LH + 'px';
       if (FX.reflection) refl.innerHTML = `<span class="code" style="position:absolute;left:${X0}px">${activeHTML}</span>`;
       const lastTyping = activeTyping || (activeLine && t < (activeLine.te || 0) + 0.35);
-      const blink = Math.floor(t * 2) % 2 === 0;
-      cur.style.display = (lastTyping || blink) ? 'block' : 'none';
-      cur.style.left = st.x + (S.cursor.type === 'bar' ? 2 : 0) + 'px';
+      cur.style.display = 'block';
+      cur.style.opacity = lastTyping ? 1 : (0.25 + 0.75 * Math.abs(Math.sin(t * Math.PI * 1.1)));
+      let glideX = st.x;
+      if (activeLine && activeLine.chunks) { const tp2 = typedPrefix(activeLine, t); glideX = X0 + ((activeLine.indent||0)*2 + (tp2.frac||tp2.text.length)) * cw; }
+      cur.style.left = glideX + (S.cursor.type === 'bar' ? 2 : 0) + 'px';
       cur.style.top = S.cursor.type === 'underline' ? ay + LH * 0.82 + 'px' : ay + LH * 0.13 + 'px';
 
       // autocomplete
@@ -462,7 +476,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       if (acEv) {
         ac.style.display = 'block';
         ac.style.left = Math.max(X0, st.x - 40) + 'px';
-        ac.style.top = ay + LH + 6 + 'px';
+        ac.style.top = ay + LH + 6 + 'px'; { const au=smooth((t-acEv.t)/0.22); ac.style.opacity=au; ac.style.transform=`translateY(${(1-au)*14}px) scale(${0.97+0.03*au})`; ac.style.transformOrigin='top left'; }
         ac.innerHTML = acEv.items.map((it, i) => `<div class="${i === 0 ? 'sel' : ''}"><b style="font-weight:400">◇ ${esc(it.label)}</b><span>${esc(it.detail || '')}</span></div>`).join('') + (acEv.footer ? `<div class="ft"><span>${esc(acEv.footer)}</span><span>Tab ↵</span></div>` : '');
       } else ac.style.display = 'none';
 
@@ -498,7 +512,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       const i = idx(t);
       const z = camT.z[i], tx = camT.tx[i], ty = camT.ty[i];
       let punch = 0;
-      for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.6) punch += Math.exp(-d / 0.12); }
+      for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.6) punch += Math.exp(-d / 0.18) * (0.7+0.3*Math.cos(d*18)); }
       const zz = z * (1 + CAM.punch * punch);
       const cx = W / 2, cy = H / 2;
       world.style.transform = `translate(${cx - (cx - tx) * (zz / z)}px,${cy - (cy - ty) * (zz / z)}px) scale(${zz})`;
@@ -559,6 +573,8 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         el.style.top = (b.y == null ? 0.1 : b.y) * H + 'px';
       });
 
+      { const th=stage.querySelector('#lcv-scrollthumb'); if(th){ const pr=rows.length?act/Math.max(1,rows.length-1):0; th.style.top=(pr*72)+'%'; }
+        const vb=stage.querySelector('#lcv-vsbar'); if(vb){ const txt=`⑂ main  ⊘ 0 ⚠ 0  Ln ${act+1}, Col ${st.col+1}  Spaces: 4  UTF-8  Python`; if(vb._t!==txt){vb.textContent=txt;vb._t=txt;} } }
       // background fx
       if (floor) floor.style.backgroundPosition = `0 ${((t * 90 * K) % (120 * K)).toFixed(1)}px`;
       if (rainCtx) drawRain(t);

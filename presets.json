@@ -15,8 +15,8 @@
       "cursor": {"type": "bar", "color": "#ffffff"},
       "colors": {"text": "#e8e6ff", "head": "#ff7ab8", "var": "#ff8fc0", "prop": "#6ee7ff", "kw": "#c792ea", "str": "#a5d8ff", "num": "#ffb86b", "com": "#b39dff", "pun": "#c9c4ff", "brace": "#ffd479", "out": "#aab3d8", "prompt": "#8b95c9", "ln": "#7d84b8", "lnActive": "#ffffff", "band": "rgba(124,93,250,.28)", "bar": "transparent", "err": "#ff5c6c", "hl": "#7c5dfa"},
       "ui": {"chrome": "#aab3d8", "popupBg": "rgba(24,22,58,.96)", "popupBorder": "rgba(180,170,255,.35)", "popupText": "#e8e6ff", "popupSelBg": "linear-gradient(90deg,#8b7cf0,#b39dff)", "popupSelText": "#ffffff", "panelBorder": "rgba(160,150,255,.18)"},
-      "fx": {"reflection": false, "scanlines": 0, "vignette": 0.35, "vignetteRGB": "10,30,80", "glow": 10, "crt": 0, "flicker": 0, "rain": false, "grid": false, "dofPx": 3.2, "panelRadius": 30, "mb": 0.25, "dofFade": 0.22},
-      "cam": {"tilt": {"y": 4, "x": 3, "z": 1}, "baseTilt": {"y": -17, "x": 13, "z": -3.5}, "drift": 6, "shake": 0, "kick": 0.7, "punch": 0.035},
+      "fx": {"reflection": false, "scanlines": 0, "vignette": 0.28, "vignetteRGB": "10,30,80", "glow": 13, "crt": 0, "flicker": 0, "rain": false, "grid": false, "dofPx": 3.9, "panelRadius": 30, "mb": 0.32, "dofFade": 0.17, "grade": "saturate(1.16) contrast(1.06) brightness(1.03)"},
+      "cam": {"tilt": {"y": 3.2, "x": 2.4, "z": 0.8}, "baseTilt": {"y": -17, "x": 13, "z": -3.5}, "drift": 3.5, "shake": 0, "kick": 0.45, "punch": 0.045},
       "chrome": {"lineNumbers": true, "terminalPanel": false},
       "defaults": {"camera": "short", "events": "none"},
       "draft": {"wrapper": true, "ext": ".py", "python": true}

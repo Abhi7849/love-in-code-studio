@@ -1053,14 +1053,14 @@ function updateOverlay(t) {
   const W = S.project.width, H = S.project.height, dur = S.project.duration;
   let html = '';
   if ($('fxparticles').checked) {
-    for (let i = 0; i < 26; i++) {
+    for (let i = 0; i < 16; i++) {
       const seed = Math.sin(i * 127.1) * 43758.5453, fx = seed - Math.floor(seed);
       const speed = 0.03 + (i % 5) * 0.012;
       const y = ((fx + t * speed) % 1) * H, x = fx * W + Math.sin(t * 1.3 + i) * 14;
       const heart = i % 4 === 0, size = heart ? 20 : 5 + (i % 3) * 3;
       html += heart
-        ? `<span style="position:absolute;left:${x}px;top:${y}px;font-size:${size}px;opacity:.55">❤️</span>`
-        : `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:#fff;opacity:.5"></span>`;
+        ? `<span style="position:absolute;left:${x}px;top:${y}px;font-size:${size}px;opacity:.34">❤️</span>`
+        : `<span style="position:absolute;left:${x}px;top:${y}px;width:${size}px;height:${size}px;border-radius:50%;background:#fff;opacity:.32"></span>`;
     }
   }
   const intro = $('intro').value.trim(), outro = $('outro').value.trim(), wm = $('wm').value.trim();
@@ -1224,7 +1224,7 @@ function mount() {
   fitPreview(); showAt(S.project.duration * 0.45); updateCaps();
 }
 let waveTimer = null;
-function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.12) contrast(1.05) brightness(1.02)'; } // auto colour grade preview (export same in exporter.js)
+function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.16) contrast(1.06) brightness(1.03)'; } // auto colour grade preview (export same in exporter.js)
 window.addEventListener('resize', () => { fitPreview(); clearTimeout(waveTimer); waveTimer = setTimeout(drawWave, 120); });
 function showAt(t) {
   if (S.lcv) { S.lcv.renderFrame(Math.max(0, Math.min(t, S.project.duration))); updateOverlay(Math.max(0, Math.min(t, S.project.duration))); }
@@ -1680,7 +1680,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '18';
+  var APP_VERSION = '19';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);

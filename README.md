@@ -216,3 +216,7 @@ Saved API keys, exact lyrics aur desktop/phone layout waise ke waise.
 
 ## v18 — Full coding syntax
 - `def song(you):`, `()`, `:`, quotes, `[] {}`, `=`, `.`, commas, `#` comments aur indent levels ke saath exact lyrics code me wrap hote hain.
+
+
+## v20 — better than reel
+Smooth eased typing, full VS Code chrome (sidebar/tabs/breadcrumb/status bar/minimap/scrollbar), indent guides, bracket colours, error squiggle, autocomplete, smooth cursor blink, glow/DOF/camera, beat sync, colour grade, subtle particles. Exact lyrics in snake_case code.

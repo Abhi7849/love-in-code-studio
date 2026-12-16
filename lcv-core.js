@@ -127,7 +127,7 @@
   }
 
   // ------------------------------------------------------------------ draft_story.py
-  const NEG = /\b(wrong|sorry|lost|lose|miss|never|lie|lies|liar|cry|hurt|pain|die|dead|alone|goodbye|gone|broken|fault|salah|maaf|hilang|sakit|pergi|bohong|sepi|sendiri|luka|menangis)\b/i;
+  const NEG = /\b(dont|don't|not|no|wrong|sorry|lost|lose|miss|never|lie|lies|liar|cry|hurt|pain|die|dead|alone|goodbye|gone|broken|fault|salah|maaf|hilang|sakit|pergi|bohong|sepi|sendiri|luka|menangis)\b/i;
 
   function draftStory(allw, o) {
     const preset = o.preset || 'clean', start = o.start || 0, dur = o.dur == null ? null : o.dur;
@@ -200,13 +200,57 @@
       // Full coding syntax around exact lyric words: def/()/:/quotes/brackets/
       // =/./commas/# comments + indent levels. Deterministic pattern cycle.
       let pre, post, indent = cont ? 3 : 1 + (k % 2);
-      const pat = k % 5;
+      const pat = FAM === 'trend' ? (k + 1) % 5 : k % 5; // reel order: for -> call("..") -> if -> # -> i.method(you)
       if (FAM === 'trend') {
-        if (pat === 0) { pre = 'lyrics = ["'; post = '",]  # line ' + (k + 1); }
-        else if (pat === 1) { pre = 'lyrics.append("'; post = '")'; }
-        else if (pat === 2) { pre = 'you = {"lyric": "'; post = '", "ok": True}'; }
-        else if (pat === 3) { pre = 'print(f"'; post = '")  # sing'; }
-        else { pre = 'return ("'; post = '",)  # exact'; }
+        // REEL-EXACT (Logosi DgrGWx5u74e, inspected frame-by-frame):
+        // lyrics are NOT in quotes and NOT a paragraph. Every lyric word,
+        // in exact order, becomes snake_case code identifiers:
+        //   def love_me_not(you):
+        //       for all_this_time in thinking:
+        //           strong_enough("to sink in")
+        //       # oh, no...
+        //       i.dont_need(you)   + red squiggle + AssertionError: False
+        //       return i.miss(you)  + autocomplete miss/move_on/mute
+        // Structural words only: def/i/you/for/in/if/return. No lyric
+        // word is dropped, added or reordered.
+        const sw = (wi) => strip(allw[wi]).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'you';
+        const seg = (a, b, joiner) => idx.slice(a, b).map((wi, j) => ({ text: (j ? joiner : '') + sw(wi), w: [wi, wi] }));
+        const segWords = (a, b) => idx.slice(a, b).map((wi, j) => ({ text: (j ? ' ' : '') + strip(allw[wi]), w: [wi, wi] }));
+        const n = idx.length, isLast = k === nTotal - 1;
+        const lineText = sOf(W(idx));
+        const neg = NEG.test(lineText) && errUsed < 2;
+        let chunks2, error = null;
+        indent = cont ? 2 : 1;
+        if (isLast) {
+          const cut = Math.min(2, n);
+          chunks2 = [{ text: 'return i.' }, ...seg(0, cut, '_'), { text: '(' },
+            ...(n > cut ? seg(cut, n, '_') : [{ text: 'you' }]), { text: ')' }];
+        } else if (neg) {
+          errUsed++;
+          const cut = Math.min(3, n);
+          chunks2 = [{ text: 'i.' }, ...seg(0, cut, '_').map((c) => ({ ...c, err: true })), { text: '(' },
+            ...(n > cut ? seg(cut, n, '_') : [{ text: 'you' }]), { text: ')' }];
+          error = 'AssertionError: False';
+        } else if (pat === 1 && n >= 3) {
+          const cut = n - 1;
+          chunks2 = [{ text: 'for ' }, ...seg(0, cut, '_'), { text: ' in ' }, ...seg(cut, n, '_'), { text: ':' }];
+        } else if (pat === 2 && n >= 3) {
+          const cut = Math.min(2, n - 1);
+          indent = cont ? 2 : 1;
+          chunks2 = [...seg(0, cut, '_'), { text: '("' }, ...segWords(cut, n), { text: '")' }];
+        } else if (pat === 3 && n >= 2) {
+          const cut = Math.min(2, n);
+          chunks2 = [{ text: 'if i.' }, ...seg(0, cut, '_'), { text: '(' },
+            ...(n > cut ? seg(cut, n, '_') : [{ text: 'you' }]), { text: '):' }];
+        } else if (pat === 4 && n <= 3) {
+          chunks2 = [{ text: '# ' }, ...segWords(0, n), { text: '...' }];
+        } else {
+          const cut = Math.min(2, n);
+          chunks2 = [{ text: 'i.' }, ...seg(0, cut, '_'), { text: '(' },
+            ...(n > cut ? seg(cut, n, '_') : [{ text: 'you' }]), { text: ')' }];
+        }
+        lines.push(error ? { indent, chunks: chunks2, error } : { indent, chunks: chunks2 });
+        return;
       } else if (FAM === 'term') { pre = 'echo "'; post = '"  # lyric'; indent = 0; }
       else if (FAM === 'glitch') {
         if (pat % 2) { pre = 'lyrics.push("'; post = '");  // lyric'; }
@@ -225,14 +269,13 @@
     // Autocomplete look only: suggestions are the next exact lyric words
     // (plus the fixed code method), never random words.
     const events = [];
-    [0.35, 0.72].forEach((frac) => {
+    [0.25, 0.5, 0.78].forEach((frac) => {
       const wi = sel[Math.min(sel.length - 1, Math.floor(sel.length * frac))];
       if (wi == null) return;
       const nextWords = allw.slice(wi, wi + 3).map((w) => strip(w)).filter(Boolean);
       if (!nextWords.length) return;
-      events.push({ type: 'autocomplete', t: Math.max(0.4, allw[wi].start - start), dur: 1.6,
-        items: [...nextWords.map((w) => ({ label: w, detail: 'lyric' })),
-                { label: FAM === 'trend' ? 'append' : 'push', detail: 'method' }],
+      events.push({ type: 'autocomplete', t: Math.max(0.4, allw[wi].start - start), dur: 1.9,
+        items: nextWords.map((w, j) => ({ label: w.toLowerCase().replace(/[^a-z0-9]+/g, '_'), detail: j === 0 ? '(you)' : '(from_you)' })),
         footer: 'method · ' + (FAM === 'trend' ? snakeTitle(title) + '.py' : camel(title) + (PD.draft && PD.draft.ext || '.ts')) });
     });
     const fname = camel(title);
@@ -287,6 +330,8 @@
       }
       for (let k = 1; k < ch.length; k++) if (ch[k].t0 < ch[k - 1].t1 - 0.01) warn(`line ${li}: chunk ${k} starts before chunk ${k - 1} ends`);
     });
+    // v20 smooth typing: per-char easeInOut schedule inside each chunk
+    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; const dur=Math.max(0.08,c.t1-c.t0); c.ct=Array.from({length:n},(_,i)=>{const u=(i+1)/n; const e=u*u*(3-2*u); return +(c.t0+dur*(0.15*u+0.85*e)).toFixed(3);}); } });
     lines.forEach((l, li) => {
       if (!l.blank) return;
       const nx = lines.slice(li + 1).find((x) => !x.blank);
@@ -337,7 +382,7 @@
         wrapper: nz(story.wrapper),
         intro: story.intro || { t0: 0.2, t1: Math.max(0.6, firstStart - 0.25) },
         lines, camera, events, terminal: nz(terminal),
-        watermark: nz(story.watermark), beats: (story.beats && story.beats.length) ? story.beats : lines.filter((l) => !l.blank && l.chunks && l.chunks.length).map((l) => round2(l.chunks[0].t0)), style: nz(story.style)
+        watermark: nz(story.watermark), beats: (story.beats && story.beats.length) ? story.beats : (() => { const bs=[]; for (const l of lines) { if (l.blank||!l.chunks) continue; for (const c of l.chunks) { if (c.w!=null && c.t0!=null && (!bs.length || c.t0-bs[bs.length-1]>=0.42)) bs.push(round2(c.t0)); } } return bs; })(), style: nz(story.style)
       },
       firstStart, last, warnings
     };
