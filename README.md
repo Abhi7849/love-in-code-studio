@@ -1,3 +1,6 @@
+## v25
+Waveform par chuna hua hissa drag karke move/resize karo (touch + mouse) — wahi hissa automatic loop play hoga, start/end update ho jayega.
+
 ## v24
 Minimal frontend: short labels only, no long explanations. Safety short in Advanced. Keys/features preserved.
 

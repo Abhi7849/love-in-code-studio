@@ -251,7 +251,7 @@ function computePeaks(buf) {
 function drawWave() {
   const cv = $('wave');
   if (!cv || !S.buf || !S.peaks || $('wavecard').hidden) return;
-  const w = cv.clientWidth || 280, h = 54;
+  const w = cv.clientWidth || 280, h = cv.clientHeight || 64;
   const dpr = Math.min(2, window.devicePixelRatio || 1);
   cv.width = Math.round(w * dpr); cv.height = Math.round(h * dpr);
   const c = cv.getContext('2d');
@@ -271,6 +271,9 @@ function drawWave() {
   }
   c.fillStyle = 'rgba(56,232,255,.65)'; c.fillRect(Math.round(selA * w), 0, 1, h);
   c.fillStyle = 'rgba(255,92,214,.75)'; c.fillRect(Math.max(0, Math.round(selB * w) - 1), 0, 1, h);
+  if (S.playing === 'listen' && aud && !aud.paused) { const px = Math.round((aud.currentTime / dur) * w); c.fillStyle = '#ffffff'; c.fillRect(px, 0, 2, h); }
+  // drag handles (bade, touch-friendly)
+  [[selA,'#38e8ff'],[selB,'#ff5cd6']].forEach(([f,col])=>{ const x=Math.max(3,Math.min(w-3,f*w)); c.fillStyle=col; c.beginPath(); if(c.roundRect)c.roundRect(x-3,4,6,h-8,3); else c.rect(x-3,4,6,h-8); c.fill(); c.fillStyle='rgba(0,0,0,.55)'; c.fillRect(x-1,18,2,18); });
   S.taps.forEach((t) => {
     if (t == null) return;
     const x = Math.round(((S.start + t) / dur) * w);
@@ -341,6 +344,75 @@ function updateRanges() {
 }
 let rbTimer = null;
 ['start', 'len'].forEach((id) => $(id).addEventListener('input', () => { updateRanges(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 600); }));
+// ---- waveform drag: chuna hua hissa move/resize + auto play loop ----
+let waveDrag=null, waveLoopOn=false, waveSeekAt=0;
+function waveSync(start,len){
+  const minLen=Math.min(10,S.songDur||10);
+  len=Math.max(minLen,Math.min(len,S.songDur));
+  start=Math.max(0,Math.min(start,S.songDur-len));
+  S.start=Math.round(start*2)/2; S.len=Math.max(minLen,Math.round(len));
+  if(S.start+S.len>S.songDur) S.start=Math.max(0,Math.floor((S.songDur-S.len)*2)/2);
+  $('start').value=S.start; $('len').value=S.len;
+  if($('tstart'))$('tstart').value=fmt(S.start);
+  if($('tend'))$('tend').value=fmt(S.start+S.len);
+  updateRanges(); // sliders se S.start/S.len + wavesel + drawWave
+}
+function wavePlayLoop(seek){
+  if(!S.buf||!aud.src) return;
+  S.playing='listen'; applyLang();
+  if(seek||aud.currentTime<S.start||aud.currentTime>=S.start+S.len){ try{aud.currentTime=S.start;}catch(e){} }
+  aud.play().catch(()=>{});
+  if(waveLoopOn) return; waveLoopOn=true;
+  let lastDraw=0;
+  const chk=(ts)=>{ if(S.playing!=='listen'){waveLoopOn=false;drawWave();return;}
+    if(aud.currentTime>=S.start+S.len||aud.currentTime<S.start-0.1){ try{aud.currentTime=S.start;}catch(e){} aud.play().catch(()=>{}); }
+    if(ts-lastDraw>90){lastDraw=ts;drawWave();}
+    requestAnimationFrame(chk); };
+  requestAnimationFrame(chk);
+}
+function waveTime(e){ const cv=$('wave'),r=cv.getBoundingClientRect(); return Math.max(0,Math.min(S.songDur,(e.clientX-r.left)/Math.max(1,r.width)*S.songDur)); }
+(function(){
+  const cv=$('wave'); if(!cv) return;
+  cv.addEventListener('pointerdown',(e)=>{
+    if(!S.buf||!S.songDur) return;
+    e.preventDefault(); try{cv.setPointerCapture(e.pointerId);}catch(err){}
+    const t=waveTime(e), edge=Math.max(0.6,S.songDur*0.025);
+    let mode='new';
+    if(Math.abs(t-S.start)<=edge) mode='left';
+    else if(Math.abs(t-(S.start+S.len))<=edge) mode='right';
+    else if(t>S.start&&t<S.start+S.len) mode='move';
+    waveDrag={mode,anchor:t,grab:t-S.start,start0:S.start,len0:S.len,moved:false};
+    cv.classList.add('dragging');
+    if(mode==='new'){ /* click/drag se naya hissa; chhota click = wahi se purani length */ }
+    else wavePlayLoop(true);
+  });
+  cv.addEventListener('pointermove',(e)=>{
+    if(!waveDrag||!S.buf) return; e.preventDefault();
+    const t=waveTime(e), d=waveDrag;
+    if(Math.abs(t-d.anchor)>0.15) d.moved=true;
+    if(d.mode==='move') waveSync(t-d.grab,d.len0);
+    else if(d.mode==='left'){ const end=d.start0+d.len0; waveSync(Math.min(t,end-5),end-Math.min(t,end-5)); }
+    else if(d.mode==='right') waveSync(d.start0,t-d.start0);
+    else if(d.moved) waveSync(Math.min(d.anchor,t),Math.abs(t-d.anchor));
+    // drag ke saath awaaz bhi naye hisse se, par har move par restart nahi
+    const now=Date.now();
+    if(now-waveSeekAt>350){ waveSeekAt=now; wavePlayLoop(true); } else wavePlayLoop(false);
+  });
+  const finish=(e)=>{
+    if(!waveDrag) return; const d=waveDrag; waveDrag=null; cv.classList.remove('dragging');
+    if(d.mode==='new'&&!d.moved) waveSync(d.anchor,d.len0); // sirf click: hissa wahan move
+    document.querySelectorAll('#durbtns button').forEach((x)=>x.classList.remove('on'));
+    S.taps=[]; clearAsrResult(); autoHash='';
+    wavePlayLoop(true); // chhoda toh wahi hissa automatic loop play
+    clearTimeout(rbTimer); rbTimer=setTimeout(()=>{rebuild();scheduleAuto();},250);
+  };
+  cv.addEventListener('pointerup',finish);
+  cv.addEventListener('pointercancel',finish);
+  cv.addEventListener('keydown',(e)=>{ if(!S.buf)return; const step=e.shiftKey?5:1;
+    if(e.key==='ArrowLeft'){e.preventDefault();waveSync(S.start-step,S.len);wavePlayLoop(true);}
+    if(e.key==='ArrowRight'){e.preventDefault();waveSync(S.start+step,S.len);wavePlayLoop(true);} });
+})();
+
 $('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); scheduleMood(); }, 400); });
 $('title').addEventListener('input', () => { scheduleMood(); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 400); });
 if($('songname')) $('songname').addEventListener('input', scheduleMood);
@@ -349,8 +421,7 @@ $('shift').addEventListener('input', () => { S.shift = +$('shift').value; $('shi
 
 $('listen').addEventListener('click', () => {
   if (S.playing === 'listen') return stopAll();
-  stopAll(); aud.currentTime = S.start; aud.play(); S.playing = 'listen'; applyLang();
-  const chk = () => { if (S.playing !== 'listen') return; if (aud.currentTime >= S.start + S.len) stopAll(); else requestAnimationFrame(chk); }; chk();
+  wavePlayLoop(true);
 });
 function stopAll() { aud.pause(); S.playing = false; applyLang(); }
 
@@ -1671,7 +1742,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '24';
+  var APP_VERSION = '25';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
