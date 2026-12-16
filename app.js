@@ -303,12 +303,14 @@ async function loadAudioFile(f) {
   $('start').max = Math.max(0, Math.floor(S.songDur - 10));
   $('len').max = Math.max(10, Math.floor(S.songDur));
   // v26: user ne 60s/full chuna hai toh file load par 30s par reset NAHI hoga
-  const wantLen = S.durMode === 'full' ? Math.floor(S.songDur) : Math.min(+(S.durMode || 30), Math.floor(S.songDur));
+  const wantLen = S.durMode === 'full' ? Math.floor(S.songDur)
+    : S.durMode === 'custom' ? Math.min(S.len || 30, Math.floor(S.songDur)) // v42 custom hissa mp3 load par bhi
+    : Math.min(+(S.durMode || 30) || 30, Math.floor(S.songDur));
   S.len = Math.max(10, wantLen);
   // v40: lyrics pehle select hue (synced best clip S.start par hai) toh mp3
   // load par start 0 par reset mat karo — warna audio shuru se, lyrics beech se.
-  const keepStart = syncedTiming ? S.start : null;
-  S.pickedStart = false;
+  const keepStart = (syncedTiming || S.pickedStart) ? S.start : null;
+  if (!S.pickedStart) S.pickedStart = false; // v42 user ka chuna hissa mp3 load par bhi wahi
   S.start = S.durMode === 'full' ? 0
     : keepStart != null ? Math.max(0, Math.min(keepStart, Math.max(0, S.songDur - S.len)))
     : S.durMode === '30' ? 0 : bestStartFor(S.len);
@@ -349,10 +351,11 @@ function fillRange(el) {
   el.style.setProperty('--fill', max > min ? ((v - min) / (max - min) * 100) + '%' : '0%');
 }
 let syncedTiming = null; // {lines:[{t,text}], title, duration} LRCLIB synced
+let lyricsSongDur = 0; // v42: search-select (plain bhi) ki duration — bina mp3 part selection ke liye
 function knownSongDur() {
   if (S.buf && S.songDur > 0) return S.songDur;
-  if (syncedTiming) return syncedTiming.duration || (window.SyncedLyrics ? SyncedLyrics.fullDuration(syncedTiming.lines) : 0);
-  return 0;
+  if (syncedTiming) return syncedTiming.duration || (window.SyncedLyrics ? SyncedLyrics.fullDuration(syncedTiming.lines) : 0) || lyricsSongDur;
+  return lyricsSongDur || 0;
 }
 function updateRanges() {
   // v31: bina mp3 songDur=0 hai — purana clamp len ko 30->5 kar deta tha.
@@ -361,15 +364,25 @@ function updateRanges() {
   // intro se sirf 4 lines aati thi. Video exact len ka, 2x speed nahi.
   if (!S.buf || !(S.songDur > 0)) {
     const kd = knownSongDur();
-    S.len = S.durMode === 'full' ? Math.max(10, kd || +$('len').value || 30) : Math.max(10, +(S.durMode || 30));
+    // v42: 'custom' = Kahan se/tak ya slider se chuna hissa — len reset nahi hoga
+    S.len = S.durMode === 'full' ? Math.max(10, kd || S.len || 30)
+      : S.durMode === 'custom' ? Math.max(5, S.len || 30)
+      : Math.max(10, +(S.durMode || 30) || 30);
+    if (kd > 0 && S.len > kd) S.len = Math.max(5, kd);
     if (S.durMode === 'full') S.start = 0;
     else if (kd > S.len) S.start = Math.max(0, Math.min(S.start || 0, kd - S.len));
+    else S.start = Math.max(0, S.start || 0);
+    $('start').max = Math.max(100, kd > S.len ? kd - S.len : S.start);
+    $('len').max = Math.max(600, kd || 0);
     $('len').value = S.len; $('start').value = S.start;
   } else {
     S.start = +$('start').value; S.len = +$('len').value;
     if (S.start + S.len > S.songDur) { S.len = Math.max(5, Math.floor(S.songDur - S.start)); $('len').value = S.len; }
   }
   $('startv').textContent = fmt(S.start); $('lenv').textContent = S.len + ' s';
+  // v42: Kahan se/tak box hamesha chune hisse se sync (type karte waqt nahi)
+  if ($('tstart') && document.activeElement !== $('tstart')) $('tstart').value = fmt(S.start);
+  if ($('tend') && document.activeElement !== $('tend')) $('tend').value = fmt(S.start + S.len);
   fillRange($('start')); fillRange($('len'));
   $('wavesel').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)}`;
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on',
@@ -377,7 +390,15 @@ function updateRanges() {
   drawWave();
 }
 let rbTimer = null;
-['start', 'len'].forEach((id) => $(id).addEventListener('input', () => { S.pickedStart = true; updateRanges(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); }, 600); }));
+['start', 'len'].forEach((id) => $(id).addEventListener('input', () => {
+  S.pickedStart = true;
+  if (!S.buf) { // v42: bina mp3 slider ki value hi sach hai
+    if (id === 'start') S.start = +$('start').value;
+    else { S.len = +$('len').value; S.durMode = 'custom'; }
+  }
+  updateRanges(); S.taps = []; clearAsrResult(); autoHash = '';
+  clearTimeout(rbTimer); rbTimer = setTimeout(() => { if (!trySyncedTiming()) rebuild(); scheduleAuto(); }, 600);
+}));
 // ---- waveform drag: chuna hua hissa move/resize + auto play loop ----
 let waveDrag=null, waveLoopOn=false, waveSeekAt=0;
 function waveSync(start,len){
@@ -944,17 +965,22 @@ function parseTime(v) {
 }
 function applyTimeRange() {
   const msg = $('tmsg');
-  if (!S.buf) { msg.className = 'hint err'; msg.textContent = T('needsong'); return; }
+  // v42: bina mp3 bhi hissa chuno — search-select ke baad gaane ki duration
+  // lyrics/synced se pata hai, 'Pehle gaana chuno' error nahi aayega.
+  const dur = S.buf && S.songDur > 0 ? S.songDur : knownSongDur();
   const a = parseTime($('tstart').value), b = parseTime($('tend').value);
-  if (a == null || b == null || b - a < 5 || a < 0 || b > S.songDur + 0.5) {
+  if (a == null || b == null || b - a < 5 || a < 0 || (dur > 0 && b > dur + 0.5)) {
     msg.className = 'hint err'; msg.textContent = T('tbad'); return;
   }
-  S.pickedStart = true; S.start = Math.round(a * 2) / 2; S.len = Math.round((Math.min(b, S.songDur) - a) * 2) / 2;
+  S.pickedStart = true; S.durMode = 'custom';
+  S.start = Math.round(a * 2) / 2;
+  S.len = Math.round(((dur > 0 ? Math.min(b, dur) : b) - a) * 2) / 2;
   $('start').value = S.start; $('len').value = S.len;
-  document.querySelectorAll('#durbtns button').forEach((x) => x.classList.remove('on'));
   S.taps = []; clearAsrResult(); autoHash = '';
   msg.className = 'hint ok'; msg.textContent = T('tok', fmt(S.start), fmt(S.start + S.len));
-  updateRanges(); rebuild(); scheduleAuto();
+  updateRanges();
+  if (!trySyncedTiming()) rebuild(); // lyrics wahi hisse se, starting se nahi
+  scheduleAuto();
 }
 $('tapply').addEventListener('click', applyTimeRange);
 
@@ -962,6 +988,7 @@ $('tapply').addEventListener('click', applyTimeRange);
 let lyrOriginal = '', lyrAutoBusy = false;
 function romanOn() { const c = $('romanize'); return !c || c.checked; }
 function setLyrics(text, sourceName, syncedText, songDuration) {
+  lyricsSongDur = +songDuration || 0;
   syncedTiming = syncedText && window.SyncedLyrics
     ? { lines: SyncedLyrics.parseSyncedLyrics(syncedText), title: sourceName || '', duration: +songDuration || 0 } : null;
   if (syncedTiming && syncedTiming.lines.length < 2) syncedTiming = null;
@@ -1539,7 +1566,13 @@ let ytTimer = null; $('yturl').addEventListener('input', () => { clearTimeout(yt
 let autoTimer = null, autoHash = '', autoRunning = false;
 function scheduleAuto() {
   const lyr = $('lyrics').value.trim();
-  if (!S.buf || !LCVCore.linesOf(lyr, true).length) return;
+  if (!LCVCore.linesOf(lyr, true).length) return;
+  if (!S.buf) { // v42: bina mp3 synced timing hi match hai — turant lagao
+    const h = 'nmp3|' + S.start + '|' + S.len + '|' + lyr;
+    if (h === autoHash && S.asrRel) return;
+    if (trySyncedTiming()) autoHash = h;
+    return;
+  }
   const hash = S.fileName + '|' + S.start + '|' + S.len + '|' + lyr;
   if (hash === autoHash && S.asrRel) return;
   if (trySyncedTiming()) { autoHash = hash; return; }

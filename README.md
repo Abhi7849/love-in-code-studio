@@ -1,3 +1,6 @@
+## v42
+- Bina mp3 part selection fix: search se gaana select karne ke baad Kahan se / Kahan tak + 'Ye hissa lo' aur Start/Length sliders bina mp3 bhi kaam karte hain ('Pehle gaana chuno' error gaya). Gaane ki duration search/synced lyrics se milti hai, custom length (jaise 1:03-1:48) reset nahi hoti, Kahan se/tak box chune hisse se sync rehta hai, aur synced timing bina mp3 bhi exact chune hisse par lagti hai (lyrics starting se nahi).
+
 ## v41
 - Bubble emojis: emoji ab glass bubble ke andar float karta hai (halki safed chamak, kinare par light border, andar highlight), light colour me dikhta hai (brightness + safed/pink glow, dark shadow hata, dark emojis 🖤🕶️☠️ sets se hataye) aur slowly gayab hota hai (3s bubble, naram pop-in, lamba smooth fade-out). Preview + MP4 dono me.
 
