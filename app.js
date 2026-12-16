@@ -1015,11 +1015,13 @@ function cleanSongTitle(t) {
   const parsed = parseSongQuery(t);
   return parsed.tracks[0] || stripTitleNoise(t);
 }
+let ytLastId = '', ytBusy = false;
 async function ytFetchLyrics() {
   const url = $('yturl').value.trim(), msg = $('ytmsg');
   const id = ytVideoId(url);
   if (!id) { msg.className = 'hint err'; msg.textContent = T('ytbad'); return; }
-  msg.className = 'hint'; msg.textContent = T('ytsearch');
+  if (ytBusy || id === ytLastId) return; ytBusy = true; ytLastId = id;
+  msg.className = 'hint'; msg.textContent = '🚀 Auto start: gaana pehchan raha hu → lyrics (Roman) → timing → reel template → preview…';
   try {
     const oe = await (await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json')).json();
     const got = await fetchLyricsSmart(oe.title, oe.author_name || '');
@@ -1028,19 +1030,28 @@ async function ytFetchLyrics() {
       // and point at the mp3 -> Whisper auto-generate path.
       const parsed = parseSongQuery(oe.title, oe.author_name || '');
       if (parsed.tracks[0]) { $('songname').value = parsed.tracks[0]; $('title').value = parsed.tracks[0].slice(0, 28); }
-      msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return;
+      ytLastId=''; msg.className = 'hint err'; msg.textContent = T('ytnolyrics'); return;
     }
     $('title').value = (got.track || 'song').slice(0, 28);
+    $('romanize').checked = true;
+    const trendBtn = document.querySelector('#templates button[data-tpl="trend"]');
+    if (trendBtn) trendBtn.click();
     setLyrics(got.plain, got.title, got.synced);
+    const synced = trySyncedTiming();
+    rebuild(); scheduleAuto();
     msg.className = 'hint ok';
-    msg.textContent = S.buf ? T('ytgot2', got.title) : T('ytgot', got.title);
-    scheduleAuto();
+    msg.textContent = S.buf
+      ? '✅ Auto ready: ' + got.title + ' — Roman lyrics, ' + (synced ? 'synced timing, ' : '') + 'reel template, preview chal raha hai. Bas MP4 banao dabao.'
+      : '✅ Auto ready: ' + got.title + ' — Roman lyrics + reel template + preview chal raha hai. Sirf ek cheez baki: gaane ki mp3 chuno (audio ke liye), phir MP4 ready.';
+    const pv = document.getElementById('s5'); if (pv) pv.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    setTimeout(() => { if (S.project) startPreview(); }, 350);
+    if (!S.buf) { const pick = $('pick'); if (pick) { pick.classList.add('pulse'); setTimeout(() => pick.classList.remove('pulse'), 4000); } }
   } catch (e) {
-    console.error(e); msg.className = 'hint err'; msg.textContent = T('ytnolyrics');
-  }
+    console.error(e); ytLastId = ''; msg.className = 'hint err'; msg.textContent = T('ytnolyrics');
+  } finally { ytBusy = false; }
 }
 $('ytgo').addEventListener('click', ytFetchLyrics);
-$('yturl').addEventListener('input', () => { if (ytVideoId($('yturl').value)) ytFetchLyrics(); });
+let ytTimer = null; $('yturl').addEventListener('input', () => { clearTimeout(ytTimer); ytTimer = setTimeout(() => { if (ytVideoId($('yturl').value)) ytFetchLyrics(); }, 450); }); $('yturl').addEventListener('paste', () => setTimeout(ytFetchLyrics, 60));
 
 // ---- Love in Code auto-flow: song + lyrics aate hi video ban jaye ----
 // Lyrics daalte hi instant preview (even timing) banta hai, phir Whisper
@@ -1079,7 +1090,7 @@ function rebuild() {
   if (!S.presets) return;
   stopPreview();
   $('result').hidden = true;
-  const rel = S.buf ? relWords() : null;
+  const rel = relWords() || (LCVCore.linesOf($('lyrics').value, true).length ? LCVCore.wordsEven(LCVCore.linesOf($('lyrics').value, true), S.len) : null);
   S.project = null;
   if (rel && rel.length) {
     const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
@@ -1135,7 +1146,9 @@ $('scrub').addEventListener('input', () => { stopPreview(); showAt(+$('scrub').v
 $('play').addEventListener('click', () => { if (S.playing === 'play') return stopPreview(); startPreview(); });
 function startPreview() {
   stopAll(); if (!S.project) return; let t0 = +$('scrub').value / 1000 * S.project.duration; if (t0 > S.project.duration - 0.3) t0 = 0;
-  aud.currentTime = S.start + t0; aud.play().catch(() => {}); S.playing = 'play'; applyLang();
+  S.playing = 'play'; applyLang();
+  if (!S.buf) { const began = performance.now() - t0 * 1000; const tick = () => { if (S.playing !== 'play') return; const t = (performance.now() - began) / 1000; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick(); return; }
+  aud.currentTime = S.start + t0; aud.play().catch(() => {});
   const tick = () => { if (S.playing !== 'play') return; const t = aud.currentTime - S.start; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick();
 }
 function stopPreview() { if (S.playing === 'play') { aud.pause(); S.playing = false; applyLang(); } }
@@ -1209,6 +1222,7 @@ const AGENTS = [
   { name: 'Design', ico: '🎨', role: 'Look, colour, layout ka ustaad', skill: 'Theme, gradient, font, spacing — dikhne me best', when: 'Website/poster/reel ka look sudharna ho', ex: '"Is page ko aur sundar banao"' },
   { name: 'Data', ico: '📊', role: 'Numbers aur list sambhalta hai', skill: 'Table, count, sort, report banana', when: 'List lambi ho ya hisaab chahiye', ex: '"Ye list saaf karke top 5 batao"' },
   { name: 'Voice', ico: '🎙️', role: 'Bolna aur sunna', skill: 'Voice note, gaana sun ke lyrics/timing nikalna (Whisper)', when: 'Type nahi karna ho ya audio se kaam ho', ex: '"Mp3 sun ke lyrics likh do"' },
+  { name: 'Auto Improve', ico: '🚀', role: 'Site khud check karke sudhaarta hai', skill: 'Health check (version/errors/features), safe settings auto-fix, improvement ideas queue', when: 'Site slow, error, ya naya feature chahiye ho', ex: '"Site check karke jo safe hai khud theek kar do"' },
   { name: 'Reel/Social', ico: '📱', role: 'Caption, hashtag, reel ideas', skill: 'Trend samajhna, caption + hashtag, reply style', when: 'Post/reel daalna ho ya idea chahiye', ex: '"Is reel ke liye caption aur hashtag do"' },
 ];
 const AGENT_KEY = 'lcv_agent_api_key', AGENT_PROVIDER = 'lcv_agent_provider';
@@ -1233,8 +1247,8 @@ function renderAgents() {
   const prov = $('apiprovider');
   try { if (prov && localStorage.getItem(AGENT_PROVIDER)) prov.value = localStorage.getItem(AGENT_PROVIDER); } catch (e) {}
   $('agentmsg').textContent = active
-    ? '✅ 12 agents ACTIVE hain. Key sirf is browser me saved hai.'
-    : 'API key daalte hi 12 agents ACTIVE ho jayenge.';
+    ? '✅ 13 agents ACTIVE hain. Key sirf is browser me saved hai.'
+    : 'API key daalte hi 13 agents ACTIVE ho jayenge.';
   $('agentmsg').className = 'hint' + (active ? ' ok' : '');
   const inp = $('apikey');
   if (inp) inp.placeholder = active ? '•••••••• (saved hai, badalne ke liye nayi key daalo)' : 'Apni API key yahan paste karo';
@@ -1276,7 +1290,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '4';
+  var APP_VERSION = '5';
   var errors = [];
   function logError(kind, msg) {
     var line = '[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + String(msg || 'unknown').slice(0, 300);
@@ -1300,6 +1314,7 @@ if ($('agentgrid')) {
       }, 600);
     }
   }
+  window.__lcvErrors = errors;
   window.addEventListener('error', function (e) { friendly('error', (e.message || 'script error') + (e.filename ? ' @ ' + e.filename.split('/').pop() + ':' + e.lineno : '')); });
   window.addEventListener('unhandledrejection', function (e) { friendly('promise', e.reason && (e.reason.message || e.reason)); });
 
@@ -1343,4 +1358,46 @@ if ($('agentgrid')) {
     errors = []; retried = false;
     var el = document.getElementById('errorlog'); if (el) el.textContent = '✅ Log saaf. Abhi tak koi error nahi mila.';
   });
+})();
+
+
+// ---- Auto Improve Agent: health check, safe fixes, ideas queue (local only) ----
+(function () {
+  var QKEY = 'lcv_improve_queue';
+  var DEFAULT_IDEAS = ['Chorus par editor colour change', 'Beat par line pop aur strong', 'Template gallery me aur reel styles', 'Ek click WhatsApp/Instagram share size', 'Song Finder: best 30s part auto suggest'];
+  function queue() { try { return JSON.parse(localStorage.getItem(QKEY) || 'null') || DEFAULT_IDEAS.slice(); } catch (e) { return DEFAULT_IDEAS.slice(); } }
+  function saveQueue(q) { try { localStorage.setItem(QKEY, JSON.stringify(q.slice(0, 50))); } catch (e) {} renderQueue(); }
+  function renderQueue() { var el = document.getElementById('improvequeue'); if (el) el.textContent = queue().map(function (x, i) { return (i + 1) + '. ' + x; }).join('\n'); }
+  function check(id, label, ok, fix) { return { id: id, label: label, ok: !!ok, fix: fix }; }
+  function run() {
+    var errs = window.__lcvErrors || [];
+    var checks = [
+      check('version', 'Version / auto-update', !!document.getElementById('vermsg'), null),
+      check('errors', 'Error log saaf (' + errs.length + ' errors)', errs.length === 0, null),
+      check('lyrics', 'Auto lyrics + Roman', !!document.getElementById('lyrauto') && document.getElementById('romanize').checked, function () { document.getElementById('romanize').checked = true; return 'Roman lyrics ON kar diya'; }),
+      check('trend', 'Reel (Python Trend) template', !!(window.__lcvApp && window.__lcvApp.preset === 'trend'), function () { var b = document.querySelector('#templates button[data-tpl="trend"]'); if (b) b.click(); return 'Python Trend reel template laga diya'; }),
+      check('aspect', 'Reel shape 9:16', document.getElementById('aspect').value === '9:16', function () { var a = document.getElementById('aspect'); a.value = '9:16'; a.dispatchEvent(new Event('change')); return 'Video shape 9:16 reel kar diya'; }),
+      check('agents', 'Agents + API key option', !!document.getElementById('agentgrid'), null),
+      check('sw', 'Background auto-update (service worker)', 'serviceWorker' in navigator, null),
+      check('export', 'MP4 export ready', !!document.getElementById('make'), null)
+    ];
+    var applied = [];
+    checks.forEach(function (c) { if (!c.ok && c.fix) { try { applied.push(c.fix()); c.ok = true; } catch (e) {} } });
+    var health = document.getElementById('improvehealth');
+    if (health) health.textContent = checks.map(function (c) { return (c.ok ? '✅ ' : '⚠️ ') + c.label; }).join('\n');
+    var sug = [];
+    if (errs.length) sug.push('Error log me ' + errs.length + ' error hai — upar se copy karke bhej do, fix ho jayega.');
+    if (!window.__lcvApp || !window.__lcvApp.buf) sug.push('Gaane ki mp3 chuno ya sirf YouTube link paste karo — baaki sab auto ho jayega.');
+    if (!document.getElementById('lyrics').value.trim()) sug.push('Link paste karte hi Roman lyrics auto aa jayenge.');
+    sug.push('Bade improvements queue me hain — ek-ek karke add honge.');
+    var el = document.getElementById('improvesuggest');
+    if (el) el.innerHTML = '<b>🚀 Auto Improve report</b>' + (applied.length ? '<p>Khud theek kiya: ' + applied.join(' · ') + '</p>' : '<p>Safe settings sab sahi hain, kuch badalna nahi pada.</p>') + sug.map(function (x) { return '<p>• ' + x.replace(/</g, '&lt;') + '</p>'; }).join('');
+    if (window.__lcvToast) window.__lcvToast('🚀 Auto Improve check ho gaya');
+  }
+  var runBtn = document.getElementById('improverun');
+  if (runBtn) { renderQueue(); setTimeout(run, 1200); runBtn.addEventListener('click', run); }
+  var add = document.getElementById('improveadd');
+  if (add) add.addEventListener('click', function () { var v = document.getElementById('improveidea').value.trim(); if (!v) return; var q = queue(); q.unshift(v); saveQueue(q); document.getElementById('improveidea').value = ''; });
+  var copy = document.getElementById('improvequeuecopy');
+  if (copy) copy.addEventListener('click', function () { if (navigator.clipboard) navigator.clipboard.writeText(queue().join('\n')); if (window.__lcvToast) window.__lcvToast('Ideas queue copy ho gayi 📋'); });
 })();

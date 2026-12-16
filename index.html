@@ -271,7 +271,7 @@
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
         <p class="hint" style="margin:0 0 10px">Har agent ka kaam, skill aur example — card tap karo, poori detail neeche dikhegi. ⭐ Best Editing tumhara reel master hai.</p>
-        <div id="agentgrid" class="agent-grid" aria-label="12 agents"></div>
+        <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <label class="l" for="apiprovider">API provider chuno</label>
         <select id="apiprovider" style="width:100%">
@@ -308,6 +308,20 @@
           <button class="btn ghost" id="clearerrors" type="button">Log saaf karo</button>
           <button class="btn ghost" id="checkupdate" type="button">Update check karo</button>
         </div>
+      </section>
+
+      <section class="card step" id="simprove">
+        <div class="step-head"><span class="step-num">🚀</span><h2><i>Auto Improve Agent</i></h2><span class="step-check" aria-hidden="true">✓</span></div>
+        <p class="hint">Ye agent khud site ki health check karta hai — version, errors, features — safe settings khud theek karta hai, aur bade ideas queue me daal deta hai. Koi personal data kahin nahi jata.</p>
+        <div id="improvehealth" class="error-log">Health check chal raha hai…</div>
+        <div id="improvesuggest" class="agent-detail" style="margin-top:10px" aria-live="polite"></div>
+        <div class="row" style="margin-top:10px">
+          <button class="btn primary" id="improverun" type="button">🚀 Auto Improve chalao</button>
+          <button class="btn ghost" id="improvequeuecopy" type="button">Ideas queue copy karo</button>
+        </div>
+        <label class="l" for="improveidea">Apna improvement idea queue me daalo</label>
+        <div class="row"><input id="improveidea" type="text" placeholder="Jaise: chorus par colour change" style="flex:2 1 160px"><button class="btn ghost" id="improveadd" type="button">Queue me daalo</button></div>
+        <div id="improvequeue" class="error-log" style="margin-top:10px"></div>
       </section>
     </div>
 
