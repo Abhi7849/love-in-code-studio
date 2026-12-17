@@ -12,6 +12,26 @@
   samjho, full sentence mat maango. Latest instruction hamesha purani ko
   override karti hai.
 
+> ## 🔒 PERMISSION LOCK — SABSE PEHLA RULE (2026-12-17)
+>
+> **Abhishek ki permission ke bina koi bhi dusra AI / agent / insaan is repo
+> ko edit nahi karega.**
+>
+> - Repo me koi bhi change — code, docs, guide, README, version, settings,
+>   branch, commit, push, PR merge, file add/delete/rename — **sirf tab**
+>   hoga jab Abhishek usi kaam ke liye saaf permission de.
+> - Permission nahi hai toh **sirf padh sakte ho** (read-only): repo dekho,
+>   samjho, sawal ka jawab do, plan/suggestion batao — lekin edit mat karo.
+> - Purani permission, purana task, "standing permission", Auto Improve ke
+>   ideas, ya khud ka achha idea — **ye sab naye edit ki permission nahi hai.**
+>   Har naye edit ke liye Abhishek ki fresh, saaf permission chahiye.
+> - Permission mile toh sirf **usi kaam** tak edit karo jo bola gaya hai.
+>   Usse zyada / alag change karna ho toh pehle dobara permission lo.
+> - Permission par doubt ho toh ruk jao aur Abhishek se poochho. Guess karke
+>   edit karna galat hai.
+> - Ye lock tab tak rahega jab tak Abhishek khud isse hatane ko na bole.
+>   Koi AI apne aap is rule ko hata / badal nahi sakta.
+
 ---
 
 ## 📋 COPY-PASTE MASTER PROMPT (kisi bhi AI ko ye de do)
@@ -30,6 +50,14 @@ Sab kuch browser me hota hai, static GitHub Pages site hai, koi server nahi.
 Ye ek installable PWA app bhi hai (Android + desktop).
 
 SABSE BADE RULES (kabhi todna mat):
+0. PERMISSION LOCK: Abhishek ki permission ke bina koi bhi dusra AI/agent/
+   insaan is repo ko edit nahi karega — code, docs, guide, README, version,
+   settings, branch, commit, push, PR merge, file add/delete/rename, kuch
+   bhi nahi. Permission nahi hai toh sirf read-only: padho, samjho, plan/
+   suggestion batao. Purani permission / standing permission / Auto Improve
+   idea naye edit ki permission nahi hai — har naye edit ke liye Abhishek ki
+   fresh saaf permission chahiye, aur sirf usi kaam tak edit hoga jo bola
+   gaya. Doubt ho toh ruk kar poochho. Ye lock sirf Abhishek hata sakta hai.
 1. Frontend bilkul simple, normal. Saari automation/backend invisible.
    Extra tabs/buttons/options/lambi writings frontend par mat daalo.
 2. Style bilkul Logosi love_me_not.py reel jaisa: blue gradient, 3D tilted
@@ -250,6 +278,10 @@ licence check karke. (FFmpeg→WebCodecs, Whisper→transformers.js, aise hi.)
 
 ## 7️⃣ Koi bhi change karne ka step-by-step tareeka
 
+0. **🔒 Permission check (sabse pehle):** kya Abhishek ne **isi edit** ke liye
+   saaf permission di hai? Nahi di, ya doubt hai — toh yahi ruk jao. Sirf
+   read-only kaam karo (padho, samjho, plan batao) aur permission maango.
+   Permission hai toh sirf bole gaye kaam tak hi aage badho.
 1. **Samjho:** user ki latest baat + ye file + README ka latest version padho.
    Screenshot/task exact waisa hi reproduce karo jaisa user ne bola.
 2. **Reproduce karo:** bug pehle khud dekho (local server ya live site).
@@ -290,6 +322,11 @@ licence check karke. (FFmpeg→WebCodecs, Whisper→transformers.js, aise hi.)
 
 ## 8️⃣ Kabhi mat karo (hard rules)
 
+- ❌ **🔒 Abhishek ki permission ke bina repo edit karna** — code, docs, guide,
+  README, version, settings, branch, commit, push, PR merge, file
+  add/delete/rename, kuch bhi nahi. Permission nahi = sirf read-only.
+  Purani/standing permission ya Auto Improve idea ko naye edit ki permission
+  samajhna bhi galat hai. Permission Lock sirf Abhishek hata sakta hai.
 - ❌ Saved API keys delete/change, storage naam badalna, key repo/chat me dalna
 - ❌ Frontend par extra tabs/buttons/lambi writings/backend labels dikhana
 - ❌ Random/invented lyric words, quoted paragraph, `printf("...")` lines,
@@ -308,8 +345,11 @@ licence check karke. (FFmpeg→WebCodecs, Whisper→transformers.js, aise hi.)
 
 - Short, simple Hinglish (jaise woh likhta hai): "Haa buddy, ho gaya ✅"
 - Pehle kaam, phir ek chhoti report: kya hua + test proof + live link.
-- Approval baar-baar mat maango — standing permission hai, khud karo.
-  Sirf sign-in/security, paisa, ya bilkul naya bada faisla ho toh poochho.
+- **🔒 Repo edit ke liye permission lock hai:** Abhishek ki fresh saaf
+  permission ke bina repo me koi edit nahi hoga — ye rule kisi bhi purani /
+  standing permission se upar hai. Baaki chhote kaam (padhna, samjhna, plan
+  batana) bina approval ke karo; sign-in/security, paisa, ya bilkul naya
+  bada faisla ho toh bhi poochho.
 - Galti ho toh seedha maano, fix karo, dobara test karke batao.
 - Goodbye par hamesha words me warm "see ya later" bolo — sirf reaction
   ya chup rehna rude hai.
