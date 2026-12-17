@@ -1,3 +1,5 @@
+> 🤖 **Kisi bhi AI/agent ke liye:** pehle [`AI_GUIDE_PROMPT.md`](AI_GUIDE_PROMPT.md) padho — pura project, step-by-step guide, saare rules aur copy-paste master prompt wahi hai. Ek baar padhne se pura task samajh aa jayega.
+
 ## v68
 - 🔁 **Reel style 1000-check loop:** backend me naya check skill/tool (`tools/reel_style_1000_check.js`) — 1000 alag song cases (kai languages ke Roman shapes, lambe words, numbers, punctuation, structural words, 15/30/60/90s, phone/desktop sizes) par exact lyric words/order, snake_case typing, indentation, `for`/comment/`AssertionError`/autocomplete, typing overlap, exact duration aur reel look check hota hai. **1000/1000 pass.**
 - 🩹 Loop me mile bug fix: structural code ka typing lyric word se overlap ho raha tha (ab chhoti window me compress, exact audio pal par pura), lambi lines huge font me bahar ja rahi thi (ab line khud chhoti hoti hai), `i.i` / `return return` / `for for` duplicate structural word band, number/Unicode words exact preserve (`24/7` → `n24_7`).
