@@ -499,6 +499,8 @@ ya baad me shuru ho sakta hai. Isliye:
 - ❌ Slice/chunk offset bhoolna (Whisper timing 15s/30s idhar-udhar)
 - ❌ Ek hi song test karke "sync ho gaya" bolna
 
+- 🔊 **v72 audio load:** audio sources parallel race, poori blob download par timeout, 3 fresh-URL attempts; export se pehle `ensureAudioForExport()` — awaaz on ho toh silent MP4 kabhi nahi, audio na aaye toh export ruk kar wajah dikhayega. Quality check audio sirf asal buffer par pass.
+
 ## 5️⃣ Agents, API keys, Auto Improve (sab backend)
 
 - 12+ agents (Solver, Checker/Verify, Research, Coding, Best Editing ⭐,

@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=71'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=72'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -1605,6 +1605,16 @@ let autoAudioSeq = 0, autoAudioFor = '';
 // woh 200/206 + ACAO:* deta hai, koi redirect nahi. Piped pre-fetch (36s tak
 // delay) hata diya; woh ab aakhri fallback hai, parallel, chhota timeout.
 async function autoAudioUrls(videoId) {
+  // v72: ye API kabhi-kabhi adaptiveFormats khaali (0) de deta hai —
+  // ek baar khaali aaya matlab audio gaya nahi, dobara maango.
+  for (let i = 0; i < 4; i++) {
+    const urls = await autoAudioUrlsOnce(videoId);
+    if (urls.length) return urls;
+    await new Promise((r) => setTimeout(r, 800 * (i + 1)));
+  }
+  return [];
+}
+async function autoAudioUrlsOnce(videoId) {
   const urls = [];
   try {
     const ctl = new AbortController(); const k = setTimeout(() => ctl.abort(), 15000);
@@ -1627,30 +1637,89 @@ async function autoAudioUrls(videoId) {
   } catch (e) {}
   return urls;
 }
+// v72: piped bhi saath me (baad me sequential nahi) — jo source pehle
+// pura audio de de wahi jeetega, baaki abort ho jayenge.
+async function pipedAudioUrls(videoId) {
+  const lists = await Promise.all(['pipedapi.ducks.party','api.piped.private.coffee','pipedapi.darkness.services'].map(async (h) => {
+    try {
+      const ctl = new AbortController(); const k = setTimeout(() => ctl.abort(), 8000);
+      const rr = await fetch('https://' + h + '/streams/' + videoId, { signal: ctl.signal });
+      clearTimeout(k);
+      if (!rr.ok) return [];
+      const jj = await rr.json();
+      return (jj.audioStreams || []).filter((a) => a.url)
+        .sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0)).slice(0, 2).map((a) => a.url);
+    } catch (e) { return []; }
+  }));
+  return lists.flat();
+}
+// v72 ROOT CAUSE: purana code fetch headers aate hi timeout band kar
+// deta tha, phir blob download bina timeout ke atak sakta tha —
+// audioLoading hamesha ke liye on, export silent. Ab timeout poori
+// download par hai, saare sources parallel race karte hain, pehla
+// pura blob jeet-ta hai aur baaki abort ho jate hain.
+async function raceAudioDownload(urls, timeoutMs) {
+  const uniq = [...new Set(urls.filter(Boolean))];
+  if (!uniq.length) return null;
+  // Ek saath saare nahi — 3-3 ke batch, warna companion rate-limit
+  // se sab 403 ho sakte hain. Pehla batch jeeta toh baaki try hi nahi.
+  for (let b = 0; b < uniq.length; b += 3) {
+    const blob = await raceAudioBatch(uniq.slice(b, b + 3), timeoutMs);
+    if (blob) return blob;
+  }
+  return null;
+}
+function raceAudioBatch(uniq, timeoutMs) {
+  return new Promise((resolve) => {
+    let pending = uniq.length, done = false;
+    const ctls = uniq.map(() => new AbortController());
+    const finish = (blob) => {
+      if (done) return; done = true;
+      ctls.forEach((c) => { try { c.abort(); } catch (e) {} });
+      resolve(blob || null);
+    };
+    uniq.forEach(async (u, i) => {
+      const killer = setTimeout(() => { try { ctls[i].abort(); } catch (e) {} }, timeoutMs || 45000);
+      try {
+        const r = await fetch(u, { signal: ctls[i].signal });
+        if (!r.ok) throw new Error('http ' + r.status);
+        const blob = await r.blob(); // timeout ab bhi chal raha hai
+        clearTimeout(killer);
+        if (!blob || blob.size < 200000) throw new Error('chhota blob');
+        finish(blob);
+      } catch (e) {
+        clearTimeout(killer);
+        if (--pending <= 0) finish(null);
+      }
+    });
+  });
+}
+let autoAudioInflight = null; // {id, promise} — same gaana dobara manga toh wahi chal raha kaam milega, seq se cancel nahi hoga
 async function autoFetchAudio(song, videoId) {
-  try {
-    if (!videoId) return false;
-    if (S.buf && !S.autoAudio) return false; // user ka apna mp3 jeetega
-    if (S.buf && autoAudioFor === videoId) return true;
+  if (!videoId) return false;
+  if (S.buf && !S.autoAudio) return false; // user ka apna mp3 jeetega
+  if (S.buf && autoAudioFor === videoId) return true;
+  if (autoAudioInflight && autoAudioInflight.id === videoId) return autoAudioInflight.promise;
+  const promise = (async () => {
     const my = ++autoAudioSeq;
     S.audioLoading = true; updateCaps();
     const info = $('songinfo');
     if (info && !S.buf) { info.className = 'hint'; info.textContent = '🎵 Gaana audio la raha hu…'; }
-    const urls = await autoAudioUrls(videoId);
-    if (my !== autoAudioSeq) return false;
-    // Streaming fallback pehle set kar do: blob fail ho toh bhi Play chalega
-    // (media element ko CORS nahi chahiye). Buffer aane par objectURL lagega.
-    if (urls[0] && !S.buf) { try { aud.src = urls[0]; S.streamUrl = urls[0]; } catch (e) {} }
-    const tryUrls = async (list) => {
-      for (const u of list) {
-        try {
-          const ctl = new AbortController(); const killer = setTimeout(() => ctl.abort(), 60000);
-          const r = await fetch(u, { signal: ctl.signal });
-          clearTimeout(killer);
-          if (!r.ok) continue;
-          const blob = await r.blob();
-          if (my !== autoAudioSeq) return false;
-          if (!blob || blob.size < 200000) continue;
+    try {
+      // 3 attempts, har baar fresh URLs (expire ho sakte hain)
+      for (let attempt = 1; attempt <= 3; attempt++) {
+        if (my !== autoAudioSeq) return false;
+        if (info && !S.buf) info.textContent = '🎵 Gaana audio la raha hu… (try ' + attempt + '/3)';
+        const [invUrls, pipUrls] = await Promise.all([
+          autoAudioUrls(videoId).catch(() => []),
+          pipedAudioUrls(videoId).catch(() => []),
+        ]);
+        if (my !== autoAudioSeq) return false;
+        const urls = [...invUrls, ...pipUrls];
+        if (urls[0] && !S.buf) { try { aud.src = urls[0]; S.streamUrl = urls[0]; } catch (e) {} }
+        const blob = await raceAudioDownload(urls, 45000);
+        if (my !== autoAudioSeq) return false;
+        if (blob) {
           const ext = /webm|opus/.test(blob.type) ? 'webm' : 'm4a';
           const name = String((song && (song.title || song.trackName)) || 'song')
             .replace(/[^\p{L}\p{N} -]+/gu, '').trim().slice(0, 60) || 'song';
@@ -1660,30 +1729,53 @@ async function autoFetchAudio(song, videoId) {
             if (info) { info.className = 'hint ok'; info.textContent = '🎵 Gaana audio aa gaya — video ready banega'; }
             return true;
           }
-          S.autoAudio = false; autoAudioFor = '';
-        } catch (e) { /* next source, chup chaap */ }
+          S.autoAudio = false; autoAudioFor = ''; // decode fail — agla attempt fresh source se
+        }
+        if (attempt < 3) await new Promise((r) => setTimeout(r, 1500 * attempt));
       }
-      return false;
-    };
-    if (await tryUrls(urls)) { S.audioLoading = false; updateCaps(); return true; }
-    if (my !== autoAudioSeq) return false;
-    // Aakhri fallback: piped streams (parallel, 8s) — pehle ye sequential
-    // chalta tha aur audio ko 36s tak rok deta tha.
-    const piped = await Promise.all(['pipedapi.ducks.party','api.piped.private.coffee','pipedapi.darkness.services'].map(async (h) => {
-      try {
-        const ctl2 = new AbortController(); const k2 = setTimeout(() => ctl2.abort(), 8000);
-        const rr = await fetch('https://' + h + '/streams/' + videoId, { signal: ctl2.signal });
-        clearTimeout(k2);
-        if (!rr.ok) return '';
-        const jj = await rr.json();
-        const au = (jj.audioStreams || []).filter((a) => a.url).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0];
-        return au ? au.url : '';
-      } catch (e) { return ''; }
-    }));
-    if (await tryUrls(piped.filter(Boolean))) { S.audioLoading = false; updateCaps(); return true; }
-    if (info && !S.buf) info.textContent = S.streamUrl ? '🎵 Gaana play hoga — export ke liye mp3 chuno' : '';
-  } catch (e) { /* audio best-effort, mp3 option hamesha hai */ }
-  S.audioLoading = false; updateCaps();
+    } catch (e) { /* neeche sach wala message aayega */ }
+    if (my === autoAudioSeq) {
+      if (info && !S.buf) {
+        info.className = 'hint err';
+        info.textContent = '🎵 Audio nahi aaya — gaana dobara select karo ya mp3 chuno, phir video banao';
+      }
+    }
+    return false;
+  })();
+  autoAudioInflight = { id: videoId, promise, seq: autoAudioSeq };
+  try { return await promise; }
+  finally {
+    const mine = autoAudioInflight && autoAudioInflight.promise === promise;
+    const seq = mine ? autoAudioInflight.seq : null;
+    if (mine) autoAudioInflight = null;
+    if (seq == null || seq === autoAudioSeq) S.audioLoading = false;
+    updateCaps();
+  }
+}
+// v72: export se pehle audio pakka karo. Awaaz wala option on hai toh
+// silent video kabhi nahi banega — pehle audio ka wait + retry hoga,
+// phir bhi na aaye toh export rukega aur wajah saaf dikhegi.
+async function ensureAudioForExport() {
+  if (!$('inclaudio').checked) return true; // user ne khud awaaz band ki hai
+  if (S.buf) return true;
+  const id = ytVideoId(($('yturl') && $('yturl').value) || '') || ytLastId || '';
+  $('result').hidden = true; $('expbox').hidden = false;
+  $('expmsg').className = 'hint';
+  $('expmsg').textContent = '🎵 Pehle gaane ki awaaz la raha hu, phir video banega…';
+  $('expbar').style.width = '2%'; $('exppct').textContent = '…';
+  $('expbox').scrollIntoView({ behavior: 'smooth', block: 'center' });
+  if (id) {
+    const song = ytSelectedSong || { title: S.songTitle || ($('songname') && $('songname').value) || 'song' };
+    for (let round = 1; round <= 2 && !S.buf; round++) {
+      $('expmsg').textContent = '🎵 Gaane ki awaaz la raha hu… (try ' + round + '/2)';
+      await autoFetchAudio(song, id).catch(() => false);
+    }
+  }
+  if (S.buf) return true;
+  $('expmsg').className = 'hint err';
+  $('expmsg').textContent = '🔇 Awaaz nahi aayi, isliye video nahi banaya (silent video galat hota). Gaana dobara select karo ya mp3 chuno — ya awaaz wala option band karke bina awaaz banao.';
+  $('exppct').textContent = '0%'; $('expbar').style.width = '0%';
+  toast('🔇 Audio nahi aaya — video roka, silent nahi banaya');
   return false;
 }
 async function autoGenerateLyrics(nameHint) {
@@ -2884,6 +2976,8 @@ function autoDownload(a) {
 if ($('pickmp3')) $('pickmp3').addEventListener('click', () => { const f = $('file'); if (f) f.click(); });
 $('make').addEventListener('click', async () => {
   stopAll();
+  // v72: awaaz on hai toh pehle audio pakka — silent video kabhi nahi
+  if (!(await ensureAudioForExport())) return;
   updateRanges(); // sliders/waveform ki latest value hi sach hai
   // v40: export se pehle synced timing exact chune hue hisse par fresh
   // rebuild karo (purana clip project kabhi export nahi hoga).
@@ -3372,8 +3466,10 @@ function editQualityCheck() {
     const timed = !!(syncedTiming || (S.asrRel && S.method === 'auto'));
     add('audio-timing', timed || !S.buf, false, timed ? 'synced/whisper' : 'match ho raha hai');
   }
-  add('audio', !!S.buf || !!S.audioLoading || !!S.streamUrl, false,
-    S.buf ? 'aa gaya' : S.audioLoading ? 'aa raha hai' : 'nahi hai');
+  // v72: audio tabhi pass jab asal buffer aa gaya ho — 'aa raha hai'
+  // ya stream URL ko ready bolna hi silent-video wali galti thi.
+  add('audio', !!S.buf, false,
+    S.buf ? 'aa gaya' : S.audioLoading ? 'aa raha hai (ready nahi)' : 'nahi hai');
   add('effects', !!S.fxAuto || ($('fxparticles') && $('fxparticles').checked), false, S.fxAuto || '');
   let frameOk = false;
   try {
@@ -3902,7 +3998,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '71';
+  var APP_VERSION = '72';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3993,7 +4089,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=71', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=72', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

@@ -1,1 +1,1 @@
-{"version": "71", "note": "v71: trending mismatch fix — spam/jukebox gaana auto-select nahi, lyrics sirf naam+artist match par; desktop default same; saved keys waise ke waise"}
+{"version": "72", "note": "v72: audio load fix — parallel race download, poori download par timeout, 3 fresh attempts, export se pehle audio pakka (silent video kabhi nahi); saved keys waise ke waise"}

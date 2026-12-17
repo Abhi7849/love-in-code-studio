@@ -2,6 +2,12 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v72
+- 🔊 **Audio load fix (retest loop):** gaana select karne par audio ab saare sources se **parallel race** karke aayega — jo pehle pura audio de de wahi lagega, baaki ruk jayenge. Download atak jaye toh timeout se kat kar **fresh URLs ke saath 3 baar khud retry** hoga.
+- 🛑 **Silent video kabhi nahi:** "Video me gaane ki awaaz" on hai toh MP4 banane se pehle audio ka wait + retry hoga; audio phir bhi na aaye toh video **rukega aur wajah saaf dikhegi** — bina awaaz wala galat video download nahi hoga. Bina awaaz chahiye toh woh option band kar do.
+- 🎯 Quality check me audio tabhi pass hoga jab asal audio aa gaya ho — "aa raha hai" ko ready nahi bolega.
+- Frontend same simple, desktop default same, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v71
 - 🩹 **Trending audio/lyrics mismatch fix:** trending auto-select ab spam/AI-jukebox uploads ("New Song 2026", "Sagar Bairagi - New trend" jaise generic title) kabhi nahi uthayega, aur spam-prone search source hata diya — trending sirf chart sources (Apple Music most-played + YouTube trending) + backup list se aayega.
 - 🎯 **Lyrics sirf sahi gaane ke:** lyrics tabhi lagenge jab gaane ka **naam + artist dono match** karein — dusre gaane ke lyrics is gaane ke audio par nahi chipkenge, audio aur screen ka text match rahega.
