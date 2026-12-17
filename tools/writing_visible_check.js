@@ -136,14 +136,14 @@ const app = fs.readFileSync(path.join(root, 'app.js'), 'utf8');
 check(app.includes('lcv_api_keys_v1'), 'keys storage naam gayab');
 check(!/removeItem\(['"]lcv_api_keys/.test(app) && !/localStorage\.clear/.test(app), 'keys delete call mila');
 const ver = JSON.parse(fs.readFileSync(path.join(root, 'version.json'), 'utf8'));
-check(ver.version === '73', 'version.json 73 nahi: ' + ver.version);
+check(+ver.version >= 73, 'version.json 73 se peeche: ' + ver.version);
 for (const fn of ['index.html', 'app.js', 'sw.js']) {
   const s = fs.readFileSync(path.join(root, fn), 'utf8');
-  check(!s.includes('?v=72'), fn + ' me ?v=72 bacha hai');
+  check(s.includes('?v=' + ver.version), fn + ' me current ?v=' + ver.version + ' nahi');
 }
 
 if (fails.length) {
   console.error('WRITING_VISIBLE_FAIL\n' + fails.join('\n'));
   process.exit(1);
 }
-console.log('WRITING_VISIBLE_PASS desktop=' + JSON.stringify(desk) + ' phone=' + JSON.stringify(phone) + ' desktop480=' + JSON.stringify(desk480) + ' emptyActive=0 blankActive=0 fade=0 blur=0 keys-safe v73');
+console.log('WRITING_VISIBLE_PASS desktop=' + JSON.stringify(desk) + ' phone=' + JSON.stringify(phone) + ' desktop480=' + JSON.stringify(desk480) + ' emptyActive=0 blankActive=0 fade=0 blur=0 keys-safe v' + ver.version);
