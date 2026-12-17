@@ -150,7 +150,7 @@ function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
 const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
-            start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, codeLang: ['c','cpp','python','javascript','java'].includes(localStorageGet('lcv_code_lang')) ? localStorageGet('lcv_code_lang') : 'c', bubbleOn: localStorageGet('lcv_bubble_emoji') === '1', bubbleManual: localStorageGet('lcv_bubble_emoji') !== null, fxManual: false, fxAuto: '', pickedStart: false, projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
+            start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, codeLang: 'python', bubbleOn: localStorageGet('lcv_bubble_emoji') === '1', bubbleManual: localStorageGet('lcv_bubble_emoji') !== null, fxManual: false, fxAuto: '', pickedStart: false, projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=66'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=67'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -232,17 +232,17 @@ function moodStatus(msg){ const el=$('moodmsg'); if(el) el.textContent=msg; }
 // Typing sound band rehta hai taaki gaana saaf sune. User khud look/effect
 // badle toh manual choice jeet-ti hai, auto use override nahi karta.
 const EFFECT_PROFILES = {
-  romantic:  { template: 'romantic', preset: 'dracula',   label: '❤️ Romantic glow' },
-  sad:       { template: 'sad',      preset: 'nord',      label: '🥺 Sad soft' },
-  attitude:  { template: 'attitude', preset: 'cyberpunk', label: '🖤 Attitude mass' },
-  lofi:      { template: 'lofi',     preset: 'mac',       label: '🌙 Lo-fi chill' },
-  energetic: { template: '',         preset: 'synthwave', label: '⚡ Energetic neon' },
-  trend:     { template: 'trend',    preset: 'trend',     label: '</> C Program' },
+  romantic:  { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
+  sad:       { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
+  attitude:  { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
+  lofi:      { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
+  energetic: { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
+  trend:     { template: 'trend',    preset: 'trend',     label: '🐍 Python Reel (love_me_not.py)' },
 };
 function bestEffectsFor(mood) {
   const p = EFFECT_PROFILES[mood] || EFFECT_PROFILES.trend;
   return { mood: EFFECT_PROFILES[mood] ? mood : 'trend', template: p.template, preset: p.preset,
-           label: p.label, particles: true, typingSound: false, emojiPops: false }; // v63 emoji nahi (bubble sirf toggle On par)
+           label: p.label, particles: false, typingSound: false, emojiPops: false }; // v63 emoji nahi (bubble sirf toggle On par)
 }
 function applyBestEffects(mood, opts) {
   opts = opts || {};
@@ -2361,17 +2361,17 @@ $('romanize').addEventListener('change', () => {
 
 // ---- extras: templates, aspect, watermark/intro/outro, particles ----
 const TEMPLATES = {
-  romantic: { preset: 'dracula', particles: true, intro: 'for you' },
-  sad:      { preset: 'nord', particles: true, intro: '' },
-  attitude: { preset: 'cyberpunk', particles: true, intro: '' },
-  lofi:     { preset: 'mac', particles: true, intro: 'lo-fi nights' },
+  romantic: { preset: 'trend', particles: false, intro: '' },
+  sad:      { preset: 'trend', particles: false, intro: '' },
+  attitude: { preset: 'trend', particles: false, intro: '' },
+  lofi:     { preset: 'trend', particles: false, intro: '' },
   // Instagram coding-trend method: blue gradient, tilted dark editor, song_name.py,
   // def song(you):, Python lyric lines, autocomplete, AssertionError: False inside code
-  trend:    { preset: 'trend', particles: true, intro: '', outro: '', clearFx: true }
+  trend:    { preset: 'trend', particles: false, intro: '', outro: '', clearFx: true }
 };
 document.querySelectorAll('#templates button').forEach((b) => b.addEventListener('click', () => {
   const t = TEMPLATES[b.dataset.tpl]; if (!t) return;
-  S.preset = t.preset; S.presetPicked = true; S.moodManual = true;
+  S.preset = 'trend'; S.presetPicked = true; S.moodManual = true; setCodeLang('python', false);
   $('fxparticles').checked = t.particles;
   if (t.clearFx) { $('intro').value = ''; $('outro').value = ''; $('wm').value = ''; }
   if (t.intro && !$('intro').value) $('intro').value = t.intro;
@@ -2844,11 +2844,11 @@ $('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
 
 // ---- Step 5 style variants: edit pasand nahi toh 5 style, jo achha wahi download ----
 const VARIANTS = [
-  { tpl: 'trend', preset: 'trend', name: '</> C Program' },
-  { tpl: 'romantic', preset: 'dracula', name: '❤️ Romantic' },
-  { tpl: 'sad', preset: 'nord', name: '🥺 Sad' },
-  { tpl: 'attitude', preset: 'cyberpunk', name: '🖤 Attitude' },
-  { tpl: 'lofi', preset: 'mac', name: '🌙 Lo-fi' }
+  { tpl: 'trend', preset: 'trend', name: '🐍 Python Reel' },
+  { tpl: 'romantic', preset: 'trend', name: '❤️ Romantic' },
+  { tpl: 'sad', preset: 'trend', name: '🥺 Sad' },
+  { tpl: 'attitude', preset: 'trend', name: '🖤 Attitude' },
+  { tpl: 'lofi', preset: 'trend', name: '🌙 Lo-fi' }
 ];
 let variantIdx = 0;
 function selectVariant(v, download) {
@@ -3143,19 +3143,8 @@ function localEditPlan(task) {
   const t = ' ' + String(task || '').toLowerCase() + ' ';
   const has = (...ws) => ws.some((w) => t.includes(w));
   const plan = { quality: 1080, roman: true, bestPart: true, play: true, effects: 'auto-best' };
-  // Mood/template: jo bola wahi, warna gaane ke mood se, warna Python Trend
-  if (has('romantic', 'love', 'pyaar', 'pyar', 'dil')) plan.template = 'romantic';
-  else if (has('sad', 'dard', 'emotional', 'rona', 'judai')) plan.template = 'sad';
-  else if (has('attitude', 'swag', 'gangster', 'mass')) plan.template = 'attitude';
-  else if (has('lofi', 'lo-fi', 'chill', 'slow', 'night')) plan.template = 'lofi';
-  else if (has('energetic', 'party', 'dance', 'dj', 'workout', 'gym')) plan.mood = 'energetic';
-  else if (has('trend', 'python', 'coding', 'vs code', 'vscode')) plan.template = 'trend';
-  else if (S.mood === 'romantic') plan.template = 'romantic';
-  else if (S.mood === 'sad') plan.template = 'sad';
-  else if (S.mood === 'attitude') plan.template = 'attitude';
-  else if (S.mood === 'lofi') plan.template = 'lofi';
-  else if (S.mood === 'energetic') plan.mood = 'energetic';
-  else plan.template = 'trend';
+  // v67: effect/typing/indentation sab Logosi reel jaisa hi — mood jo bhi ho, look trend hi rahega
+  plan.template = 'trend'; plan.preset = 'trend'; plan.codeLang = 'python'; plan.particles = false;
   if (has('desktop', '16:9', 'landscape', 'computer')) plan.layout = 'desktop';
   else if (has('phone', '9:16', 'reel', 'shorts', 'vertical')) plan.layout = 'phone';
   if (has('720')) { plan.quality = 720; plan.qualityExplicit = true; }
@@ -3172,12 +3161,7 @@ function localEditPlan(task) {
   if (has('effect band', 'effects band', 'effects off', 'no effect', 'bina effect', 'simple video')) { plan.effects = 'off'; plan.particles = false; }
   if (has('typing sound', 'keyboard sound', 'type sound')) plan.typingSound = true;
   if (has('duet')) plan.duet = true;
-  // v63 programming language + bubble emoji (emoji nahi = default)
-  if (has('c++', 'cpp')) { plan.codeLang = 'cpp'; plan.codeLangExplicit = true; }
-  else if (has('javascript', 'java script', 'js program', 'js me', 'js mein')) { plan.codeLang = 'javascript'; plan.codeLangExplicit = true; }
-  else if (has('python')) { plan.codeLang = 'python'; plan.codeLangExplicit = true; }
-  else if (/\bjava\b/.test(t)) { plan.codeLang = 'java'; plan.codeLangExplicit = true; }
-  else if (has('c program', 'c language', 'c me', 'c mein', 'c code')) { plan.codeLang = 'c'; plan.codeLangExplicit = true; }
+  // v67 language reel wali Python hi; bubble emoji default band
   if (has('bubble band', 'bubble off', 'no bubble', 'bubble nahi', 'emoji band', 'emoji nahi', 'emoji nahin', 'no emoji', 'bina emoji', 'bina bubble')) { plan.bubble = false; plan.bubbleExplicit = true; }
   else if (has('bubble on', 'bubble chahiye', 'emoji chahiye', 'bubble emoji on')) { plan.bubble = true; plan.bubbleExplicit = true; }
   if (plan.effects === 'off' && !plan.bubbleExplicit) plan.bubble = false;
@@ -3386,11 +3370,11 @@ async function applyEditPlan(rawPlan, opts) {
   }
   // 4) Quality + effects + text
   if ([480, 540, 720, 1080].includes(+plan.quality)) { setQuality(+plan.quality); applied.push('🎬 Quality: ' + plan.quality + 'p'); }
-  if (plan.codeLang && CODE_LANG_LABEL[plan.codeLang]) { setCodeLang(plan.codeLang, true); applied.push('</> Programming language: ' + CODE_LANG_LABEL[S.codeLang] + ' (proper indentation, ek statement ek line)'); }
+  if (plan.codeLang && CODE_LANG_LABEL[plan.codeLang]) { setCodeLang(plan.codeLang, true); applied.push('🐍 Programming language: Python (love_me_not.py reel style, snake_case + indentation)'); }
   if (plan.effects === 'off') { if ($('fxparticles')) $('fxparticles').checked = false; S.fxAuto = ''; applied.push('✨ Effects band (simple video)'); }
   else if (plan.effects === 'auto-best' || plan.effects === undefined) {
     const fx = applyBestEffects(plan.mood || plan.template || S.mood, { force: true, keepLook: !!(plan.template || plan.preset) });
-    if (fx) applied.push('✨ Effects auto-best: ' + fx.label + ' (particles + slow-mo zoom' + (S.bubbleOn ? ' + bubble emoji' : ', emoji nahi') + (S.duetOn ? ' + duet colour' : '') + ')');
+    if (fx) applied.push('✨ Effects auto-best: ' + fx.label + ' (tilted editor + purple band + DOF + slow zoom' + (S.bubbleOn ? ' + bubble emoji' : ', emoji nahi') + (S.duetOn ? ' + duet colour' : '') + ')');
   }
   if (typeof plan.particles === 'boolean') { $('fxparticles').checked = plan.particles; applied.push('✨ Particles ' + (plan.particles ? 'On' : 'Off')); }
   if (typeof plan.typingSound === 'boolean') { $('fxtyping').checked = plan.typingSound; applied.push('⌨️ Typing sound ' + (plan.typingSound ? 'On' : 'Off')); }
@@ -3451,7 +3435,7 @@ const AGENTS = [
   { name: 'Checker/Verify', ico: '✔️', role: 'Verify Before Done — proof ke bina done nahi', skill: 'Kaam khol ke check karna, galti khud fix karna, proof dena', when: 'Har kaam ke end me, "ho gaya" sunne se pehle', ex: '"Website live hai kya, khol ke check karke batao"' },
   { name: 'Research', ico: '🔎', role: 'Jaankari dhundh ke sahi wala laata hai', skill: 'Search, compare, source check — afwah nahi, fact', when: 'Naya topic, best option, ya sahi jaankari chahiye', ex: '"Is gaane ke lyrics aur singer dhundho"' },
   { name: 'Coding', ico: '💻', role: 'Code likhta, fix karta, samjhata hai', skill: 'Python, C, JavaScript, website — chhota saaf code', when: 'Program banana, bug fix, ya code samajhna ho', ex: '"Linked list insert ka easy code banao"' },
-  { name: 'Best Editing', ico: '⭐', role: 'Reel/video edit ka master — khud apply karta hai, suggestions nahi', skill: 'Lyrics-in-code C/Python/Java program, proper indentation, ek statement ek line, slow-mo zoom, beat sync, MP4 export', when: 'Koi bhi reel/edit banana ya purana edit reel jaisa karna ho', ex: '"Is gaane ko C program reel jaisa banao, emoji nahi, slow mo zoom"' },
+  { name: 'Best Editing', ico: '⭐', role: 'Reel/video edit ka master — khud apply karta hai, suggestions nahi', skill: 'Logosi love_me_not.py reel exact: Python snake_case typing, indentation, purple band, DOF, tilted editor, autocomplete, AssertionError, slow zoom, MP4 export', when: 'Koi bhi reel/edit banana ya purana edit reel jaisa karna ho', ex: '"Is gaane ko love_me_not.py reel jaisa banao, emoji nahi"' },
   { name: 'Memory', ico: '🧠', role: 'Purani baatein yaad rakhta hai', skill: 'Tumhari pasand, purane kaam aur rules yaad rakhna', when: 'Dobara explain nahi karna ho', ex: '"Meri pasand ke hisaab se banao, jaise pehle banaya tha"' },
   { name: 'Planner', ico: '🗓️', role: 'Plan aur steps banata hai', skill: 'Bade kaam ko order me lagana, pehle kya phir kya', when: 'Kaam bada ho ya time kam ho', ex: '"Aaj ke 3 best kaam order me batao"' },
   { name: 'Browser', ico: '🌐', role: 'Website par jaake kaam karta hai', skill: 'Site kholna, form, upload, live check', when: 'GitHub publish ya website par kuch karna ho', ex: '"Update live karke check karke batao"' },
@@ -3699,7 +3683,7 @@ if ($('agentgrid')) {
     delete p.lyrics; // lyrics exact source se hi aayenge, LLM ke banaye nahi
     if (local && local.qualityExplicit) p.quality = local.quality; // user ne 480/720 bola toh LLM use badle nahi
     if (local && local.effects === 'off') { p.effects = 'off'; p.particles = false; }
-    if (local && local.codeLangExplicit) p.codeLang = local.codeLang;
+    p.template = 'trend'; p.preset = 'trend'; p.codeLang = 'python'; p.particles = false; // v67 LLM bhi reel style se bahar nahi jayega
     if (local && local.bubbleExplicit) p.bubble = local.bubble;
     else if (typeof p.bubble !== 'boolean') delete p.bubble; // emoji default nahi, LLM khud on na kare
     return p;
@@ -3718,8 +3702,8 @@ if ($('agentgrid')) {
       const st = dir.state();
       const system = 'Tum Love in Code Studio ke "Edit Director" skill ho. Tumhare paas asal editing controls hain: tumhara JSON plan page khud execute karta hai (gaana search, best part, look, quality, preview sab). ' +
         'KABHI mat bolo ki access nahi hai. Suggestions/steps list KABHI mat do. Sirf ek JSON object do, koi text nahi. ' +
-        'Schema: {"template":"romantic|sad|attitude|lofi|trend","preset":"trend|dracula|nord|cyberpunk|mac|synthwave|clean|glitch|light|gruvbox|monokai|pastel|terminal|matrix|amber|vim","layout":"phone|desktop","quality":1080,"effects":"auto-best","duration":"30|60|full","bestPart":true,"startSec":null,"endSec":null,"particles":true,"typingSound":false,"duet":false,"bubble":false,"codeLang":"c|cpp|python|javascript|java","roman":true,"intro":"","outro":"","watermark":"","play":true} ' +
-        'Sabko achha lage aisi top quality edit chuno: gaane ke mood wala look, effects hamesha auto-best select karo, 1080p (user 480p/chhota file bole toh 480), best part, saaf lyrics. Jo cheez user ne nahi maangi woh mat badlo (gaana/export/cover nahi).';
+        'Schema: {"template":"trend","preset":"trend","layout":"phone|desktop","quality":1080,"effects":"auto-best","duration":"30|60|full","bestPart":true,"startSec":null,"endSec":null,"particles":false,"typingSound":false,"duet":false,"bubble":false,"codeLang":"python","roman":true,"intro":"","outro":"","watermark":"","play":true} ' +
+        'Sabko achha lage aisi top quality edit chuno: Logosi love_me_not.py reel wala exact look/typing/indentation, effects wahi reel wale, 1080p (user 480p/chhota file bole toh 480), best part, saaf lyrics. Jo cheez user ne nahi maangi woh mat badlo (gaana/export/cover nahi).';
       const prompt = 'User task: ' + task + '\nAbhi ki state: ' + JSON.stringify(st) + '\nSirf JSON plan do.';
       try {
         // v64: ek key full (403 limit) ho toh dusri saved key khud try hogi;
@@ -3825,7 +3809,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '66';
+  var APP_VERSION = '67';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3916,7 +3900,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=66', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=67', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

@@ -44,7 +44,7 @@
     // suggestions nahi deta — chahe key ho ya na ho.
     if (/(best editing|edit|reel|video|gaana|song|look|style|1080|720|480|effect|preview|mp4)/i.test(task) && !/(caption|hashtag)/i.test(task)) {
       var t = task.toLowerCase(), done = [];
-      var tpl = /romantic|love|pyaar/.test(t) ? 'romantic' : /sad|dard/.test(t) ? 'sad' : /attitude|swag/.test(t) ? 'attitude' : /lofi|lo-fi|chill/.test(t) ? 'lofi' : 'trend';
+      var tpl = 'trend'; // v67 Logosi love_me_not.py reel style only
       var tb = document.querySelector('#templates button[data-tpl="' + tpl + '"]');
       if (tb) { tb.click(); done.push('🎨 Look: ' + tpl); }
       var qid = /480|chhota file|small file|data saver/.test(t) ? 'q480' : /720/.test(t) ? 'q720' : 'q1080';
@@ -53,9 +53,9 @@
       var dur = /60\s*(s|sec)/.test(t) ? '60' : /pura|full/.test(t) ? 'full' : '30';
       var db = document.querySelector('#durbtns button[data-dur="' + dur + '"]');
       if (db) { db.click(); done.push('⏱️ Duration: ' + dur + (dur === 'full' ? '' : 's') + ' (best part)'); }
-      var fp = document.getElementById('fxparticles'); if (fp) { fp.checked = !/(particle|effect).*(band|off)/.test(t); done.push('✨ Effects auto-best: ' + tpl + ' look + particles ' + (fp.checked ? 'On' : 'Off') + ' + slow-mo zoom'); }
-      var lang = /c\+\+|cpp/.test(t) ? 'cpp' : /javascript/.test(t) ? 'javascript' : /python/.test(t) ? 'python' : /\bjava\b/.test(t) ? 'java' : /c program|c language/.test(t) ? 'c' : '';
-      if (lang) { var lb = document.querySelector('#codelangbtns button[data-codelang="' + lang + '"]'); if (lb) { lb.click(); done.push('</> Programming language: ' + lang); } }
+      var fp = document.getElementById('fxparticles'); if (fp) { fp.checked = false; done.push('✨ Effects: Python Reel tilted editor + purple band + DOF + slow zoom'); }
+      var lang = 'python';
+      if (lang) { var lb = document.querySelector('#codelangbtns button[data-codelang="' + lang + '"]'); if (lb) { lb.click(); done.push('🐍 Programming language: Python (love_me_not.py reel style)'); } }
       var bub = document.getElementById('bubblebtn');
       if (bub) { var wantBub = /bubble on|emoji chahiye/.test(t); var isOn = /:\s*On/.test(bub.textContent); if (wantBub !== isOn) bub.click(); done.push('🫧 Bubble emoji ' + (wantBub ? 'On' : 'Off')); }
       if (manual) { var pv = document.getElementById('s5'); if (pv) pv.scrollIntoView({ behavior: 'smooth', block: 'center' });

@@ -1,3 +1,9 @@
+## v67
+- 🐍 **Logosi reel exact style:** effect, typing, indentation sab `love_me_not.py` reel jaisa hi — blue gradient par 3D tilted dark-navy editor, huge Python code, purple focus band, DOF blur, line numbers, pink/cyan/purple syntax colours.
+- ⌨️ Lyrics quoted paragraph nahi: exact words snake_case method calls me type honge — `i.dont_need(you)`, `return i.miss(you)`, `for all_this_time in thinking:` ke andar zyada indent par `strong_enough("to sink in")`, `# oh, no...`, red squiggle + `AssertionError: False` pill aur autocomplete.
+- 🎬 Structural code bhi char-by-char type hoga, lyric word exact audio pal par; slow smooth zoom/pan, extra particles/aurora/grain reel look me band. Mood jo bhi ho auto look yahi reel style rahega.
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v66
 - Quality check atka fix: "the fool velvet frequency c language me no bubble effect" jaisi task se gaana naam khud nikalta hai, gaana/lyrics/audio auto select hota hai.
 - Timing-words check project ke asal words se hota hai; lyrics na aaye toh gaana dobara khud select karke chain chalti hai — video rukta nahi.

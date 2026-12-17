@@ -145,10 +145,10 @@
     const desktop = !!P.desktop;
     const isTerm = !desktop && LAY === 'term', isVim = !desktop && LAY === 'vim', isWin = !desktop && LAY === 'window', isIde = desktop || LAY === 'ide', isBare = !desktop && LAY === 'bare';
     const shell = S.family === 'term';
-    const python = false; // v63 code hamesha C program
+    const python = P.codeStyle === 'python' || /\.py$/.test(P.file || ''); // v67 love_me_not.py syntax colours
     const cMode = P.codeStyle === 'c' || /\.c$/.test(P.file || '');
     const slowMo = !!P.slowMo;
-    const langName = ({ c: 'C', cpp: 'C++', python: 'Python', javascript: 'JavaScript', java: 'Java' }[P.codeStyle]) || 'C';
+    const langName = ({ c: 'C', cpp: 'C++', python: 'Python', javascript: 'JavaScript', java: 'Java' }[P.codeStyle]) || 'Python';
     const showNums = S.chrome ? S.chrome.lineNumbers !== false : !isTerm;
     const wrap = P.wrapper || null;
     const FS = S.font.size, LH = S.font.lineH;
@@ -324,7 +324,7 @@ ${isVim ? '<div class="hud" id="lcv-hud"></div>' : ''}
 <div class="ov aurora" id="lcv-aurora"><i></i><i></i><i></i></div>
 <div class="ov vig" id="lcv-vig"></div><div class="ov shade"></div><div class="ov flash" id="lcv-flash"></div><div class="sweep" id="lcv-sweep"></div><div class="ov grain" id="lcv-grain"></div><div class="ov fadeblk" id="lcv-fade"></div><div class="ov scan"></div><div class="roll" id="lcv-roll"></div>
 <div class="ov" id="lcv-fx"></div>
-${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>⬡</div><div class="exp"><b>EXPLORER</b><br>▾ ${esc(P.folder || 'LOVE-IN-CODE')}<br>&nbsp;&nbsp;<span class="on">♪ ${esc(P.file || 'song.c')}</span><br>&nbsp;&nbsp;lyrics.txt<br>&nbsp;&nbsp;main.c<br>&nbsp;&nbsp;README.md<br>&nbsp;&nbsp;Makefile</div></div><div class="vsstatus">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;${langName}&nbsp;&nbsp;🖥️ Desktop VS Code</div>` : ''}`);
+${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>⬡</div><div class="exp"><b>EXPLORER</b><br>▾ ${esc(P.folder || 'LOVE-IN-CODE')}<br>&nbsp;&nbsp;<span class="on">♪ ${esc(P.file || 'love_me_not.py')}</span><br>&nbsp;&nbsp;lyrics.txt<br>&nbsp;&nbsp;main.c<br>&nbsp;&nbsp;README.md<br>&nbsp;&nbsp;Makefile</div></div><div class="vsstatus">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;${langName}&nbsp;&nbsp;🖥️ Desktop VS Code</div>` : ''}`);
     const $ = (id) => stage.querySelector('#' + id);
     const fw = $('lcv-fw'), camEl = $('lcv-cam'), world = $('lcv-world'), rowsEl = $('lcv-rows'),
       band = $('lcv-band'), bar = $('lcv-bar'), refl = $('lcv-refl'), cur = $('lcv-cur'),
@@ -345,7 +345,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       const dots = isWin ? ['#ff5f57', '#febc2e', '#28c840'] : ['#ff5f57', '#febc2e', '#28c840'];
       $('lcv-chrome').outerHTML = `<div class="tbar" id="lcv-chrome">${dots.map((c, i) => `<i style="left:${50 + i * 52}px;background:${c}"></i>`).join('')}${esc(isTerm ? (P.file || 'zsh') + ' — 80×24' : f)}</div>`;
     } else if (isBare && P.file) {
-      const badge = ({ c: 'C', cpp: 'C++', python: 'PY', javascript: 'JS', java: 'JAVA' }[P.codeStyle]) || 'C';
+      const badge = ({ c: 'C', cpp: 'C++', python: 'PY', javascript: 'JS', java: 'JAVA' }[P.codeStyle]) || 'PY';
       $('lcv-chrome').outerHTML = `<div class="chrome" id="lcv-chrome"><div class="tabs"><div class="tab on"><b>${badge}</b>${esc(f)} ×</div><div class="tab"><b>TXT</b>lyrics.txt</div></div><div class="crumb">${esc(folder)} › ${esc(f)} › ƒ ${esc(f.replace(/\.\w+$/, ''))}</div></div>`;
     }
 
@@ -373,10 +373,10 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     const PAL = [accent, C.bar, C.str, C.kw, C.head].filter((h) => hexRgb(h));
     if (!PAL.length) PAL.push('#ff5fa2', '#6ee7ff', '#c792ea');
     const SPARKS = [];
-    for (let i = 0; i < 28; i++) SPARKS.push({ x: rand(i*3.7+1), y: rand(i*5.3+2), sz: (2.5 + rand(i*7.9+3) * 6) * K, sp: (0.01 + rand(i*11.3+4) * 0.026) * (slowMo ? 0.45 : 1), ph: rand(i*13.7+5) * 6.28, col: PAL[i % PAL.length], star: i % 5 === 0 }); // v54 balanced
+    for (let i = 0; i < (isBare ? 0 : 28); i++) // v67 reel clean: extra spark field nahi SPARKS.push({ x: rand(i*3.7+1), y: rand(i*5.3+2), sz: (2.5 + rand(i*7.9+3) * 6) * K, sp: (0.01 + rand(i*11.3+4) * 0.026) * (slowMo ? 0.45 : 1), ph: rand(i*13.7+5) * 6.28, col: PAL[i % PAL.length], star: i % 5 === 0 }); // v54 balanced
     { let sh = ''; SPARKS.forEach((sp, i) => { sh += `<div class="spark" id="lcv-sp${i}" style="width:${sp.sz.toFixed(1)}px;height:${sp.sz.toFixed(1)}px;background:radial-gradient(circle,#fff 0%,${rgba(sp.col,0.65,[255,150,220])} 38%,${rgba(sp.col,0,[255,150,220])} 72%);box-shadow:0 0 ${Math.round(sp.sz*1.4)}px ${rgba(sp.col,0.45,[255,150,220])}${sp.star ? ';clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)' : ''}"></div>`; });
       fx.insertAdjacentHTML('beforeend', sh); }
-    if (grainEl) { grainEl.style.opacity = '0.035'; grainEl.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'240\' height=\'240\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'2\'/%3E%3C/filter%3E%3Crect width=\'240\' height=\'240\' filter=\'url(%23n)\' opacity=\'0.6\'/%3E%3C/svg%3E")'; }
+    if (grainEl) { grainEl.style.opacity = isBare ? '0' : '0.035'; grainEl.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'240\' height=\'240\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'2\'/%3E%3C/filter%3E%3Crect width=\'240\' height=\'240\' filter=\'url(%23n)\' opacity=\'0.6\'/%3E%3C/svg%3E")'; }
     const beatEnv = (t) => { let e = 0; const bd = slowMo ? 1.6 : 0.9, bk = slowMo ? 2.6 : 5.8; for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < bd) e = Math.max(e, Math.exp(-d * bk)); } return e; }; // v54 beat glow jaldi settle
 
     function layoutRows(t) {
@@ -679,7 +679,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       { const th=stage.querySelector('#lcv-scrollthumb'); if(th){ const pr=rows.length?act/Math.max(1,rows.length-1):0; th.style.top=(pr*72)+'%'; }
         const vb=stage.querySelector('#lcv-vsbar'); if(vb){ const txt=`⑂ main  ⊘ 0 ⚠ 0  Ln ${act+1}, Col ${st.col+1}  Spaces: 4  UTF-8  ${langName}`; if(vb._t!==txt){vb.textContent=txt;vb._t=txt;} } }
       // v54 balanced FX: aurora / flash / sweep / grain / sparks / fade
-      if (auroraEl) { const blobs = auroraEl.children;
+      if (auroraEl && !isBare) { const blobs = auroraEl.children;
         for (let i = 0; i < blobs.length; i++) { const bl = blobs[i], col = PAL[i % PAL.length];
           const bx = (0.18 + 0.32 * i + 0.16 * Math.sin(t * 0.23 + i * 2.1)) * W;
           const by = (0.16 + 0.3 * ((i * 37) % 3) / 2 + 0.13 * Math.cos(t * 0.19 + i * 1.7)) * H;
@@ -688,10 +688,10 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
           bl.style.width = bs + 'px'; bl.style.height = bs + 'px';
           bl.style.background = `radial-gradient(circle,${rgba(col, 0.17 + 0.1 * beat, [190,130,255])} 0%,${rgba(col, 0.06, [190,130,255])} 42%,transparent 68%)`;
         } }
-      if (flashEl) { flashEl.style.opacity = (0.09 * beat).toFixed(3);
+      if (flashEl && !isBare) { flashEl.style.opacity = (0.09 * beat).toFixed(3);
         flashEl.style.background = `radial-gradient(ellipse at 50% 46%,rgba(255,255,255,.5) 0%,${rgba(accent, 0.3, [255,140,210])} 38%,transparent 72%)`; }
       if (vigEl) vigEl.style.opacity = clamp(0.7 + 0.14 * beat + 0.04 * Math.sin(t * 1.4), 0, 1).toFixed(3);
-      if (sweepEl) { const su = ((t + 1.3) % 7) / 0.95; // v54 sweep kabhi-kabhi
+      if (sweepEl && !isBare) { const su = ((t + 1.3) % 7) / 0.95; // v54 sweep kabhi-kabhi
         if (su < 1) { sweepEl.style.display = 'block'; sweepEl.style.width = (W * 0.4) + 'px';
           sweepEl.style.left = (-W * 0.6 + su * W * 1.7) + 'px';
           sweepEl.style.opacity = (Math.sin(Math.PI * su) * 0.4).toFixed(3);
@@ -699,8 +699,8 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         } else sweepEl.style.display = 'none'; }
       if (grainEl) { const gf = Math.floor(t * 24);
         grainEl.style.backgroundPosition = `${Math.round(rand(gf * 3.1) * 240)}px ${Math.round(rand(gf * 7.7) * 240)}px`; }
-      if (fadeEl) { const fin = clamp(1 - t / 0.6, 0, 1) * 0.22;
-        const fout = smooth((t - (P.duration - 0.9)) / 0.9) * 0.35;
+      if (fadeEl) { const fin = clamp(1 - t / 0.6, 0, 1) * (isBare ? 0.08 : 0.22);
+        const fout = smooth((t - (P.duration - 0.9)) / 0.9) * (isBare ? 0.12 : 0.35);
         fadeEl.style.opacity = Math.max(fin, fout).toFixed(3); }
       if (panelEl) panelEl.style.boxShadow = `0 60px 140px rgba(40,10,70,.55),0 0 ${Math.round(36 + 60 * beat)}px ${rgba(accent, 0.16 + 0.18 * beat, [190,130,255])},0 0 ${Math.round(12 + 20 * beat)}px rgba(255,255,255,${(0.05 + 0.08 * beat).toFixed(3)})`;
       for (let i = 0; i < SPARKS.length; i++) { const sp = SPARKS[i], el = stage.querySelector('#lcv-sp' + i); if (!el) continue;
