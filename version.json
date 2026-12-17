@@ -1,1 +1,1 @@
-{"version": "63", "note": "v63: Programming language option C/C++/Python/JavaScript/Java (default C), proper indentation, ek statement ek line, bubble emoji toggle default Off, slow-mo zoom; saved keys waise ke waise"}
+{"version": "64", "note": "v64: ek API key full/limit (403/401/429) ho toh dusri saved key automatically try hogi, full key yaad (cooldown) rahegi; app open na ho toh agents/skills kuch nahi karenge, open hote hi active honge; saved keys waise ke waise"}

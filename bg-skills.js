@@ -4,6 +4,7 @@
  var report={runs:0,fixes:[],errors:0,verified:false,at:null};
  function $(id){return document.getElementById(id);}
  function run(){
+   if(document.visibilityState!=='visible')return; // v64: app band = kuch nahi
    report.runs++; report.at=new Date().toISOString();
    report.errors=(window.__lcvErrors||[]).length;
    try{
@@ -18,8 +19,13 @@
    }catch(e){/* silent: background skill kabhi UI nahi rokega */}
    window.__lcvBgSkills=report;
  }
- if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',function(){setTimeout(run,1500);});
- else setTimeout(run,1500);
- setInterval(run,60000);
+ // v64: skills sirf app open hone par active; hidden me timer bhi band
+ var iv=null;
+ function sync(){
+   if(document.visibilityState==='visible'){ if(!iv){ setTimeout(run,800); iv=setInterval(run,60000); } }
+   else if(iv){ clearInterval(iv); iv=null; }
+ }
+ document.addEventListener('visibilitychange',sync);
+ if(window.__lcvAppGate)window.__lcvAppGate.onOpen(sync); else sync();
  window.__lcvBgSkillsRun=run;
 })();

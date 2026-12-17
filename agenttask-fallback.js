@@ -20,12 +20,23 @@
       if (!Array.isArray(a)) a = [];
       var old = localStorage.getItem('lcv_agent_api_key');
       if (old && !a.some(function (x) { return x && x.key === old; })) a.push({ name: 'Meri pehli key', provider: localStorage.getItem('lcv_agent_provider') || 'gemini', key: old });
-      return a.filter(function (x) { return x && x.key && LABEL[x.provider]; })
-        .sort(function (x, y) { return ORDER.indexOf(x.provider) - ORDER.indexOf(y.provider); });
+      // v64: 'Other' wali key bhi prefix se pehchan kar fallback me lagegi
+      var usable = (window.LCVAgentsApi && LCVAgentsApi.usableEntries)
+        ? LCVAgentsApi.usableEntries(a)
+        : a.filter(function (x) { return x && x.key && LABEL[x.provider]; });
+      return usable.sort(function (x, y) { return ORDER.indexOf(x.provider) - ORDER.indexOf(y.provider); });
     } catch (e) { return []; }
   }
-  var running = false, timer = null, lastHash = '';
+  var running = false, timer = null, lastHash = '', waitingOpen = false;
   function run(manual) {
+    // v64: app open na ho toh agent kuch nahi karega — open hone par chalega
+    if (!manual && document.visibilityState !== 'visible') {
+      if (!waitingOpen && window.__lcvAppGate) {
+        waitingOpen = true;
+        window.__lcvAppGate.whenOpen(function () { waitingOpen = false; run(false); });
+      }
+      return;
+    }
     var task = box.value.trim();
     if (!task) { if (manual) { out.textContent='⚠️'; box.focus(); } return; }
     if (running || (!manual && task === lastHash)) return;
@@ -61,23 +72,23 @@
     running = true; lastHash = task; btn.disabled = true; btn.textContent='⏳';
     out.textContent='⏳';
     var system = 'Tum Love in Code Studio ke auto agent ho. User Abhishek hai, Hinglish me short saaf jawab do. Editing ka kaam page khud apply karta hai — suggestions/steps mat do.';
-    var i = 0, lastErr = null;
-    (function tryNext() {
-      if (i >= entries.length) {
-        running = false; lastHash = ''; btn.disabled = false; btn.textContent='▶️ Chalao';
-        var msg = window.LCVAgentsApi.redact(lastErr && lastErr.message || lastErr || 'unknown error', entries[0].key);
-        out.textContent='⚠️ '+msg;
-        return;
+    // v64: ek key full ho toh dusri saved key khud try hogi
+    window.LCVAgentsApi.runWithFallback(entries, { system: system, task: task, timeoutMs: 30000 }, {
+      onTry: function (entry, i) {
+        out.textContent = i > 0
+          ? '⏳ Ek key full thi — dusri key (' + (LABEL[entry.provider] || entry.provider) + ') khud try kar raha hu…'
+          : '⏳';
       }
-      var entry = entries[i++];
-      window.LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key, model: '', system: system, task: task })
-        .then(function (answer) {
-          running = false; btn.disabled = false; btn.textContent='▶️ Chalao';
-          out.dataset.answer = answer;
-          out.textContent = answer;
-        })
-        .catch(function (e) { lastErr = e; tryNext(); });
-    })();
+    }).then(function (got) {
+      running = false; btn.disabled = false; btn.textContent='▶️ Chalao';
+      out.dataset.answer = got.answer;
+      out.textContent = (got.switched
+        ? '🔑 Pehli key full thi, dusri key (' + (LABEL[got.entry.provider] || got.entry.provider) + ') khud lag gayi:\n\n'
+        : '') + got.answer;
+    }).catch(function (e) {
+      running = false; lastHash = ''; btn.disabled = false; btn.textContent='▶️ Chalao';
+      out.textContent='⚠️ ' + window.LCVAgentsApi.redact(e && e.message || e, entries[0].key);
+    });
   }
   btn.addEventListener('click', function () { run(true); });
   box.addEventListener('paste', function () { clearTimeout(timer); timer = setTimeout(function () { run(false); }, 700); });

@@ -1,3 +1,10 @@
+## v64
+- 🔑 **Ek key full ho toh dusri khud lagegi:** koi API key limit full (403 Key limit exceeded), galat/revoke (401), rate-limit (429) ya server/network se fail ho toh rukna nahi hai — **agli saved key automatically try hogi**, chahe dusra provider ho (Gemini/Groq/OpenRouter...) ya **usi provider ki dusri key**. Jawab ke upar likha bhi aayega ki pehli key full thi, dusri khud lag gayi.
+- 🧠 **Full key yaad rahegi:** jo key full mili woh kuch der ke liye peeche chali jayegi taaki har baar wahi pehle try na ho; time pura hone par woh phir pehle try hogi. Key **delete kabhi nahi** hoti — sab keys cooldown me hon toh bhi sab try hongi, bas order badlega.
+- 🩹 'Other' provider me saved key bhi ab prefix se pehchan kar fallback me lag jayegi. Saari key fail hon toh saaf summary aayegi (kaunsi key kyun nahi chali) — raw provider link/hash wala bada error nahi dikhega.
+- 🚪 **App open na ho toh kuch nahi:** app band/background me ho toh agents, skills, Auto Improve aur update-check **kuch nahi karenge** — koi timer, koi network, koi background kaam nahi. **App open hote hi sab active** ho jayenge, aur band/hidden karte hi ruk jayenge.
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v63
 - </> **Programming language option:** Look section me **C / C++ / Python / JavaScript / Java** choose karo — default **C program**. Code bilkul programming jaisa lagega: `#include <stdio.h>` aur `int main(void) {` alag lines par, andar **proper indentation (4 spaces)**, har statement apni line par (`printf("hum tere bin\n");`), `return 0;` aur `}` bhi alag line. Python me `def song(you):`, Java me class + main ke andar double indent — sab sahi.
 - 📏 **Ek line me pura nahi:** ek code line me max **3 lyric words** — lambi line screen par ghusegi nahi, lyrics exact order me rahenge.

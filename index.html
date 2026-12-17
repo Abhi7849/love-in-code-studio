@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=63">
-<link rel="icon" href="icon.svg?v=63" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=63">
-<link rel="preload" as="script" href="engine.js?v=63">
-<link rel="preload" as="script" href="app.js?v=63">
+<link rel="manifest" href="manifest.json?v=64">
+<link rel="icon" href="icon.svg?v=64" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=64">
+<link rel="preload" as="script" href="engine.js?v=64">
+<link rel="preload" as="script" href="app.js?v=64">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v63</span>
+      <span class="local-badge" id="appversion" title="App version">v64</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
@@ -279,7 +279,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v63</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v64</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -306,7 +306,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v63</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v64</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -425,19 +425,51 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script defer src="engine.js?v=63"></script>
-<script defer src="lcv-core.js?v=63"></script>
-<script defer src="roman.js?v=63"></script>
-<script defer src="synced.js?v=63"></script>
-<script defer src="mp4mux.js?v=63"></script>
-<script defer src="exporter.js?v=63"></script>
-<script defer src="mood.js?v=63"></script>
-<script defer src="app.js?v=63"></script>
 <script>
-/* v26 speed: heavy/non-critical background scripts idle-load, UI pehle */
+/* v64 APP GATE: app open (foreground/visible) na ho toh agents/skills
+   kuch nahi karenge — koi timer, koi network, koi background kaam nahi.
+   App open hote hi sab active ho jayenge; band/hidden hote hi ruk jayenge.
+   Gate khud bhi poll nahi karta, sirf visibility event sunta hai. */
+(function(){
+  var openCbs=[], onceCbs=[];
+  function isOpen(){return document.visibilityState==='visible';}
+  function sync(){
+    document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
+    if(!isOpen())return;
+    var once=onceCbs; onceCbs=[];
+    once.forEach(function(fn){try{fn();}catch(e){}});
+    openCbs.slice().forEach(function(fn){try{fn();}catch(e){}});
+    try{window.dispatchEvent(new CustomEvent('lcv:app-open'));}catch(e){}
+  }
+  window.__lcvAppGate={
+    isOpen:isOpen,
+    get active(){return isOpen();},
+    whenOpen:function(fn){ if(isOpen()){try{fn();}catch(e){}} else onceCbs.push(fn); },
+    onOpen:function(fn){ openCbs.push(fn); if(isOpen()){try{fn();}catch(e){}} }
+  };
+  document.addEventListener('visibilitychange',sync);
+  window.addEventListener('pageshow',sync);
+  window.addEventListener('pagehide',function(){document.documentElement.dataset.lcvApp='closed';});
+  document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
+})();
+</script>
+<script defer src="engine.js?v=64"></script>
+<script defer src="lcv-core.js?v=64"></script>
+<script defer src="roman.js?v=64"></script>
+<script defer src="synced.js?v=64"></script>
+<script defer src="mp4mux.js?v=64"></script>
+<script defer src="exporter.js?v=64"></script>
+<script defer src="mood.js?v=64"></script>
+<script defer src="app.js?v=64"></script>
+<script>
+/* v26 speed + v64 gate: agents/skills scripts sirf app OPEN hone par load
+   honge. App band/background me khula ho toh kuch load/run nahi hoga. */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
-function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=63';sc.async=false;document.body.appendChild(sc);});}
-function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
+function load(){if(started)return;
+  if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(load);return;}
+  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=64';sc.async=false;document.body.appendChild(sc);});}
+function idle(){if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(idle);return;}
+  ('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);
 window.__lcvLoadBackground=load;})();
@@ -456,7 +488,10 @@ function tick(){try{
  set('video',make&&!make.disabled);
  if(make&&!make.disabled&&!seen){seen=true;if(innerWidth<900){var pv=document.getElementById('s5');if(pv)pv.scrollIntoView({behavior:'smooth',block:'start'});}}
 }catch(e){}}
-setInterval(tick,700);tick();})();
+/* v64: ye status tick bhi sirf app open par chalega, hidden me band */
+var iv=null;
+function syncTick(){if(document.visibilityState==='visible'){if(!iv){tick();iv=setInterval(tick,700);}}else if(iv){clearInterval(iv);iv=null;}}
+document.addEventListener('visibilitychange',syncTick);syncTick();})();
 </script>
 <script>
 /* v57 PWA: App install button (Android/Chrome prompt, iPhone hint) */

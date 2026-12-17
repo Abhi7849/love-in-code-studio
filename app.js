@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=63'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=64'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3523,7 +3523,11 @@ function renderApiKeyList() {
 // ---- AUTO mode: koi selector nahi, agent + key khud chune jate hain ----
 const AUTO_PROVIDER_ORDER = ['gemini', 'groq', 'openrouter', 'openai', 'claude', 'huggingface'];
 function autoPickKeys() {
-  const keys = loadApiKeys().filter((k) => window.LCVAgentsApi && LCVAgentsApi.PROVIDERS[k.provider] && LCVAgentsApi.PROVIDERS[k.provider].chat);
+  // v64: usableEntries provider prefix se sahi karta hai ('Other' wali key
+  // bhi lagegi), usi provider ki dusri key bhi rahegi — ek full toh dusri khud.
+  const raw = loadApiKeys();
+  const keys = (window.LCVAgentsApi && LCVAgentsApi.usableEntries) ? LCVAgentsApi.usableEntries(raw)
+    : raw.filter((k) => window.LCVAgentsApi && LCVAgentsApi.PROVIDERS[k.provider] && LCVAgentsApi.PROVIDERS[k.provider].chat);
   return keys.sort((a, b) => AUTO_PROVIDER_ORDER.indexOf(a.provider) - AUTO_PROVIDER_ORDER.indexOf(b.provider));
 }
 function autoPickAgent(task) {
@@ -3680,20 +3684,20 @@ if ($('agentgrid')) {
         'Schema: {"template":"romantic|sad|attitude|lofi|trend","preset":"trend|dracula|nord|cyberpunk|mac|synthwave|clean|glitch|light|gruvbox|monokai|pastel|terminal|matrix|amber|vim","layout":"phone|desktop","quality":1080,"effects":"auto-best","duration":"30|60|full","bestPart":true,"startSec":null,"endSec":null,"particles":true,"typingSound":false,"duet":false,"bubble":false,"codeLang":"c|cpp|python|javascript|java","roman":true,"intro":"","outro":"","watermark":"","play":true} ' +
         'Sabko achha lage aisi top quality edit chuno: gaane ke mood wala look, effects hamesha auto-best select karo, 1080p (user 480p/chhota file bole toh 480), best part, saaf lyrics. Jo cheez user ne nahi maangi woh mat badlo (gaana/export/cover nahi).';
       const prompt = 'User task: ' + task + '\nAbhi ki state: ' + JSON.stringify(st) + '\nSirf JSON plan do.';
-      for (const entry of entries) {
-        try {
-          const answer = await LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key, model: '', system, task: prompt });
-          const plan = parsePlanJson(answer);
-          if (plan) {
-            const guarded = guardPlan(plan, task, local);
-            // song local wala pehle hi lag chuka hai, dobara search nahi
-            delete guarded.song; delete guarded.youtubeUrl;
-            result = await dir.apply(Object.assign({}, guarded, { play: manual }), { manual });
-            via = 'Edit Director + ' + PROVIDER_LABEL[entry.provider];
-          }
-          break; // jawab mila (JSON ho ya na ho) — suggestions dikhane nahi hain
-        } catch (e) { /* dusri key try, warna local edit already laga hai */ }
-      }
+      try {
+        // v64: ek key full (403 limit) ho toh dusri saved key khud try hogi;
+        // JSON plan na mile toh bhi agli key — suggestions kabhi nahi dikhenge.
+        const got = await LCVAgentsApi.runWithFallback(entries,
+          { system, task: prompt, timeoutMs: 30000 },
+          { validate: (answer) => !!parsePlanJson(answer),
+            onTry: (entry, i) => { if (i > 0) out.textContent = '⭐ Ek key full thi — dusri key (' + PROVIDER_LABEL[entry.provider] + ') khud try kar raha hu…'; } });
+        const guarded = guardPlan(parsePlanJson(got.answer), task, local);
+        // song local wala pehle hi lag chuka hai, dobara search nahi
+        delete guarded.song; delete guarded.youtubeUrl;
+        result = await dir.apply(Object.assign({}, guarded, { play: manual }), { manual });
+        via = 'Edit Director + ' + PROVIDER_LABEL[got.entry.provider];
+        if (got.switched) result.applied.push('🔑 Ek key full thi, dusri key (' + PROVIDER_LABEL[got.entry.provider] + ') khud lag gayi');
+      } catch (e) { /* saari key fail — local edit already laga hai, raw error nahi dikhega */ }
     }
     const st = result.state;
     const lines = ['⭐ Best Editing ho gaya — khud apply kiya (' + via + '):', ''].concat(result.applied.map((x) => '• ' + x));
@@ -3706,8 +3710,16 @@ if ($('agentgrid')) {
   }
   window.__lcvAgentEdit = { isEditTask, parsePlanJson, guardPlan };
 
-  let autoTaskRunning = false, autoTaskHash = '', autoTaskTimer = null;
+  let autoTaskRunning = false, autoTaskHash = '', autoTaskTimer = null, autoTaskWaitingOpen = false;
   async function runAutoTask(manual) {
+    // v64: app open na ho toh agent kuch nahi karega — kaam open hone par chalega
+    if (!manual && document.visibilityState !== 'visible') {
+      if (!autoTaskWaitingOpen && window.__lcvAppGate) {
+        autoTaskWaitingOpen = true;
+        window.__lcvAppGate.whenOpen(() => { autoTaskWaitingOpen = false; runAutoTask(false); });
+      }
+      return;
+    }
     const out = $('taskout'), btn = $('taskrun');
     const task = $('tasktext').value.trim();
     if (!task) { if (manual) { out.textContent = '⚠️'; $('tasktext').focus(); } return; }
@@ -3741,23 +3753,21 @@ if ($('agentgrid')) {
       'Jo kaam tum yahan se asal me nahi kar sakte (website kholna, file banana, publish), woh jhooth me "ho gaya" mat bolo — steps batao.';
     autoTaskRunning = true; autoTaskHash = hash;
     btn.disabled = true; btn.textContent = '⏳'; out.textContent='⏳';
-    let lastErr = null;
     try {
-      // Pehli auto key fail ho (limit/galat) toh dusri saved key apne aap try hogi
-      for (const entry of entries) {
-        out.textContent='⏳';
-        try {
-          const answer = await LCVAgentsApi.runAgent({ provider: entry.provider, key: entry.key, model: '', system, task });
-          out.dataset.answer = answer;
-          out.textContent = ag.ico + ' ' + ag.name + ' ka jawab (' + PROVIDER_LABEL[entry.provider] + ' auto key):\n\n' + answer;
-          toast('✅');
-          lastErr = null; break;
-        } catch (e) { lastErr = e; }
-      }
-      if (lastErr) {
-        delete out.dataset.answer; autoTaskHash = '';
-        const em = LCVAgentsApi.redact(lastErr && lastErr.message || lastErr, entries[0].key); out.textContent = '⚠️ ' + em;
-      }
+      // v64: pehli key full/galat (403/401/429 limit) ho toh dusri saved key
+      // khud try hogi — dusra provider ho ya usi provider ki dusri key.
+      const got = await LCVAgentsApi.runWithFallback(entries,
+        { system, task, timeoutMs: 30000 },
+        { onTry: (entry, i) => { out.textContent = i > 0
+            ? '⏳ Ek key full thi — dusri key (' + PROVIDER_LABEL[entry.provider] + ') khud try kar raha hu…'
+            : '⏳'; } });
+      out.dataset.answer = got.answer;
+      out.textContent = ag.ico + ' ' + ag.name + ' ka jawab (' + PROVIDER_LABEL[got.entry.provider] + ' auto key' +
+        (got.switched ? ' — pehli key full thi, dusri khud lag gayi' : '') + '):\n\n' + got.answer;
+      toast('✅');
+    } catch (e) {
+      delete out.dataset.answer; autoTaskHash = '';
+      out.textContent = '⚠️ ' + LCVAgentsApi.redact(e && e.message || e, entries[0].key);
     } finally { autoTaskRunning = false; btn.disabled = false; btn.textContent = '▶️ Abhi chalao'; refreshTaskBox(); }
   }
   window.__lcvRunAutoTask = runAutoTask; window.__lcvTaskBound = true;
@@ -3778,7 +3788,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '63';
+  var APP_VERSION = '64';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3845,6 +3855,22 @@ if ($('agentgrid')) {
         if (manual) logInfo('update-check', 'version.json nahi mila (net slow hoga)');
       });
   }
+  // v64: update check / SW update sirf app open par; band app me koi network
+  // ya timer nahi. Open hote hi check hoga, hidden hote hi interval rukega.
+  var updateIv = null, swReg = null;
+  function startUpdateWatch() {
+    if (document.visibilityState !== 'visible' || updateIv) return;
+    checkUpdate(false);
+    if (swReg) swReg.update().catch(function () {});
+    updateIv = setInterval(function () {
+      checkUpdate(false);
+      if (swReg) swReg.update().catch(function () {});
+    }, 5 * 60 * 1000);
+  }
+  function stopUpdateWatch() { if (updateIv) { clearInterval(updateIv); updateIv = null; } }
+  document.addEventListener('visibilitychange', function () {
+    if (document.visibilityState === 'visible') startUpdateWatch(); else stopUpdateWatch();
+  });
   if ('serviceWorker' in navigator && location.protocol.indexOf('http') === 0) {
     var hadController = !!navigator.serviceWorker.controller;
     navigator.serviceWorker.addEventListener('controllerchange', function () {
@@ -3853,9 +3879,9 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=63', { updateViaCache: 'none' }).then(function (reg) {
-      reg.update().catch(function () {});
-      setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
+    navigator.serviceWorker.register('sw.js?v=64', { updateViaCache: 'none' }).then(function (reg) {
+      swReg = reg;
+      if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
         var b = document.getElementById('updatebanner'); if (b) b.hidden = false;
         var nw = reg.installing;
@@ -3865,8 +3891,7 @@ if ($('agentgrid')) {
       });
     }).catch(function (e) { logError('service-worker', e && e.message); });
   }
-  checkUpdate(false);
-  setInterval(function () { checkUpdate(false); }, 5 * 60 * 1000);
+  if (window.__lcvAppGate) window.__lcvAppGate.onOpen(startUpdateWatch); else startUpdateWatch();
   var rb = document.getElementById('updatereload');
   if (rb) rb.addEventListener('click', function () { location.replace(location.pathname + '?v=' + APP_VERSION + '&t=' + Date.now()); });
   var cu = document.getElementById('checkupdate');
@@ -4001,7 +4026,7 @@ if ($('agentgrid')) {
       check('keys', 'Saved API keys safe (' + keysCount() + ')', true, null),
       check('recent', 'Recent songs history ready (' + (window.__lcvV58 ? window.__lcvV58.recentSongs().length : 0) + ' gaane)', true, null),
       check('quality', 'Video quality ' + ((document.getElementById('res') || {}).value || '720') + 'p · Language ' + (app.codeLang || 'c') + ' · Bubble emoji ' + (app.bubbleOn ? 'On' : 'Off') + (app.duetOn ? ' · Duet colour On 💗💙' : ''), true, null),
-      check('sw', 'Background auto-update (service worker)', 'serviceWorker' in navigator, null)
+      check('sw', 'App open par auto-update (band app me kuch nahi chalega)', 'serviceWorker' in navigator, null)
     ];
     var applied = [];
     // Safe fix sirf manual Chalao par — auto-run user ki setting nahi badlega
@@ -4021,7 +4046,11 @@ if ($('agentgrid')) {
     if (manual && window.__lcvToast) window.__lcvToast('🚀 Auto Improve check ho gaya');
   }
   var runBtn = document.getElementById('improverun');
-  if (runBtn) { renderQueue(); setTimeout(function () { run(false); }, 1200); runBtn.addEventListener('click', function () { run(true); }); }
+  if (runBtn) { renderQueue();
+    // v64: Auto Improve bhi sirf app open hone par chalega
+    if (window.__lcvAppGate) window.__lcvAppGate.whenOpen(function () { setTimeout(function () { run(false); }, 800); });
+    else setTimeout(function () { run(false); }, 1200);
+    runBtn.addEventListener('click', function () { run(true); }); }
   var add = document.getElementById('improveadd');
   if (add) add.addEventListener('click', function () { var v = document.getElementById('improveidea').value.trim(); if (!v) return; var q = queue(); q.unshift(v); saveQueue(q); document.getElementById('improveidea').value = ''; });
   var refresh = document.getElementById('improverefresh');
