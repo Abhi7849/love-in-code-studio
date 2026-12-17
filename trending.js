@@ -52,6 +52,42 @@
     return BAD_WORDS.some((w) => t.includes(' ' + w + ' '));
   }
 
+  // Spam/AI-jukebox uploads ("New Song 2026 | Top 10 Hindi Romantic
+  // Songs", "Sagar Bairagi - New trend") trending search me ghus jaate
+  // hain; unka audio kisi aur gaane ka hota hai aur lyrics kahin aur
+  // se aa jaate hain — audio/lyrics mismatch ki jad yahi hai
+  // (2026-12-17 wala galat video). Aise generic title auto-select
+  // kabhi nahi honge; asli gaane ka naam chahiye.
+  const GENERIC_TRACK = /^(new|latest|trending|best|top|romantic|sad|hindi|punjabi|bollywood|viral|superhit)( (song|songs|trend|music|video|hits?))?( 20\d\d)?$/;
+  function isSpamCandidate(c) {
+    const track = norm(cleanTitle(c && c.trackName));
+    const title = norm((c && c._ytTitle) || '');
+    if (!track || GENERIC_TRACK.test(track)) return true;
+    if (/\b(new song|new hindi song|top \d+|audio jukebox|jukebox|song collection|songs collection|best of|romantic songs|hindi songs|all songs)\b/.test(title)) return true;
+    if (/\b20\d\d\b/.test(track) && /\b(song|songs|trend|hits?)\b/.test(track)) return true;
+    return false;
+  }
+
+  // Lyrics wala hit aur trending candidate ek hi gaana hain ya nahi.
+  // Sirf naam milna kaafi nahi — artist bhi milna chahiye, warna
+  // dusre gaane ke lyrics is gaane ke audio par chipak jaate hain.
+  function tokenSet(s) { return new Set(norm(s).split(' ').filter((w) => w.length > 1)); }
+  function coverOf(a, b) {
+    const A = tokenSet(a), B = tokenSet(b);
+    if (!A.size || !B.size) return 0;
+    let hit = 0;
+    A.forEach((w) => { if (B.has(w)) hit++; });
+    return hit / A.size;
+  }
+  function sameSong(a, b) {
+    if (!a || !b) return false;
+    const trackCover = Math.max(coverOf(a.trackName, b.trackName), coverOf(b.trackName, a.trackName));
+    if (trackCover < 0.8) return false;
+    if (!norm(a.artistName) || !norm(b.artistName)) return trackCover >= 0.99;
+    const artistCover = Math.max(coverOf(a.artistName, b.artistName), coverOf(b.artistName, a.artistName));
+    return artistCover >= 0.5;
+  }
+
   // Apple Music RSS: { feed: { results: [{ name, artistName, artworkUrl100, genres }] } }
   function parseAppleRss(json, source) {
     const rows = (json && json.feed && json.feed.results) || [];
@@ -101,6 +137,7 @@
     const dur = +c.duration || 0;
     if (dur && (dur < 60 || dur > 600)) return -9999; // Shorts/clip ya lambi video nahi
     if (hasBadWord(c)) return -9999; // remix/cover/live auto nahi lagega
+    if (isSpamCandidate(c)) return -9999; // generic/jukebox spam auto nahi lagega
     let sc = 120 - Math.min(60, ((+c._rank || 20) - 1) * 3); // upar ka rank = zyada trending
     if (String(c._src || '').startsWith('trending-apple')) sc += 22;
     if (c._src === 'trending-youtube') sc += 12;
@@ -147,5 +184,6 @@
   }
 
   return { FALLBACK, BAD_WORDS, norm, keyOf, cleanTitle, hasBadWord,
+    isSpamCandidate, sameSong,
     parseAppleRss, parseVideoItems, scoreCandidate, choose };
 });

@@ -166,6 +166,11 @@ me report do: kya hua, test proof, live link.
    par agla gaana), phir lyrics/link/audio existing auto flow se aata hai.
    Source fail ho toh backup trending gaana select hota hai, dead-end nahi.
    Logic `trending.js` me hai; app band ho toh trending check nahi chalega.
+   **Mismatch fix (v71):** spam/AI-jukebox generic title ("New Song 2026",
+   "Sagar Bairagi - New trend") auto-select kabhi nahi honge, spam-prone
+   search source trending me nahi hai (sirf chart sources + backup), aur
+   lyrics tabhi lagenge jab naam + artist dono match karein (`sameSong`) —
+   dusre gaane ke lyrics is gaane ke audio par nahi chipkenge.
 10. Advanced (band box) me: agents, API keys, Auto Improve (🔄 Naye ideas
     refresh button ke saath), error log. Ye sab frontend par clutter nahi
     banega.

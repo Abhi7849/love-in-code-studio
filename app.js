@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=70'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=71'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -2134,10 +2134,10 @@ async function fetchTrendingCandidates() {
       .then((j) => T9.parseVideoItems(Array.isArray(j) ? j : (j && j.items) || [], 'trending-youtube')).catch(() => []),
     fetchJsonSignal('https://yt.chocolatemoo53.com/api/v1/trending?region=IN&type=Music', null, 8000)
       .then((j) => T9.parseVideoItems(Array.isArray(j) ? j : (j && j.items) || [], 'trending-youtube')).catch(() => []),
-    fetchYouTubeResults('trending hindi song india new song')
-      .then((vids) => T9.parseVideoItems(vids.map((v) => ({
-        videoId: v.id, title: v.title, author: v.author, lengthSeconds: v.duration,
-      })), 'trending-youtube')).catch(() => []),
+    // NOTE: 'trending hindi song new song' search source hata diya —
+    // wahan se AI-jukebox spam ("New Song 2026", "Sagar Bairagi - New
+    // trend") auto-select ho gaya tha aur audio/lyrics match nahi hue
+    // (2026-12-17). Trending sirf chart sources + fallback se aayega.
   ];
   const lists = await Promise.all(jobs);
   return lists.flat();
@@ -2164,8 +2164,15 @@ async function autoSelectTrendingSong() {
       try {
         const q = [c.trackName, c.artistName].filter(Boolean).join(' ');
         const hits = await fetchSuggestions(q, null, { fast: true });
-        const hit = (hits || []).find((h) =>
-          tokenCover(c.trackName, cleanTrackName(h.trackName) + ' ' + (h.artistName || '')) >= 0.7);
+        // Sakht pehchan: naam + artist dono milen tabhi lyrics lagenge.
+        // Pehle sirf naam ka loose match tha aur purana _ytId chipka
+        // rehta tha — dusre gaane ke lyrics, is gaane ka audio
+        // (2026-12-17 mismatch). Ab alag gaana = lyrics nahi, aur
+        // pehchan badli toh purana video link bhi nahi rakhenge;
+        // sahi gaane ka link naam se khud dhoondha jayega.
+        const hit = (hits || []).find((h) => T9.sameSong(c, {
+          trackName: cleanTrackName(h.trackName), artistName: h.artistName || '',
+        }));
         if (!hit) return c;
         return { ...c,
           trackName: cleanTrackName(hit.trackName) || c.trackName,
@@ -2175,7 +2182,7 @@ async function autoSelectTrendingSong() {
           artwork: hit.artwork || c.artwork || '',
           plainLyrics: hit.plainLyrics || c.plainLyrics || '',
           syncedLyrics: hit.syncedLyrics || c.syncedLyrics || '',
-          _ytId: c._ytId || hit._ytId || '' };
+          _ytId: hit._ytId || c._ytId || '' };
       } catch (e) { return c; }
     }));
     const final = T9.choose(enriched.concat(ranked.slice(4)), { recentKeys, lastKey });
@@ -3895,7 +3902,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '70';
+  var APP_VERSION = '71';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3986,7 +3993,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=70', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=71', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

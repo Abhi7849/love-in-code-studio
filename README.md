@@ -2,6 +2,11 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v71
+- 🩹 **Trending audio/lyrics mismatch fix:** trending auto-select ab spam/AI-jukebox uploads ("New Song 2026", "Sagar Bairagi - New trend" jaise generic title) kabhi nahi uthayega, aur spam-prone search source hata diya — trending sirf chart sources (Apple Music most-played + YouTube trending) + backup list se aayega.
+- 🎯 **Lyrics sirf sahi gaane ke:** lyrics tabhi lagenge jab gaane ka **naam + artist dono match** karein — dusre gaane ke lyrics is gaane ke audio par nahi chipkenge, audio aur screen ka text match rahega.
+- Frontend same simple, desktop mode default same, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v70
 - 🖥️ **Desktop mode hamesha default:** site/app khulte hi normally **Desktop VS Code (16:9)** mode rahega — preview, tag aur MP4 export sab desktop size me. **📱 Phone mode sirf tab aayega jab user khud Phone button select kare** (ya task me saaf phone/9:16 bole); sirf "reel" shabd se phone nahi hoga, aur agent/LLM bhi default ko phone nahi karega.
 - Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
