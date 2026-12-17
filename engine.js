@@ -29,8 +29,8 @@
   };
 
   const FONT = "'JetBrains Mono','Fira Code','DejaVu Sans Mono','Liberation Mono','Consolas','Menlo',monospace";
-  const KW = new Set(['async', 'function', 'return', 'await', 'const', 'let', 'var', 'new', 'if', 'else', 'this', 'true', 'false', 'null', 'exit', 'def', 'for', 'in', 'not', 'and', 'or', 'True', 'False', 'None']);
-  const TOK = /(\/\/.*)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`[^`]*`?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|([{}])|(\s+)|([\s\S])/g;
+  const KW = new Set(['async', 'function', 'return', 'await', 'const', 'let', 'var', 'new', 'if', 'else', 'this', 'true', 'false', 'null', 'exit', 'def', 'for', 'in', 'not', 'and', 'or', 'True', 'False', 'None', 'int', 'char', 'void', 'float', 'double', 'struct', 'sizeof', 'printf', 'puts', 'fprintf', 'include', 'public', 'static', 'class', 'String', 'System', 'cout', 'endl', 'std', 'print']);
+  const TOK = /(\/\/.*|#\s*include\s*<[^>]*>)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`[^`]*`?)|(\b\d+(?:\.\d+)?\b)|([A-Za-z_$][\w$]*)|([{}])|(\s+)|([\s\S])/g;
   // shell flavour: # comments and --flags
   const TOK_SH = /(#.*)|("(?:[^"\\]|\\.)*"?|'(?:[^'\\]|\\.)*'?|`[^`]*`?)|(\b\d+(?:\.\d+)?\b)|(--?[A-Za-z][\w-]*|[A-Za-z_$.\/~][\w$.\/~-]*)|([{}])|(\s+)|([\s\S])/g;
 
@@ -145,7 +145,10 @@
     const desktop = !!P.desktop;
     const isTerm = !desktop && LAY === 'term', isVim = !desktop && LAY === 'vim', isWin = !desktop && LAY === 'window', isIde = desktop || LAY === 'ide', isBare = !desktop && LAY === 'bare';
     const shell = S.family === 'term';
-    const python = S.family === 'trend';
+    const python = false; // v63 code hamesha C program
+    const cMode = P.codeStyle === 'c' || /\.c$/.test(P.file || '');
+    const slowMo = !!P.slowMo;
+    const langName = ({ c: 'C', cpp: 'C++', python: 'Python', javascript: 'JavaScript', java: 'Java' }[P.codeStyle]) || 'C';
     const showNums = S.chrome ? S.chrome.lineNumbers !== false : !isTerm;
     const wrap = P.wrapper || null;
     const FS = S.font.size, LH = S.font.lineH;
@@ -164,8 +167,16 @@
       };
     });
     const intro = P.intro || { t0: 0.2, t1: Math.max(0.6, (lines[0] ? lines[0].ts : 1.5) - 0.2) };
-    const headLine = wrap ? { chunks: [{ text: wrap.head, t0: intro.t0, t1: intro.t1 }], len: wrap.head.length, indent: 0, ts: 0, te: intro.t1 } : null;
-    const tailLine = wrap ? { chunks: [{ text: wrap.tail, t0: -1, t1: -0.5 }], len: wrap.tail.length, indent: 0 } : null;
+    // v63 C program wrapper: header/tail bhi alag-alag lines par
+    // (#include / blank / int main(void) { ... return 0; / })
+    const wrapLine = (x, t0, t1) => {
+      const text = typeof x === 'string' ? x : (x && x.text) || '';
+      const indent = (x && x.indent) || 0;
+      return { chunks: text ? [{ text, t0, t1 }] : [], len: text.length, indent, blank: !text, ts: 0, te: t1 };
+    };
+    const headLines = wrap ? (wrap.headLines || [wrap.head || '']).map((x) => wrapLine(x, intro.t0, intro.t1)) : [];
+    const tailLines = wrap ? (wrap.tailLines || (wrap.tail ? [wrap.tail] : [])).map((x) => wrapLine(x, -1, -0.5)) : [];
+    const headLine = headLines[headLines.length - 1] || null;
     const OUT_DELAY = 0.12, OUT_SPEED = 0.012; // v34 output typing bhi tez
 
     // ---- DOM + metrics
@@ -187,8 +198,8 @@
     const PAD = isWin ? 60 : 30;
     const radius = FX.panelRadius != null ? FX.panelRadius : { ide: 18, window: 36, term: 24, vim: 0, bare: 0 }[LAY];
     const showTermPanel = isIde && (!S.chrome || S.chrome.terminalPanel !== false);
-    const nRows = (wrap ? 2 : 0) + lines.length + lines.filter((l) => l.out).length;
-    const longest = Math.max(wrap ? wrap.head.length : 0, ...lines.map((l) => Math.max(l.len + l.indent * 2, (l.out || '').length)), 10);
+    const nRows = headLines.length + tailLines.length + lines.length + lines.filter((l) => l.out).length;
+    const longest = Math.max(...headLines.map((l) => l.len + l.indent * 4), ...tailLines.map((l) => l.len + l.indent * 4), ...lines.map((l) => Math.max(l.len + l.indent * 4, (l.out || '').length)), 10);
     const worldW = Math.max(1600, X0 + longest * cw + 260);
     const termH = showTermPanel ? 440 : 0;
     const termY = TOP + (nRows + 1) * LH + 50;
@@ -269,7 +280,7 @@ ${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(10,FX.glow)}px 
 .lcv .hud .sl{display:flex;align-items:center;height:${Math.round(62 * K)}px;background:${U.hudBg || U.termBg};padding:0 ${Math.round(24 * K)}px;gap:${Math.round(26 * K)}px}
 .lcv .hud .mode{background:${U.modeBg || C.bar};color:${U.modeText || '#000'};padding:${Math.round(6 * K)}px ${Math.round(18 * K)}px;border-radius:${Math.round(6 * K)}px;font-weight:700}
 .lcv .hud .g{flex:1}.lcv .hud .cmd{height:${Math.round(56 * K)}px;line-height:${Math.round(56 * K)}px;padding:0 ${Math.round(24 * K)}px;background:${S.panel};color:${U.hudText || U.chrome}}
-.lcv .guides{position:absolute;top:0;height:${LH}px;pointer-events:none;background-image:repeating-linear-gradient(to right,rgba(160,170,255,.20) 0,rgba(160,170,255,.20) 2px,transparent 2px,transparent ${Math.round(cw*2)}px)}
+.lcv .guides{position:absolute;top:0;height:${LH}px;pointer-events:none;background-image:repeating-linear-gradient(to right,rgba(160,170,255,.20) 0,rgba(160,170,255,.20) 2px,transparent 2px,transparent ${Math.round(cw*4)}px)}
 .lcv .minimap{position:absolute;right:26px;top:150px;width:92px;height:46%;background:rgba(10,10,34,.55);border:1px solid rgba(170,170,255,.22);border-radius:8px;overflow:hidden;z-index:4}
 .lcv .minimap i{display:block;height:5px;margin:7px 8px;border-radius:3px;background:linear-gradient(90deg,#ff8fc0,#6ee7ff,#c792ea);opacity:.75}
 .lcv .scrollbar{position:absolute;right:6px;top:150px;width:12px;height:62%;background:rgba(255,255,255,.10);border-radius:8px;z-index:4}
@@ -302,7 +313,7 @@ ${FX.rain ? `<canvas id="lcv-rain" width="${W}" height="${H}" style="position:ab
   <div id="lcv-rows"></div>
   <div class="refl" id="lcv-refl"></div>
   ${'' /* v28: activity/minimap/scrollbar overlays removed - they covered code text */}
-  ${isBare?'<div class="vsbar" id="lcv-vsbar">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;Python</div>':''}
+  ${isBare?'<div class="vsbar" id="lcv-vsbar">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;${langName}</div>':''}
   <div class="cursor" id="lcv-cur"></div>
   <div class="ac" id="lcv-ac" style="display:none"></div>
   <div class="nr" id="lcv-nr" style="display:none"><span class="sp"></span><div>Editor is not responding</div><div style="opacity:.55;font-size:.8em">Wait for it to recover?</div><span class="btn">Force quit</span></div>
@@ -313,7 +324,7 @@ ${isVim ? '<div class="hud" id="lcv-hud"></div>' : ''}
 <div class="ov aurora" id="lcv-aurora"><i></i><i></i><i></i></div>
 <div class="ov vig" id="lcv-vig"></div><div class="ov shade"></div><div class="ov flash" id="lcv-flash"></div><div class="sweep" id="lcv-sweep"></div><div class="ov grain" id="lcv-grain"></div><div class="ov fadeblk" id="lcv-fade"></div><div class="ov scan"></div><div class="roll" id="lcv-roll"></div>
 <div class="ov" id="lcv-fx"></div>
-${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>⬡</div><div class="exp"><b>EXPLORER</b><br>▾ ${esc(P.folder || 'LOVE-IN-CODE')}<br>&nbsp;&nbsp;<span class="on">♪ ${esc(P.file || 'song.py')}</span><br>&nbsp;&nbsp;lyrics.txt<br>&nbsp;&nbsp;main.py<br>&nbsp;&nbsp;README.md<br>&nbsp;&nbsp;package.json</div></div><div class="vsstatus">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;Python&nbsp;&nbsp;🖥️ Desktop VS Code</div>` : ''}`);
+${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>⬡</div><div class="exp"><b>EXPLORER</b><br>▾ ${esc(P.folder || 'LOVE-IN-CODE')}<br>&nbsp;&nbsp;<span class="on">♪ ${esc(P.file || 'song.c')}</span><br>&nbsp;&nbsp;lyrics.txt<br>&nbsp;&nbsp;main.c<br>&nbsp;&nbsp;README.md<br>&nbsp;&nbsp;Makefile</div></div><div class="vsstatus">⑂ main&nbsp;&nbsp;⊘ 0 ⚠ 0&nbsp;&nbsp;Ln 1, Col 1&nbsp;&nbsp;Spaces: 4&nbsp;&nbsp;UTF-8&nbsp;&nbsp;${langName}&nbsp;&nbsp;🖥️ Desktop VS Code</div>` : ''}`);
     const $ = (id) => stage.querySelector('#' + id);
     const fw = $('lcv-fw'), camEl = $('lcv-cam'), world = $('lcv-world'), rowsEl = $('lcv-rows'),
       band = $('lcv-band'), bar = $('lcv-bar'), refl = $('lcv-refl'), cur = $('lcv-cur'),
@@ -328,13 +339,13 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
 
     const f = P.file || 'main.ts', folder = P.folder || 'PROJECT';
     if (isIde) {
-      $('lcv-chrome').outerHTML = `<div class="chrome" id="lcv-chrome"><div class="tabs"><div class="tab on"><b>${/\.py$/.test(f) ? 'PY' : 'TS'}</b>${esc(f)} ×</div><div class="tab"><b>TXT</b>${esc(P.otherTab || 'lyrics.txt')}</div></div>
+      $('lcv-chrome').outerHTML = `<div class="chrome" id="lcv-chrome"><div class="tabs"><div class="tab on"><b>${({ c: 'C', cpp: 'C++', python: 'PY', javascript: 'JS', java: 'JAVA' }[P.codeStyle]) || 'C'}</b>${esc(f)} ×</div><div class="tab"><b>TXT</b>${esc(P.otherTab || 'lyrics.txt')}</div></div>
         <div class="crumb">${esc(folder)} › src › ${esc(f)} › ƒ ${esc(f.replace(/\.\w+$/, ''))}</div><div class="winttl">${esc(f)} — ${esc(folder)}</div></div>`;
     } else if (isWin || isTerm) {
       const dots = isWin ? ['#ff5f57', '#febc2e', '#28c840'] : ['#ff5f57', '#febc2e', '#28c840'];
       $('lcv-chrome').outerHTML = `<div class="tbar" id="lcv-chrome">${dots.map((c, i) => `<i style="left:${50 + i * 52}px;background:${c}"></i>`).join('')}${esc(isTerm ? (P.file || 'zsh') + ' — 80×24' : f)}</div>`;
     } else if (isBare && P.file) {
-      const badge = python ? 'PY' : 'JS';
+      const badge = ({ c: 'C', cpp: 'C++', python: 'PY', javascript: 'JS', java: 'JAVA' }[P.codeStyle]) || 'C';
       $('lcv-chrome').outerHTML = `<div class="chrome" id="lcv-chrome"><div class="tabs"><div class="tab on"><b>${badge}</b>${esc(f)} ×</div><div class="tab"><b>TXT</b>lyrics.txt</div></div><div class="crumb">${esc(folder)} › ${esc(f)} › ƒ ${esc(f.replace(/\.\w+$/, ''))}</div></div>`;
     }
 
@@ -362,23 +373,23 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     const PAL = [accent, C.bar, C.str, C.kw, C.head].filter((h) => hexRgb(h));
     if (!PAL.length) PAL.push('#ff5fa2', '#6ee7ff', '#c792ea');
     const SPARKS = [];
-    for (let i = 0; i < 28; i++) SPARKS.push({ x: rand(i*3.7+1), y: rand(i*5.3+2), sz: (2.5 + rand(i*7.9+3) * 6) * K, sp: 0.01 + rand(i*11.3+4) * 0.026, ph: rand(i*13.7+5) * 6.28, col: PAL[i % PAL.length], star: i % 5 === 0 }); // v54 balanced
+    for (let i = 0; i < 28; i++) SPARKS.push({ x: rand(i*3.7+1), y: rand(i*5.3+2), sz: (2.5 + rand(i*7.9+3) * 6) * K, sp: (0.01 + rand(i*11.3+4) * 0.026) * (slowMo ? 0.45 : 1), ph: rand(i*13.7+5) * 6.28, col: PAL[i % PAL.length], star: i % 5 === 0 }); // v54 balanced
     { let sh = ''; SPARKS.forEach((sp, i) => { sh += `<div class="spark" id="lcv-sp${i}" style="width:${sp.sz.toFixed(1)}px;height:${sp.sz.toFixed(1)}px;background:radial-gradient(circle,#fff 0%,${rgba(sp.col,0.65,[255,150,220])} 38%,${rgba(sp.col,0,[255,150,220])} 72%);box-shadow:0 0 ${Math.round(sp.sz*1.4)}px ${rgba(sp.col,0.45,[255,150,220])}${sp.star ? ';clip-path:polygon(50% 0,62% 38%,100% 50%,62% 62%,50% 100%,38% 62%,0 50%,38% 38%)' : ''}"></div>`; });
       fx.insertAdjacentHTML('beforeend', sh); }
     if (grainEl) { grainEl.style.opacity = '0.035'; grainEl.style.backgroundImage = 'url("data:image/svg+xml,%3Csvg xmlns=\'http://www.w3.org/2000/svg\' width=\'240\' height=\'240\'%3E%3Cfilter id=\'n\'%3E%3CfeTurbulence type=\'fractalNoise\' baseFrequency=\'0.9\' numOctaves=\'2\'/%3E%3C/filter%3E%3Crect width=\'240\' height=\'240\' filter=\'url(%23n)\' opacity=\'0.6\'/%3E%3C/svg%3E")'; }
-    const beatEnv = (t) => { let e = 0; for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.9) e = Math.max(e, Math.exp(-d * 5.8)); } return e; }; // v54 beat glow jaldi settle
+    const beatEnv = (t) => { let e = 0; const bd = slowMo ? 1.6 : 0.9, bk = slowMo ? 2.6 : 5.8; for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < bd) e = Math.max(e, Math.exp(-d * bk)); } return e; }; // v54 beat glow jaldi settle
 
     function layoutRows(t) {
       let k = 0;
       while (k < lines.length && lines[k].ts <= t) k++;
       const rows = [];
-      if (wrap) rows.push({ line: headLine, kind: 'head' });
+      headLines.forEach((line) => rows.push({ line, kind: 'head' }));
       for (let i = 0; i < k; i++) {
         rows.push({ line: lines[i], kind: 'line', i });
         const L = lines[i];
         if (L.out && (i < k - 1 || t >= L.te + OUT_DELAY)) rows.push({ line: L, kind: 'out', i });
       }
-      if (wrap && k >= 1) rows.push({ line: tailLine, kind: 'tail' });
+      if (k >= 1) tailLines.forEach((line) => rows.push({ line, kind: 'tail' }));
       let act = 0;
       if (k > 0) act = rows.findIndex((r) => r.kind === 'line' && r.i === k - 1);
       return { k, rows, act };
@@ -386,8 +397,8 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     function activeState(t) {
       const { k, rows, act } = layoutRows(t);
       let n;
-      if (k === 0) n = wrap ? typedPrefix(headLine, t).text.length : 0;
-      else { const L = lines[k - 1]; n = L.indent * 2 + (L.blank ? 0 : typedPrefix(L, t).text.length); }
+      if (k === 0) n = headLine ? headLine.indent * 4 + typedPrefix(headLine, t).text.length : 0;
+      else { const L = lines[k - 1]; n = L.indent * 4 + (L.blank ? 0 : typedPrefix(L, t).text.length); }
       return { k, row: act, nRows: rows.length, x: X0 + n * cw, y: TOP + act * LH + LH / 2, col: n };
     }
 
@@ -433,13 +444,13 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
           S.view.yAnchor * frameB - s.y * zf, zf);
       };
       let g = target(0), vx = g.tx, vy = g.ty;
-      const ax = 1 - Math.exp(-DT / 0.30), ay = 1 - Math.exp(-DT / 0.17);
+      const ax = 1 - Math.exp(-DT / (slowMo ? 0.9 : 0.30)), ay = 1 - Math.exp(-DT / (slowMo ? 0.6 : 0.17)); // v63 slow-mo camera
       for (let i = 0; i < N; i++) {
         const t = i * DT;
         g = target(t);
         vx += (g.tx - vx) * ax; vy += (g.ty - vy) * ay;
         let w = 0;
-        for (const c of camWin) w = Math.max(w, smooth((t - c.a) / 0.6) * (1 - smooth((t - c.b) / 0.6)));
+        const zw = slowMo ? 1.7 : 0.6; for (const c of camWin) w = Math.max(w, smooth((t - c.a) / zw) * (1 - smooth((t - c.b) / zw))); // slow zoom in/out
         const z = Math.exp(lerp(Math.log(zf), Math.log(zo), w));
         camT.z[i] = z; camT.w[i] = w;
         const out = clampCam(SIDE + (W - SIDE - worldW * zo) / 2, (frameB - worldH * zo) / 2, zo);
@@ -499,25 +510,25 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
           html = `<span class="${L.outErr ? 'c-oerr' : 'c-out'}">${esc(txt)}</span>`;
           cls += ' outrow';
         } else if (r.line.chunks && r.line.chunks.length) {
-          const tp = r.kind === 'tail' ? { text: wrap.tail, segs: [], complete: true } : typedPrefix(r.line, t);
+          const tp = r.kind === 'tail' ? { text: r.line.chunks.map((c) => c.text).join(''), segs: [], complete: true } : typedPrefix(r.line, t);
           html = codeHTML(tp.text, tp.segs, shell, python, r.line.singer);
           if (i === act) { activeTyping = !tp.complete; activeLine = r.line; }
           if (r.line.error && tp.complete && t > r.line.te + 0.25) {
-            const pu=smooth((t-(r.line.te+0.25))/0.28); pill = `<span class="pill" style="left:${Math.min(X0 + (r.line.indent * 2 + r.line.len) * cw + 40, Math.max(X0, X0 + longest * cw - 470))}px;opacity:${pu};transform:translateX(${(1-pu)*22}px) scale(${0.92+0.08*pu})">⊘ ${esc(r.line.error)}</span>`;
+            const pu=smooth((t-(r.line.te+0.25))/0.28); pill = `<span class="pill" style="left:${Math.min(X0 + (r.line.indent * 4 + r.line.len) * cw + 40, Math.max(X0, X0 + longest * cw - 470))}px;opacity:${pu};transform:translateX(${(1-pu)*22}px) scale(${0.92+0.08*pu})">⊘ ${esc(r.line.error)}</span>`;
           }
         } else if (i === act) activeLine = r.line;
-        const pad = r.line.indent && r.kind !== 'out' ? ' '.repeat(r.line.indent * 2) : '';
+        const pad = r.line.indent && r.kind !== 'out' ? ' '.repeat(r.line.indent * 4) : ''; // v63 proper 4-space indent
         const full = pad + html + pill;
         if (isTerm) lnTxt = r.kind === 'out' ? '' : '❯';
         else if (isVim) lnTxt = i === act ? String(i + 1) : String(Math.abs(i - act));
-        else if (showNums) lnTxt = python ? String(i + 1) + ' •' : String(i + 1).padStart(2, '0');
+        else if (showNums) lnTxt = String(i + 1).padStart(2, '0');
         o.el.style.display = 'block';
         o.el.style.top = TOP + i * LH + 'px';
-        if (o.guides) { const ind=(r.line.indent||0); o.guides.style.left=X0+'px'; o.guides.style.width=(ind*2*cw)+'px'; o.guides.style.display=ind?'block':'none'; }
+        if (o.guides) { const ind=(r.line.indent||0); o.guides.style.left=X0+'px'; o.guides.style.width=(ind*4*cw)+'px'; o.guides.style.display=ind?'block':'none'; }
         if (o.c !== cls) { o.el.className = cls; o.c = cls; }
         if (o.n !== lnTxt) { o.ln.textContent = lnTxt; o.n = lnTxt; }
         if (o.h !== full) { o.code.innerHTML = full; o.h = full; }
-        { const lt = r.line.ts == null ? 1 : Math.min(1, Math.max(0, (t - r.line.ts) / 0.35));
+        { const lt = r.line.ts == null ? 1 : Math.min(1, Math.max(0, (t - r.line.ts) / (slowMo ? 0.85 : 0.35)));
           const lts = smooth(lt);
           const popS = i === act ? 1 + 0.022 * (1 - lts) + 0.011 * beat : 1;
           o.el.style.transform = `translateX(${i === act ? (1 - lts) * 24 : 0}px) scale(${popS.toFixed(4)})`;
@@ -533,7 +544,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
 
       // active band, cursor, reflection
       const ay = TOP + act * LH;
-      const bandY = ay - (1-smooth(Math.min(1,Math.max(0,(t-(activeLine?activeLine.ts:t))/0.32))))*LH*0.55; band.style.top = bandY + 'px'; bar.style.top = bandY + 'px';
+      const bandY = ay - (1-smooth(Math.min(1,Math.max(0,(t-(activeLine?activeLine.ts:t))/(slowMo ? 0.85 : 0.32)))))*LH*0.55; band.style.top = bandY + 'px'; bar.style.top = bandY + 'px';
       if (P.duet && activeLine && activeLine.singer != null) { const dc = activeLine.singer ? '#6ee7ff' : '#ff9ecb'; bar.style.background = dc; band.style.background = dc + '26'; }
       band.style.boxShadow = `0 0 ${Math.round(18 + 34 * beat)}px ${rgba(accent, 0.2 + 0.22 * beat, [190,130,255])},inset 0 0 14px rgba(255,255,255,${(0.07 + 0.12 * beat).toFixed(3)})`;
       refl.style.top = ay + LH + 'px';
@@ -542,7 +553,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       cur.style.display = 'block';
       cur.style.opacity = lastTyping ? 1 : (0.25 + 0.75 * Math.abs(Math.sin(t * Math.PI * 1.1)));
       let glideX = st.x;
-      if (activeLine && activeLine.chunks) { const tp2 = typedPrefix(activeLine, t); glideX = X0 + ((activeLine.indent||0)*2 + (tp2.frac||tp2.text.length)) * cw; }
+      if (activeLine && activeLine.chunks) { const tp2 = typedPrefix(activeLine, t); glideX = X0 + ((activeLine.indent||0)*4 + (tp2.frac||tp2.text.length)) * cw; }
       cur.style.left = glideX + (S.cursor.type === 'bar' ? 2 : 0) + 'px';
       cur.style.top = S.cursor.type === 'underline' ? ay + LH * 0.82 + 'px' : ay + LH * 0.13 + 'px';
       cur.style.transform = `scale(${1 + 0.15 * beat})`; cur.style.transformOrigin = 'left center';
@@ -591,17 +602,22 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       // v34 zoom in/out zyada, smooth beat par: har beat par sine-envelope
       // pulse (attack+release smooth, jerk nahi) + slow breathing zoom.
       let punch = 0;
-      for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < 0.65) punch = Math.max(punch, Math.pow(Math.sin(Math.PI * d / 0.65), 1.5)); }
+      const punchDur = slowMo ? 1.5 : 0.65;
+      for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < punchDur) punch = Math.max(punch, Math.pow(Math.sin(Math.PI * d / punchDur), 1.5)); }
       let lineZoom = 0;
-      for (let l = 0; l < lines.length; l++) { const d = t - lines[l].ts; if (d >= 0 && d < 0.7) lineZoom = Math.max(lineZoom, Math.exp(-d * 4.2)); }
-      const breath = 0.016 * Math.sin(t * Math.PI * 2 / 4.8) + 0.008 * Math.sin(t * Math.PI * 2 / 2.7 + 1.3);
-      const zoomFx = clamp(CAM.punch * 1.15 * punch + 0.01 * lineZoom + breath, -0.025, 0.065); // v54 balanced zoom
+      for (let l = 0; l < lines.length; l++) { const d = t - lines[l].ts; if (d >= 0 && d < (slowMo ? 1.6 : 0.7)) lineZoom = Math.max(lineZoom, Math.exp(-d * (slowMo ? 1.8 : 4.2))); }
+      const breath = slowMo
+        ? 0.02 * Math.sin(t * Math.PI * 2 / 9.5) + 0.008 * Math.sin(t * Math.PI * 2 / 5.4 + 1.3)
+        : 0.016 * Math.sin(t * Math.PI * 2 / 4.8) + 0.008 * Math.sin(t * Math.PI * 2 / 2.7 + 1.3);
+      // v63 slow zoom: 10s me dheere zoom-in, phir dheere zoom-out
+      const slowZoom = slowMo ? 0.038 * (0.5 - 0.5 * Math.cos(t * Math.PI * 2 / 10)) : 0;
+      const zoomFx = clamp(CAM.punch * 1.15 * punch + 0.014 * lineZoom + breath + slowZoom, -0.025, slowMo ? 0.105 : 0.065);
       const zz = z * (1 + zoomFx);
       const cx = W / 2, cy = H / 2;
 
       // line kick (little camera nudge every time a new line starts)
       let kick = 0;
-      for (let l = 0; l < lines.length; l++) { const d = t - lines[l].ts; if (d >= 0 && d < 1) kick += Math.exp(-d / 0.22) * (l % 2 ? 1 : -1); }
+      for (let l = 0; l < lines.length; l++) { const d = t - lines[l].ts; if (d >= 0 && d < (slowMo ? 2 : 1)) kick += Math.exp(-d / (slowMo ? 0.65 : 0.22)) * (l % 2 ? 1 : -1); }
       const BT = CAM.baseTilt || { y: 0, x: 0, z: 0 };
       const ry = BT.y + CAM.tilt.y * (0.6 * Math.sin(t * 0.55) + 0.4 * noise1(t * 0.7, 1)) + kick * CAM.kick * 0.75 + beat * 0.35;
       const rx = BT.x + CAM.tilt.x * (0.6 * Math.sin(t * 0.43 + 1) + 0.4 * noise1(t * 0.6, 2));
@@ -661,7 +677,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       });
 
       { const th=stage.querySelector('#lcv-scrollthumb'); if(th){ const pr=rows.length?act/Math.max(1,rows.length-1):0; th.style.top=(pr*72)+'%'; }
-        const vb=stage.querySelector('#lcv-vsbar'); if(vb){ const txt=`⑂ main  ⊘ 0 ⚠ 0  Ln ${act+1}, Col ${st.col+1}  Spaces: 4  UTF-8  Python`; if(vb._t!==txt){vb.textContent=txt;vb._t=txt;} } }
+        const vb=stage.querySelector('#lcv-vsbar'); if(vb){ const txt=`⑂ main  ⊘ 0 ⚠ 0  Ln ${act+1}, Col ${st.col+1}  Spaces: 4  UTF-8  ${langName}`; if(vb._t!==txt){vb.textContent=txt;vb._t=txt;} } }
       // v54 balanced FX: aurora / flash / sweep / grain / sparks / fade
       if (auroraEl) { const blobs = auroraEl.children;
         for (let i = 0; i < blobs.length; i++) { const bl = blobs[i], col = PAL[i % PAL.length];

@@ -1,17 +1,17 @@
-// Love in Code Studio service worker v62 (PWA app + offline).
+// Love in Code Studio service worker v63 (PWA app + offline).
 // NOTE: cache clear se localStorage ki saved API keys kabhi delete nahi
 // hoti — SW sirf Cache Storage saaf karta hai, keys waise ke waise rehte hain.
 // Install par app shell precache hota hai taaki app offline bhi khule;
 // online par network-first hai taaki naya version turant mile.
-const CACHE = 'love-in-code-cache-v62';
+const CACHE = 'love-in-code-cache-v63';
 const CORE = [
-  './', 'index.html', 'manifest.json?v=62', 'icon.svg?v=62',
+  './', 'index.html', 'manifest.json?v=63', 'icon.svg?v=63',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png',
-  'studio.css?v=62', 'engine.js?v=62', 'lcv-core.js?v=62', 'roman.js?v=62',
-  'synced.js?v=62', 'mp4mux.js?v=62', 'exporter.js?v=62', 'mood.js?v=62',
-  'app.js?v=62', 'agents-api.js?v=62', 'cipher-core.js?v=62',
-  'whisper-chain.js?v=62', 'transcript.js?v=62', 'bg-skills.js?v=62',
-  'bg-engine.js?v=62', 'keystore-fallback.js?v=62', 'agenttask-fallback.js?v=62',
+  'studio.css?v=63', 'engine.js?v=63', 'lcv-core.js?v=63', 'roman.js?v=63',
+  'synced.js?v=63', 'mp4mux.js?v=63', 'exporter.js?v=63', 'mood.js?v=63',
+  'app.js?v=63', 'agents-api.js?v=63', 'cipher-core.js?v=63',
+  'whisper-chain.js?v=63', 'transcript.js?v=63', 'bg-skills.js?v=63',
+  'bg-engine.js?v=63', 'keystore-fallback.js?v=63', 'agenttask-fallback.js?v=63',
   'presets.json'
 ];
 self.addEventListener('install', (e) => {

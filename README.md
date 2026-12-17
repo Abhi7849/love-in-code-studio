@@ -1,3 +1,10 @@
+## v63
+- </> **Programming language option:** Look section me **C / C++ / Python / JavaScript / Java** choose karo — default **C program**. Code bilkul programming jaisa lagega: `#include <stdio.h>` aur `int main(void) {` alag lines par, andar **proper indentation (4 spaces)**, har statement apni line par (`printf("hum tere bin\n");`), `return 0;` aur `}` bhi alag line. Python me `def song(you):`, Java me class + main ke andar double indent — sab sahi.
+- 📏 **Ek line me pura nahi:** ek code line me max **3 lyric words** — lambi line screen par ghusegi nahi, lyrics exact order me rahenge.
+- 🫧 **Bubble emoji toggle:** Look section me **Bubble emoji On/Off** — default **Off (emoji nahi)**. Chahiye toh On kar do, choice yaad rahegi. Task me "bubble on / emoji nahi" bolne par bhi wahi lagega.
+- 🐌 **Slow-mo + zoom effect:** camera dheere pan hoga, 10 second me smooth slow zoom-in phir zoom-out, beat par bhi naram slow zoom. Lyrics/audio timing exact wahi rahegi — sirf visual slow-mo hai, gaana slow nahi hoga.
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v62
 - 🕘 **Recent me sirf top 3 gaane:** search box ke neeche Recent me ab sabse naye **3 gaane** hi rahenge — list lambi nahi hogi. Purani list me 3 se zyada gaane hon toh woh bhi khud top 3 par trim ho jayegi, naya gaana select karne par sabse purana hat jayega.
 - Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.

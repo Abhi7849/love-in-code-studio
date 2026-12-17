@@ -150,7 +150,7 @@ function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
 const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
-            start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, fxManual: false, fxAuto: '', pickedStart: false, projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
+            start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, codeLang: ['c','cpp','python','javascript','java'].includes(localStorageGet('lcv_code_lang')) ? localStorageGet('lcv_code_lang') : 'c', bubbleOn: localStorageGet('lcv_bubble_emoji') === '1', bubbleManual: localStorageGet('lcv_bubble_emoji') !== null, fxManual: false, fxAuto: '', pickedStart: false, projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=35'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=63'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -237,12 +237,12 @@ const EFFECT_PROFILES = {
   attitude:  { template: 'attitude', preset: 'cyberpunk', label: '🖤 Attitude mass' },
   lofi:      { template: 'lofi',     preset: 'mac',       label: '🌙 Lo-fi chill' },
   energetic: { template: '',         preset: 'synthwave', label: '⚡ Energetic neon' },
-  trend:     { template: 'trend',    preset: 'trend',     label: '🐍 Python Trend' },
+  trend:     { template: 'trend',    preset: 'trend',     label: '</> C Program' },
 };
 function bestEffectsFor(mood) {
   const p = EFFECT_PROFILES[mood] || EFFECT_PROFILES.trend;
   return { mood: EFFECT_PROFILES[mood] ? mood : 'trend', template: p.template, preset: p.preset,
-           label: p.label, particles: true, typingSound: false, emojiPops: true };
+           label: p.label, particles: true, typingSound: false, emojiPops: false }; // v63 emoji nahi (bubble sirf toggle On par)
 }
 function applyBestEffects(mood, opts) {
   opts = opts || {};
@@ -253,6 +253,7 @@ function applyBestEffects(mood, opts) {
     if ($('fxparticles')) $('fxparticles').checked = fx.particles;
     if ($('fxtyping')) $('fxtyping').checked = fx.typingSound;
   }
+  if (!S.bubbleManual) setBubble(false); // default emoji nahi
   if (typeof autoDuet === 'function') autoDuet(S.songArtist, $('lyrics') ? $('lyrics').value : '');
   S.fxAuto = fx.label;
   return fx;
@@ -2122,6 +2123,23 @@ function duetDetect(artist, lyrics) {
   const labels = new Set([...l.matchAll(/^\s*\[([^\]]{2,30})\]\s*$/gm)].map((m) => m[1].trim().toLowerCase()));
   return labels.size >= 2;
 }
+// ---- v63: bubble emoji toggle (default Off) + programming language ----
+function markBubbleBtn() { const b = $('bubblebtn'); if (b) { b.textContent = '🫧 Bubble emoji: ' + (S.bubbleOn ? 'On' : 'Off'); b.classList.toggle('on', !!S.bubbleOn); } }
+function setBubble(on, manual) {
+  S.bubbleOn = !!on;
+  if (manual) { S.bubbleManual = true; localStorageSet('lcv_bubble_emoji', on ? '1' : '0'); }
+  markBubbleBtn();
+}
+const CODE_LANG_LABEL = { c: 'C', cpp: 'C++', python: 'Python', javascript: 'JavaScript', java: 'Java' };
+function markCodeLangBtns() {
+  document.querySelectorAll('#codelangbtns button').forEach((b) => b.classList.toggle('on', b.dataset.codelang === S.codeLang));
+}
+function setCodeLang(lang, manual) {
+  if (!CODE_LANG_LABEL[lang]) return;
+  S.codeLang = lang;
+  if (manual) localStorageSet('lcv_code_lang', lang);
+  markCodeLangBtns();
+}
 function markDuetBtn() { const b = $('duetbtn'); if (b) { b.textContent = '👥 Duet colour: ' + (S.duetOn ? 'On 💗💙' : 'Off'); b.classList.toggle('on', !!S.duetOn); } }
 function autoDuet(artist, lyrics) {
   if (!S.duetManual && duetDetect(artist, lyrics)) S.duetOn = true;
@@ -2343,10 +2361,10 @@ $('romanize').addEventListener('change', () => {
 
 // ---- extras: templates, aspect, watermark/intro/outro, particles ----
 const TEMPLATES = {
-  romantic: { preset: 'dracula', particles: true, intro: 'for you ❤️' },
+  romantic: { preset: 'dracula', particles: true, intro: 'for you' },
   sad:      { preset: 'nord', particles: true, intro: '' },
   attitude: { preset: 'cyberpunk', particles: true, intro: '' },
-  lofi:     { preset: 'mac', particles: true, intro: 'lo-fi nights 🌙' },
+  lofi:     { preset: 'mac', particles: true, intro: 'lo-fi nights' },
   // Instagram coding-trend method: blue gradient, tilted dark editor, song_name.py,
   // def song(you):, Python lyric lines, autocomplete, AssertionError: False inside code
   trend:    { preset: 'trend', particles: true, intro: '', outro: '', clearFx: true }
@@ -2426,7 +2444,7 @@ function updateOverlay(t) {
   // v37: pops Particles toggle se alag hamesha on (toggle band/collapsed
   // state me pops gayab ho jate the), aur timing ready na ho toh bhi
   // wordsEven fallback — jaise project banta hai, waise hi pops banein.
-  if (window.SongMood && SongMood.planPops) {
+  if (S.bubbleOn && window.SongMood && SongMood.planPops) { // v63 bubble toggle
     const words = relWords() || evenClipWords() || [];
     const moodText = [($('songname')||{}).value, ($('title')||{}).value, $('lyrics').value].join(' ');
     const mood = SongMood.detect(moodText).mood;
@@ -2633,7 +2651,7 @@ function buildProjectFor(preset) {
   if (!rel || !rel.length || !S.presets) return null;
   const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
   const { W, H } = aspectSize();
-  const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30 });
+  const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30, codeStyle: S.codeLang });
   if (layoutMode() === 'desktop') { mp.project.desktop = true; mp.project.style = Object.assign({}, mp.project.style || {}, { layout: 'ide', family: 'ide', cam: { tilt: { y: 0, x: 0, z: 0 }, baseTilt: { y: 0, x: 0, z: 0 }, drift: 0, shake: 0, kick: 0.3, punch: 0.038 }, font: { size: 40, lineH: 64, charsAcross: 34 } }); }
   mp.project.duet = !!S.duetOn; // v58 duet colours engine me
   LCVCore.attachTypingSchedule(mp.project, rel);
@@ -2826,7 +2844,7 @@ $('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
 
 // ---- Step 5 style variants: edit pasand nahi toh 5 style, jo achha wahi download ----
 const VARIANTS = [
-  { tpl: 'trend', preset: 'trend', name: '🐍 Python Trend' },
+  { tpl: 'trend', preset: 'trend', name: '</> C Program' },
   { tpl: 'romantic', preset: 'dracula', name: '❤️ Romantic' },
   { tpl: 'sad', preset: 'nord', name: '🥺 Sad' },
   { tpl: 'attitude', preset: 'cyberpunk', name: '🖤 Attitude' },
@@ -2909,6 +2927,14 @@ if ($('duetbtn')) $('duetbtn').addEventListener('click', () => {
   S.duetOn = !S.duetOn; S.duetManual = true; markDuetBtn(); rebuild();
   toast(S.duetOn ? '👥 Duet colour On — singer 1 💗 singer 2 💙' : '👥 Duet colour Off');
 });
+if ($('bubblebtn')) $('bubblebtn').addEventListener('click', () => {
+  setBubble(!S.bubbleOn, true); rebuild();
+  toast(S.bubbleOn ? '🫧 Bubble emoji On' : '🫧 Bubble emoji Off — emoji nahi aayega');
+});
+document.querySelectorAll('#codelangbtns button').forEach((b) => b.addEventListener('click', () => {
+  setCodeLang(b.dataset.codelang, true); rebuild();
+  toast('</> Programming language: ' + CODE_LANG_LABEL[S.codeLang] + ' — proper indentation, ek statement ek line');
+}));
 
 // ---- v58: cover thumbnail auto (reel ke liye PNG) ----
 function coverFileName() {
@@ -3069,7 +3095,7 @@ function editState() {
     startSec: Math.round(S.start || 0), durationSec: Math.round(S.len || 30),
     songDurationSec: Math.round(knownSongDur() || S.songDur || 0),
     particles: !!$('fxparticles').checked, typingSound: !!$('fxtyping').checked, effectsAuto: S.fxAuto || '',
-    duet: !!S.duetOn, projectReady: !!S.project,
+    duet: !!S.duetOn, bubbleEmoji: !!S.bubbleOn, codeLang: S.codeLang, slowMo: true, projectReady: !!S.project,
     projectSize: S.project ? S.project.width + 'x' + S.project.height : '',
   };
 }
@@ -3128,6 +3154,15 @@ function localEditPlan(task) {
   if (has('effect band', 'effects band', 'effects off', 'no effect', 'bina effect', 'simple video')) { plan.effects = 'off'; plan.particles = false; }
   if (has('typing sound', 'keyboard sound', 'type sound')) plan.typingSound = true;
   if (has('duet')) plan.duet = true;
+  // v63 programming language + bubble emoji (emoji nahi = default)
+  if (has('c++', 'cpp')) { plan.codeLang = 'cpp'; plan.codeLangExplicit = true; }
+  else if (has('javascript', 'java script', 'js program', 'js me', 'js mein')) { plan.codeLang = 'javascript'; plan.codeLangExplicit = true; }
+  else if (has('python')) { plan.codeLang = 'python'; plan.codeLangExplicit = true; }
+  else if (/\bjava\b/.test(t)) { plan.codeLang = 'java'; plan.codeLangExplicit = true; }
+  else if (has('c program', 'c language', 'c me', 'c mein', 'c code')) { plan.codeLang = 'c'; plan.codeLangExplicit = true; }
+  if (has('bubble band', 'bubble off', 'emoji band', 'emoji nahi', 'emoji nahin', 'no emoji', 'bina emoji', 'bina bubble')) { plan.bubble = false; plan.bubbleExplicit = true; }
+  else if (has('bubble on', 'bubble chahiye', 'emoji chahiye', 'bubble emoji on')) { plan.bubble = true; plan.bubbleExplicit = true; }
+  if (plan.effects === 'off' && !plan.bubbleExplicit) plan.bubble = false;
   const wm = String(task || '').match(/@[A-Za-z0-9._]{2,30}/);
   if (wm && has('watermark', 'naam', 'username', 'id')) plan.watermark = wm[0];
   const song = editSongFromTask(task);
@@ -3314,14 +3349,16 @@ async function applyEditPlan(rawPlan, opts) {
   }
   // 4) Quality + effects + text
   if ([480, 540, 720, 1080].includes(+plan.quality)) { setQuality(+plan.quality); applied.push('🎬 Quality: ' + plan.quality + 'p'); }
+  if (plan.codeLang && CODE_LANG_LABEL[plan.codeLang]) { setCodeLang(plan.codeLang, true); applied.push('</> Programming language: ' + CODE_LANG_LABEL[S.codeLang] + ' (proper indentation, ek statement ek line)'); }
   if (plan.effects === 'off') { if ($('fxparticles')) $('fxparticles').checked = false; S.fxAuto = ''; applied.push('✨ Effects band (simple video)'); }
   else if (plan.effects === 'auto-best' || plan.effects === undefined) {
     const fx = applyBestEffects(plan.mood || plan.template || S.mood, { force: true, keepLook: !!(plan.template || plan.preset) });
-    if (fx) applied.push('✨ Effects auto-best: ' + fx.label + ' (particles + emoji bubble' + (S.duetOn ? ' + duet colour' : '') + ')');
+    if (fx) applied.push('✨ Effects auto-best: ' + fx.label + ' (particles + slow-mo zoom' + (S.bubbleOn ? ' + bubble emoji' : ', emoji nahi') + (S.duetOn ? ' + duet colour' : '') + ')');
   }
   if (typeof plan.particles === 'boolean') { $('fxparticles').checked = plan.particles; applied.push('✨ Particles ' + (plan.particles ? 'On' : 'Off')); }
   if (typeof plan.typingSound === 'boolean') { $('fxtyping').checked = plan.typingSound; applied.push('⌨️ Typing sound ' + (plan.typingSound ? 'On' : 'Off')); }
   if (typeof plan.duet === 'boolean') { S.duetOn = plan.duet; S.duetManual = true; markDuetBtn(); applied.push('👥 Duet colour ' + (plan.duet ? 'On' : 'Off')); }
+  if (typeof plan.bubble === 'boolean') { setBubble(plan.bubble, true); applied.push('🫧 Bubble emoji ' + (plan.bubble ? 'On' : 'Off')); }
   if (typeof plan.roman === 'boolean' && $('romanize')) { $('romanize').checked = plan.roman; applied.push('🔤 English letters ' + (plan.roman ? 'On' : 'Off')); }
   [['intro', 'intro'], ['outro', 'outro'], ['watermark', 'wm'], ['title', 'title']].forEach(([k, id]) => {
     if (typeof plan[k] === 'string' && $(id)) { $(id).value = plan[k].slice(0, 40); applied.push('✍️ ' + k + ': ' + ($(id).value || '(khali)')); }
@@ -3354,7 +3391,7 @@ window.__lcvEditDirector = { state: editState, localPlan: localEditPlan, apply: 
 
 // ------------------------------------------------------------------ boot
 markMethod(); updateLyrNums();
-{ const savedRes = localStorageGet('lcv_res'); if (savedRes && $('res') && [...$('res').options].some((o) => o.value === savedRes)) $('res').value = savedRes; markQuality(); markDuetBtn(); renderRecentSongs(); } fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
+{ const savedRes = localStorageGet('lcv_res'); if (savedRes && $('res') && [...$('res').options].some((o) => o.value === savedRes)) $('res').value = savedRes; markQuality(); markDuetBtn(); markBubbleBtn(); markCodeLangBtns(); renderRecentSongs(); } fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
 loadPresets().then(() => { rebuild(); }).catch((e) => { console.error(e); $('pvempty').textContent = 'Could not load presets.json: ' + e.message; });
 window.__lcvApp = S; window.__lcvRebuild = rebuild; window.__lcvToast = toast;   // error-finder recovery hooks
 })();
@@ -3377,7 +3414,7 @@ const AGENTS = [
   { name: 'Checker/Verify', ico: '✔️', role: 'Verify Before Done — proof ke bina done nahi', skill: 'Kaam khol ke check karna, galti khud fix karna, proof dena', when: 'Har kaam ke end me, "ho gaya" sunne se pehle', ex: '"Website live hai kya, khol ke check karke batao"' },
   { name: 'Research', ico: '🔎', role: 'Jaankari dhundh ke sahi wala laata hai', skill: 'Search, compare, source check — afwah nahi, fact', when: 'Naya topic, best option, ya sahi jaankari chahiye', ex: '"Is gaane ke lyrics aur singer dhundho"' },
   { name: 'Coding', ico: '💻', role: 'Code likhta, fix karta, samjhata hai', skill: 'Python, C, JavaScript, website — chhota saaf code', when: 'Program banana, bug fix, ya code samajhna ho', ex: '"Linked list insert ka easy code banao"' },
-  { name: 'Best Editing', ico: '⭐', role: 'Reel/video edit ka master — khud apply karta hai, suggestions nahi', skill: 'Lyrics-in-code, beat sync, colour grade, 3D tilt editor look, autocomplete + AssertionError punchline, MP4 export', when: 'Koi bhi reel/edit banana ya purana edit reel jaisa karna ho', ex: '"Is gaane ko Python Trend reel jaisa banao"' },
+  { name: 'Best Editing', ico: '⭐', role: 'Reel/video edit ka master — khud apply karta hai, suggestions nahi', skill: 'Lyrics-in-code C/Python/Java program, proper indentation, ek statement ek line, slow-mo zoom, beat sync, MP4 export', when: 'Koi bhi reel/edit banana ya purana edit reel jaisa karna ho', ex: '"Is gaane ko C program reel jaisa banao, emoji nahi, slow mo zoom"' },
   { name: 'Memory', ico: '🧠', role: 'Purani baatein yaad rakhta hai', skill: 'Tumhari pasand, purane kaam aur rules yaad rakhna', when: 'Dobara explain nahi karna ho', ex: '"Meri pasand ke hisaab se banao, jaise pehle banaya tha"' },
   { name: 'Planner', ico: '🗓️', role: 'Plan aur steps banata hai', skill: 'Bade kaam ko order me lagana, pehle kya phir kya', when: 'Kaam bada ho ya time kam ho', ex: '"Aaj ke 3 best kaam order me batao"' },
   { name: 'Browser', ico: '🌐', role: 'Website par jaake kaam karta hai', skill: 'Site kholna, form, upload, live check', when: 'GitHub publish ya website par kuch karna ho', ex: '"Update live karke check karke batao"' },
@@ -3600,7 +3637,7 @@ if ($('agentgrid')) {
   // JSON galat ho — tab bhi local director edit laga deta hai.
   function isEditTask(task) {
     const t = String(task || '').toLowerCase();
-    return /(best editing|edit|reel|video|youtube|youtu|gaana|gana|song|lyrics|look|style|template|colour|color|best part|chorus|hook|1080|720|480|effect|preview|cover|thumbnail|duet|particle|duration|60s|30s|mp4|python trend|romantic|sad|attitude|lofi|lo-fi)/.test(t)
+    return /(best editing|edit|reel|video|youtube|youtu|gaana|gana|song|lyrics|look|style|template|colour|color|best part|chorus|hook|1080|720|480|effect|preview|cover|thumbnail|duet|particle|duration|60s|30s|mp4|python|java|javascript|c\+\+|c program|bubble|emoji|slow|zoom|indentation|romantic|sad|attitude|lofi|lo-fi)/.test(t)
       && !/(caption|hashtag)/.test(t);
   }
   function parsePlanJson(text) {
@@ -3621,6 +3658,9 @@ if ($('agentgrid')) {
     delete p.lyrics; // lyrics exact source se hi aayenge, LLM ke banaye nahi
     if (local && local.qualityExplicit) p.quality = local.quality; // user ne 480/720 bola toh LLM use badle nahi
     if (local && local.effects === 'off') { p.effects = 'off'; p.particles = false; }
+    if (local && local.codeLangExplicit) p.codeLang = local.codeLang;
+    if (local && local.bubbleExplicit) p.bubble = local.bubble;
+    else if (typeof p.bubble !== 'boolean') delete p.bubble; // emoji default nahi, LLM khud on na kare
     return p;
   }
   async function runEditTask(task, manual, out, btn) {
@@ -3637,7 +3677,7 @@ if ($('agentgrid')) {
       const st = dir.state();
       const system = 'Tum Love in Code Studio ke "Edit Director" skill ho. Tumhare paas asal editing controls hain: tumhara JSON plan page khud execute karta hai (gaana search, best part, look, quality, preview sab). ' +
         'KABHI mat bolo ki access nahi hai. Suggestions/steps list KABHI mat do. Sirf ek JSON object do, koi text nahi. ' +
-        'Schema: {"template":"romantic|sad|attitude|lofi|trend","preset":"trend|dracula|nord|cyberpunk|mac|synthwave|clean|glitch|light|gruvbox|monokai|pastel|terminal|matrix|amber|vim","layout":"phone|desktop","quality":1080,"effects":"auto-best","duration":"30|60|full","bestPart":true,"startSec":null,"endSec":null,"particles":true,"typingSound":false,"duet":false,"roman":true,"intro":"","outro":"","watermark":"","play":true} ' +
+        'Schema: {"template":"romantic|sad|attitude|lofi|trend","preset":"trend|dracula|nord|cyberpunk|mac|synthwave|clean|glitch|light|gruvbox|monokai|pastel|terminal|matrix|amber|vim","layout":"phone|desktop","quality":1080,"effects":"auto-best","duration":"30|60|full","bestPart":true,"startSec":null,"endSec":null,"particles":true,"typingSound":false,"duet":false,"bubble":false,"codeLang":"c|cpp|python|javascript|java","roman":true,"intro":"","outro":"","watermark":"","play":true} ' +
         'Sabko achha lage aisi top quality edit chuno: gaane ke mood wala look, effects hamesha auto-best select karo, 1080p (user 480p/chhota file bole toh 480), best part, saaf lyrics. Jo cheez user ne nahi maangi woh mat badlo (gaana/export/cover nahi).';
       const prompt = 'User task: ' + task + '\nAbhi ki state: ' + JSON.stringify(st) + '\nSirf JSON plan do.';
       for (const entry of entries) {
@@ -3738,7 +3778,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '62';
+  var APP_VERSION = '63';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3813,7 +3853,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=62', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=63', { updateViaCache: 'none' }).then(function (reg) {
       reg.update().catch(function () {});
       setInterval(function () { reg.update().catch(function () {}); }, 5 * 60 * 1000);
       reg.addEventListener('updatefound', function () {
@@ -3960,7 +4000,7 @@ if ($('agentgrid')) {
       check('export', make && !make.disabled ? 'Video download ready' : 'Video abhi ready nahi (gaana + lyrics aate hi ready hoga)', !!(make && !make.disabled), null),
       check('keys', 'Saved API keys safe (' + keysCount() + ')', true, null),
       check('recent', 'Recent songs history ready (' + (window.__lcvV58 ? window.__lcvV58.recentSongs().length : 0) + ' gaane)', true, null),
-      check('quality', 'Video quality ' + ((document.getElementById('res') || {}).value || '720') + 'p' + (app.duetOn ? ' · Duet colour On 💗💙' : ''), true, null),
+      check('quality', 'Video quality ' + ((document.getElementById('res') || {}).value || '720') + 'p · Language ' + (app.codeLang || 'c') + ' · Bubble emoji ' + (app.bubbleOn ? 'On' : 'Off') + (app.duetOn ? ' · Duet colour On 💗💙' : ''), true, null),
       check('sw', 'Background auto-update (service worker)', 'serviceWorker' in navigator, null)
     ];
     var applied = [];

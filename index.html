@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=62">
-<link rel="icon" href="icon.svg?v=62" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=62">
-<link rel="preload" as="script" href="engine.js?v=62">
-<link rel="preload" as="script" href="app.js?v=62">
+<link rel="manifest" href="manifest.json?v=63">
+<link rel="icon" href="icon.svg?v=63" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=63">
+<link rel="preload" as="script" href="engine.js?v=63">
+<link rel="preload" as="script" href="app.js?v=63">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v62</span>
+      <span class="local-badge" id="appversion" title="App version">v63</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
@@ -147,8 +147,8 @@
         <div class="editor" style="margin-top:10px">
           <div class="editor-bar">
             <span class="dot"></span><span class="dot"></span><span class="dot"></span>
-            <span class="editor-tab">main.py</span>
-            <span class="editor-tab">love.py</span>
+            <span class="editor-tab">main.c</span>
+            <span class="editor-tab">love.c</span>
             <span class="editor-file on">lyrics.txt</span>
             <span class="editor-stat" id="lyrstat"></span>
           </div>
@@ -197,9 +197,17 @@
           <button class="btn ghost" type="button" data-tpl="sad">🥺 Sad</button>
           <button class="btn ghost" type="button" data-tpl="attitude">🖤 Attitude</button>
           <button class="btn ghost" type="button" data-tpl="lofi">🌙 Lo-fi</button>
-          <button class="btn ghost" type="button" data-tpl="trend">🐍 Python Trend</button>
+          <button class="btn ghost" type="button" data-tpl="trend">&lt;/&gt; C Program</button>
         </div>
-        <div class="row" style="margin-top:12px"><button class="btn ghost" id="duetbtn" type="button">👥 Duet colour: Off</button></div>
+        <label class="l" style="margin-top:12px">Programming language</label>
+        <div class="row" id="codelangbtns" role="group" aria-label="Programming language" style="flex-wrap:wrap">
+          <button class="btn ghost on" type="button" data-codelang="c">C</button>
+          <button class="btn ghost" type="button" data-codelang="cpp">C++</button>
+          <button class="btn ghost" type="button" data-codelang="python">Python</button>
+          <button class="btn ghost" type="button" data-codelang="javascript">JavaScript</button>
+          <button class="btn ghost" type="button" data-codelang="java">Java</button>
+        </div>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" id="duetbtn" type="button">👥 Duet colour: Off</button><button class="btn ghost" id="bubblebtn" type="button">🫧 Bubble emoji: Off</button></div>
         <label class="l" for="layoutmode" style="margin-top:12px">Layout</label>
         <div class="row" id="layoutbtns" role="group" aria-label="Layout">
           <button class="btn ghost on" type="button" data-layout="phone">📱 Phone</button>
@@ -271,7 +279,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v62</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v63</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -298,7 +306,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v62</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v63</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -417,18 +425,18 @@
 <div id="toast" role="status" aria-live="polite"></div>
 <audio id="aud" preload="auto"></audio>
 
-<script defer src="engine.js?v=62"></script>
-<script defer src="lcv-core.js?v=62"></script>
-<script defer src="roman.js?v=62"></script>
-<script defer src="synced.js?v=62"></script>
-<script defer src="mp4mux.js?v=62"></script>
-<script defer src="exporter.js?v=62"></script>
-<script defer src="mood.js?v=62"></script>
-<script defer src="app.js?v=62"></script>
+<script defer src="engine.js?v=63"></script>
+<script defer src="lcv-core.js?v=63"></script>
+<script defer src="roman.js?v=63"></script>
+<script defer src="synced.js?v=63"></script>
+<script defer src="mp4mux.js?v=63"></script>
+<script defer src="exporter.js?v=63"></script>
+<script defer src="mood.js?v=63"></script>
+<script defer src="app.js?v=63"></script>
 <script>
 /* v26 speed: heavy/non-critical background scripts idle-load, UI pehle */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
-function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=62';sc.async=false;document.body.appendChild(sc);});}
+function load(){if(started)return;started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=63';sc.async=false;document.body.appendChild(sc);});}
 function idle(){('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
 document.addEventListener('pointerdown',function(e){if(e.target.closest&&e.target.closest('#advancedbox,#lyrtranscript,#transcriptgo,#asrgo,#lyrwhisper,#make'))load();},true);

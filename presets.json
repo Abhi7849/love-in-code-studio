@@ -4,8 +4,8 @@
   "presets": {
     "trend": {
       "extends": "clean",
-      "label": "Python Trend (reel style)",
-      "description": "Reel wala look: blue gradient par tilted dark editor, bade Python lines, def song(you):, autocomplete popup aur AssertionError: False punchline.",
+      "label": "C Program (reel style)",
+      "description": "Reel wala look: blue gradient par tilted dark editor, proper indentation wala program (C default, Python/Java bhi), ek statement ek line, slow-mo zoom.",
       "family": "trend", "layout": "bare", "dark": true,
       "bg": "#1b7fb8",
       "bgCss": "radial-gradient(120% 70% at 85% 0%, #dff4ff 0%, #7ec8ee 22%, rgba(126,200,238,0) 55%), linear-gradient(180deg,#0f6fae 0%,#35a6dd 34%,#8fd0f2 62%,#1d9bd8 100%)",
@@ -19,7 +19,7 @@
       "cam": {"tilt": {"y": 3.2, "x": 2.4, "z": 0.8}, "baseTilt": {"y": -17, "x": 13, "z": -3.5}, "drift": 3.5, "shake": 0, "kick": 0.45, "punch": 0.045},
       "chrome": {"lineNumbers": true, "terminalPanel": false},
       "defaults": {"camera": "short", "events": "none"},
-      "draft": {"wrapper": true, "ext": ".py", "python": true}
+      "draft": {"wrapper": true, "ext": ".c"}
     },
 
     "clean": {

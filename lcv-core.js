@@ -131,6 +131,7 @@
 
   function draftStory(allw, o) {
     const preset = o.preset || 'clean', start = o.start || 0, dur = o.dur == null ? null : o.dur;
+    const codeStyle = ['c','cpp','python','javascript','java'].includes(o.codeStyle) ? o.codeStyle : 'c'; // v63 language option, default C
     const title = o.title || 'song', audio = o.audio || 'song.mp3', seed = o.seed == null ? 7 : o.seed;
     const rnd = PyRandom(seed);
     const PD = o.presetDef || resolvePreset(o.presets, preset);
@@ -171,11 +172,13 @@
     let codeLines = [];
     groups.forEach((g, gNo) => {
       // v28: max 4 lyric words per code line so the full line fits on screen
-      const maxW = FAM === 'trend' ? 3 : 4; for (let a = 0; a < g.length; a += maxW) codeLines.push([g.slice(a, a + maxW), a > 0, gNo]);
+      // v63: ek line me pura mat likho — max 3 lyric words per code line,
+      // har statement apni alag line par (C program style).
+      const maxW = 3; for (let a = 0; a < g.length; a += maxW) codeLines.push([g.slice(a, a + maxW), a > 0, gNo]);
     });
     const merged = [];
     for (const [idx, cont, g] of codeLines) {
-      if (merged.length && idx.length === 1 && !cont && allw[idx[0]].start - allw[merged[merged.length - 1][0][merged[merged.length - 1][0].length - 1]].end < 0.9 && merged[merged.length - 1][0].length < 4) {
+      if (merged.length && idx.length === 1 && !cont && allw[idx[0]].start - allw[merged[merged.length - 1][0][merged[merged.length - 1][0].length - 1]].end < 0.9 && merged[merged.length - 1][0].length < 3) {
         const m = merged[merged.length - 1]; merged[merged.length - 1] = [m[0].concat(idx), m[1], m[2]]; continue;
       }
       merged.push([idx, cont, g]);
@@ -192,78 +195,47 @@
     codeLines.forEach(([idx, cont, gNo], k) => {
       if (k > 0) {
         const prevIdx = codeLines[k - 1][0];
-        if (allw[idx[0]].start - allw[prevIdx[prevIdx.length - 1]].end > 1.1 && !cont && FAM !== 'term') lines.push({ blank: true });
+        if (allw[idx[0]].start - allw[prevIdx[prevIdx.length - 1]].end > 1.1 && !cont) lines.push({ blank: true });
       }
-      // Exact lyrics, presented as code (not a paragraph): fixed syntax around
-      // the unchanged lyric words/order. No random/generated lyric words.
-      const lyricChunks = idx.map((wi, j) => ({ text: allw[wi].w + (j < idx.length - 1 ? ' ' : ''), w: [wi, wi] }));
-      // Full coding syntax around exact lyric words: def/()/:/quotes/brackets/
-      // =/./commas/# comments + indent levels. Deterministic pattern cycle.
-      let pre, post, indent = cont ? 2 : 1 + (k % 2);
-      const pat = FAM === 'trend' ? (k + 1) % 5 : k % 5; // reel order: for -> call("..") -> if -> # -> i.method(you)
-      if (FAM === 'trend') {
-        // REEL-EXACT (Logosi DgrGWx5u74e, inspected frame-by-frame):
-        // lyrics are NOT in quotes and NOT a paragraph. Every lyric word,
-        // in exact order, becomes snake_case code identifiers:
-        //   def love_me_not(you):
-        //       for all_this_time in thinking:
-        //           strong_enough("to sink in")
-        //       # oh, no...
-        //       i.dont_need(you)   + red squiggle + AssertionError: False
-        //       return i.miss(you)  + autocomplete miss/move_on/mute
-        // Structural words only: def/i/you/for/in/if/return. No lyric
-        // word is dropped, added or reordered.
-        const sw = (wi) => strip(allw[wi]).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '') || 'you';
-        const seg = (a, b, joiner) => idx.slice(a, b).map((wi, j) => ({ text: (j ? joiner : '') + sw(wi), w: [wi, wi] }));
-        const segWords = (a, b) => idx.slice(a, b).map((wi, j) => ({ text: (j ? ' ' : '') + strip(allw[wi]), w: [wi, wi] }));
-        const n = idx.length, isLast = k === nTotal - 1;
-        const lineText = sOf(W(idx));
-        const neg = NEG.test(lineText) && errUsed < 2;
-        let chunks2, error = null;
-        indent = cont ? 2 : 1;
-        if (isLast) {
-          const cut = Math.min(2, n);
-          chunks2 = [{ text: 'return i.' }, ...seg(0, cut, '_'), { text: '(' },
-            ...(n > cut ? seg(cut, n, '_') : [{ text: 'you' }]), { text: ')' }];
-        } else if (neg) {
-          errUsed++;
-          const cut = Math.min(3, n);
-          chunks2 = [{ text: 'i.' }, ...seg(0, cut, '_').map((c) => ({ ...c, err: true })), { text: '(' },
-            ...(n > cut ? seg(cut, n, '_') : [{ text: 'you' }]), { text: ')' }];
-          error = 'AssertionError: False';
-        } else if (pat === 1 && n >= 3) {
-          const cut = n - 1;
-          chunks2 = [{ text: 'for ' }, ...seg(0, cut, '_'), { text: ' in ' }, ...seg(cut, n, '_'), { text: ':' }];
-        } else if (pat === 2 && n >= 3) {
-          const cut = Math.min(2, n - 1);
-          indent = cont ? 2 : 1;
-          chunks2 = [...seg(0, cut, '_'), { text: '("' }, ...segWords(cut, n), { text: '")' }];
-        } else if (pat === 3 && n >= 2) {
-          const cut = Math.min(2, n);
-          chunks2 = [{ text: 'if i.' }, ...seg(0, cut, '_'), { text: '(' },
-            ...(n > cut ? seg(cut, n, '_') : [{ text: 'you' }]), { text: '):' }];
-        } else if (pat === 4 && n <= 3) {
-          chunks2 = [{ text: '# ' }, ...segWords(0, n), { text: '...' }];
-        } else {
-          const cut = Math.min(2, n);
-          chunks2 = [{ text: 'i.' }, ...seg(0, cut, '_'), { text: '(' },
-            ...(n > cut ? seg(cut, n, '_') : [{ text: 'you' }]), { text: ')' }];
-        }
-        lines.push(error ? { indent, chunks: chunks2, error } : { indent, chunks: chunks2 });
-        return;
-      } else if (FAM === 'term') { pre = 'echo "'; post = '"  # lyric'; indent = 0; }
-      else if (FAM === 'glitch') {
-        if (pat % 2) { pre = 'lyrics.push("'; post = '");  // lyric'; }
-        else { pre = 'console.log("'; post = '");'; }
-      } else {
-        if (pat === 0) { pre = 'const lyrics=["'; post = '"];'; }
-        else if (pat === 1) { pre = 'lyrics.push("'; post = '");'; }
-        else if (pat === 2) { pre = 'you={lyric:"'; post = '",ok:true};'; }
-        else if (pat === 3) { pre = 'console.log(`'; post = '`);'; }
-        else { pre = 'return ["'; post = '"];'; }
+      // v63 programming language option: exact lyrics, ek statement ek
+      // line, proper indentation (4 spaces per level), koi emoji nahi.
+      //   C:      printf("hum tere bin\n");   (main ke andar, indent 1)
+      //   C++:    std::cout << "hum tere bin" << std::endl;
+      //   Python: print("hum tere bin")        (def ke andar, indent 1)
+      //   JS:     console.log("hum tere bin");
+      //   Java:   System.out.println("hum tere bin"); (class+main, indent 2)
+      const segWords = (a, b) => idx.slice(a, b).map((wi, j) => ({ text: (j ? ' ' : '') + strip(allw[wi]), w: [wi, wi] }));
+      const n = idx.length;
+      const pat = k % 4;
+      let chunks2;
+      const indent = codeStyle === 'java' ? 2 : 1;
+      if (codeStyle === 'cpp') {
+        if (pat === 0) chunks2 = [{ text: 'std::cout << "' }, ...segWords(0, n), { text: '" << std::endl;' }];
+        else if (pat === 1) chunks2 = [{ text: 'std::cout << "' }, ...segWords(0, n), { text: '\\n";' }];
+        else if (pat === 2) chunks2 = [{ text: 'lyric = "' }, ...segWords(0, n), { text: '";' }];
+        else chunks2 = [{ text: '// ' }, ...segWords(0, n)];
+      } else if (codeStyle === 'python') {
+        if (pat === 0) chunks2 = [{ text: 'print("' }, ...segWords(0, n), { text: '")' }];
+        else if (pat === 1) chunks2 = [{ text: 'lyric = "' }, ...segWords(0, n), { text: '"' }];
+        else if (pat === 2) chunks2 = [{ text: 'print(f"' }, ...segWords(0, n), { text: '")' }];
+        else chunks2 = [{ text: '# ' }, ...segWords(0, n)];
+      } else if (codeStyle === 'javascript') {
+        if (pat === 0) chunks2 = [{ text: 'console.log("' }, ...segWords(0, n), { text: '");' }];
+        else if (pat === 1) chunks2 = [{ text: 'lyrics.push("' }, ...segWords(0, n), { text: '");' }];
+        else if (pat === 2) chunks2 = [{ text: 'you.say("' }, ...segWords(0, n), { text: '");' }];
+        else chunks2 = [{ text: '// ' }, ...segWords(0, n)];
+      } else if (codeStyle === 'java') {
+        if (pat === 0) chunks2 = [{ text: 'System.out.println("' }, ...segWords(0, n), { text: '");' }];
+        else if (pat === 1) chunks2 = [{ text: 'lyric = "' }, ...segWords(0, n), { text: '";' }];
+        else if (pat === 2) chunks2 = [{ text: 'System.out.print("' }, ...segWords(0, n), { text: '\\n");' }];
+        else chunks2 = [{ text: '// ' }, ...segWords(0, n)];
+      } else { // c (default)
+        if (pat === 0) chunks2 = [{ text: 'printf("' }, ...segWords(0, n), { text: '\\n");' }];
+        else if (pat === 1) chunks2 = [{ text: 'puts("' }, ...segWords(0, n), { text: '");' }];
+        else if (pat === 2) chunks2 = [{ text: 'printf("%s\\n", "' }, ...segWords(0, n), { text: '");' }];
+        else chunks2 = [{ text: '// ' }, ...segWords(0, n)];
       }
-      const chunks = [{ text: pre }, ...lyricChunks, { text: post }];
-      lines.push({ indent, chunks });
+      lines.push({ indent, chunks: chunks2 });
     });
 
     // Autocomplete look only: suggestions are the next exact lyric words
@@ -276,17 +248,36 @@
       if (!nextWords.length) return;
       events.push({ type: 'autocomplete', t: Math.max(0.4, allw[wi].start - start), dur: 1.9,
         items: nextWords.map((w, j) => ({ label: w.toLowerCase().replace(/[^a-z0-9]+/g, '_'), detail: j === 0 ? '(you)' : '(from_you)' })),
-        footer: 'method · ' + (FAM === 'trend' ? snakeTitle(title) + '.py' : camel(title) + (PD.draft && PD.draft.ext || '.ts')) });
+        footer: 'function · ' + snakeTitle(title) + ({ c: '.c', cpp: '.cpp', python: '.py', javascript: '.js', java: '.java' }[codeStyle]) });
     });
-    const fname = camel(title);
+    const fname = snakeTitle(title);
     const story = { preset, title, audio: { file: audio.split(/[\\/]/).pop(), start }, size: { width: 1080, height: 1920, fps: 30 }, lines };
     if (dur) story.audio.duration = dur;
-    const draft = PD.draft || {}, ext = draft.ext || '.ts';
-    if (draft.python) Object.assign(story, { file: snakeTitle(title) + '.py', wrapper: { head: `def ${snakeTitle(title)}(you):`, tail: '' } });
-    else if (draft.wrapper) Object.assign(story, { file: fname + ext, folder: 'PROJECT', branch: 'main', otherTab: 'index' + ext, wrapper: { head: `async function ${fname}(you) {`, tail: '}' } });
-    else if (FAM === 'glitch') Object.assign(story, { file: 'note_to_self.js', folder: 'PROJECT', branch: 'main', otherTab: 'lyrics.txt', wrapper: { head: `async function ${fname}(you) {`, tail: '}' } });
-    else if (FAM === 'term') Object.assign(story, { file: 'zsh', wrapper: null });
-    else Object.assign(story, { file: fname + ext, folder: 'PROJECT', branch: 'main', otherTab: 'lyrics.txt', wrapper: { head: `async function ${fname}(you) {`, tail: '}' } });
+    // v63: language ke hisaab se pura program — header, body indent,
+    // return aur closing brace sab apni-apni line par.
+    const LANG = {
+      c: { file: fname + '.c',
+           headLines: ['#include <stdio.h>', '', 'int main(void) {'],
+           tailLines: [{ text: 'return 0;', indent: 1 }, { text: '}', indent: 0 }] },
+      cpp: { file: fname + '.cpp',
+           headLines: ['#include <iostream>', '#include <string>', '', 'int main() {',
+                       { text: 'std::string lyric;', indent: 1 }],
+           tailLines: [{ text: 'return 0;', indent: 1 }, { text: '}', indent: 0 }] },
+      python: { file: fname + '.py',
+           headLines: ['def ' + fname + '(you):'],
+           tailLines: [{ text: 'return you', indent: 1 }] },
+      javascript: { file: fname + '.js',
+           headLines: ['function ' + fname + '(you) {', { text: 'const lyrics = [];', indent: 1 }],
+           tailLines: [{ text: 'return lyrics;', indent: 1 }, { text: '}', indent: 0 }] },
+      java: { file: 'Song.java',
+           headLines: ['public class Song {',
+                       { text: 'public static void main(String[] args) {', indent: 1 },
+                       { text: 'String lyric = "";', indent: 2 }],
+           tailLines: [{ text: '}', indent: 1 }, { text: '}', indent: 0 }] },
+    }[codeStyle];
+    Object.assign(story, { file: LANG.file, folder: 'PROJECT', branch: 'main', otherTab: 'lyrics.txt',
+      codeStyle, slowMo: true,
+      wrapper: { headLines: LANG.headLines, tailLines: LANG.tailLines } });
     if (events.length) story.events = events;
     return story;
   }
@@ -385,7 +376,11 @@
     const hasPanel = pd.layout === 'ide' && ((pd.chrome || {}).terminalPanel !== false);
     let terminal = story.terminal;
     if (terminal == null && hasPanel) {
-      terminal = { cmd: 'node play.js', lines: [
+      terminal = { cmd: ({ c: 'gcc ' + story.file + ' -o song && ./song',
+        cpp: 'g++ ' + story.file + ' -o song && ./song',
+        python: 'python3 ' + story.file,
+        javascript: 'node ' + story.file,
+        java: 'javac Song.java && java Song' }[story.codeStyle] || 'node play.js'), lines: [
         { t: duration - 3.0, text: '♪ now playing: ' + (story.title || 'untitled'), cls: 'dim' },
         { t: duration - 2.2, text: 'process exited with code 0', cls: 'ok' }] };
     }
@@ -395,7 +390,7 @@
         preset, presetDef: pd, width, height, fps, duration,
         audio: { file: ((story.audio || {}).file) || 'song.mp3', start: offset },
         title: nz(story.title), file: nz(story.file), folder: nz(story.folder), branch: nz(story.branch), otherTab: nz(story.otherTab),
-        wrapper: nz(story.wrapper),
+        wrapper: nz(story.wrapper), codeStyle: nz(story.codeStyle), slowMo: !!story.slowMo,
         intro: story.intro || { t0: 0.2, t1: Math.max(0.6, firstStart - 0.25) },
         lines, camera, events, terminal: nz(terminal),
         watermark: nz(story.watermark), beats: (story.beats && story.beats.length) ? story.beats : (() => { const bs=[]; for (const l of lines) { if (l.blank||!l.chunks) continue; for (const c of l.chunks) { if (c.w!=null && c.t0!=null && (!bs.length || c.t0-bs[bs.length-1]>=0.42)) bs.push(round2(c.t0)); } } return bs; })(), style: nz(story.style)
@@ -914,8 +909,8 @@
   // ------------------------------------------------------------------ one call for the app
   // words: [{w,start,end,line}] in SONG time (clip start already added), returns project JSON for LCV.create
   function makeProject(opts) {
-    const { words, presets, preset, start, dur, title, width, height, fps } = opts;
-    const story = draftStory(words, { presets, preset, start, dur, title: title || 'song', audio: 'song.mp3', seed: 7 });
+    const { words, presets, preset, start, dur, title, width, height, fps, codeStyle } = opts;
+    const story = draftStory(words, { presets, preset, start, dur, title: title || 'song', audio: 'song.mp3', seed: 7, codeStyle });
     if (width && height) story.size = { width, height, fps: fps || 30 };
     const built = buildProject(story, words, presets);
     return { story, project: built.project, warnings: built.warnings };

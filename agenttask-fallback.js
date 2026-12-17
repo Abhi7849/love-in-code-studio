@@ -42,7 +42,11 @@
       var dur = /60\s*(s|sec)/.test(t) ? '60' : /pura|full/.test(t) ? 'full' : '30';
       var db = document.querySelector('#durbtns button[data-dur="' + dur + '"]');
       if (db) { db.click(); done.push('⏱️ Duration: ' + dur + (dur === 'full' ? '' : 's') + ' (best part)'); }
-      var fp = document.getElementById('fxparticles'); if (fp) { fp.checked = !/(particle|effect).*(band|off)/.test(t); done.push('✨ Effects auto-best: ' + tpl + ' look + particles ' + (fp.checked ? 'On' : 'Off') + ' + emoji bubble'); }
+      var fp = document.getElementById('fxparticles'); if (fp) { fp.checked = !/(particle|effect).*(band|off)/.test(t); done.push('✨ Effects auto-best: ' + tpl + ' look + particles ' + (fp.checked ? 'On' : 'Off') + ' + slow-mo zoom'); }
+      var lang = /c\+\+|cpp/.test(t) ? 'cpp' : /javascript/.test(t) ? 'javascript' : /python/.test(t) ? 'python' : /\bjava\b/.test(t) ? 'java' : /c program|c language/.test(t) ? 'c' : '';
+      if (lang) { var lb = document.querySelector('#codelangbtns button[data-codelang="' + lang + '"]'); if (lb) { lb.click(); done.push('</> Programming language: ' + lang); } }
+      var bub = document.getElementById('bubblebtn');
+      if (bub) { var wantBub = /bubble on|emoji chahiye/.test(t); var isOn = /:\s*On/.test(bub.textContent); if (wantBub !== isOn) bub.click(); done.push('🫧 Bubble emoji ' + (wantBub ? 'On' : 'Off')); }
       if (manual) { var pv = document.getElementById('s5'); if (pv) pv.scrollIntoView({ behavior: 'smooth', block: 'center' });
         var play = document.getElementById('play'); if (play && !play.disabled) setTimeout(function () { play.click(); }, 300);
         done.push('▶️ Preview play kar diya'); }
