@@ -1,1 +1,1 @@
-{"version": "75", "note": "v75: video hamesha 30s+ — trending hook ki asal lambai (37s hook toh 37s video), hook chhota ho toh aas-paas ki lines se 30s pura; manual duration hamesha jeetega; saved keys waise ke waise"}
+{"version": "76", "note": "v76: 29s end-clamp fix — clip gaane ke end se aage jaye toh len nahi katega, start peeche shift hoga; video hamesha 30s+ (29.x s gaane par bhi 30s); saved keys waise ke waise"}

@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=75'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=76'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -390,12 +390,14 @@ async function loadAudioFile(f) {
   aud.src = URL.createObjectURL(f);
   const base = f.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim();
   $('title').value = base.slice(0, 28) || 'song';
-  $('start').max = Math.max(0, Math.floor(S.songDur - 10));
-  $('len').max = Math.max(10, Math.floor(S.songDur));
+  $('start').max = Math.max(10, Math.ceil(S.songDur));
+  $('len').max = Math.max(10, Math.ceil(S.songDur));
   // v26: user ne 60s/full chuna hai toh file load par 30s par reset NAHI hoga
-  const wantLen = S.durMode === 'full' ? Math.floor(S.songDur)
-    : S.durMode === 'custom' ? Math.min(S.len || 30, Math.floor(S.songDur)) // v42 custom hissa mp3 load par bhi
-    : Math.min(+(S.durMode || 30) || 30, Math.floor(S.songDur));
+  // v76: floor(songDur) hata diya — 29.x s ke gaane par wahi len ko 29s
+  // kar raha tha. End clamp ab clampClip se: start peeche, len 30s+ wahi.
+  const wantLen = S.durMode === 'full' ? S.songDur
+    : S.durMode === 'custom' ? (S.len || 30) // v42 custom hissa mp3 load par bhi
+    : (+(S.durMode || 30) || 30);
   S.len = Math.max(10, wantLen);
   // v40: lyrics pehle select hue (synced best clip S.start par hai) toh mp3
   // load par start 0 par reset mat karo — warna audio shuru se, lyrics beech se.
@@ -475,6 +477,12 @@ function applyTrendingSegment() {
     }
     return null;
   }
+  // v76: asal audio duration known (integer) duration se chhota ho toh
+  // end clamp len nahi kaatega — start peeche shift, len 30s+ wahi.
+  if (S.buf && S.songDur > 0 && window.SyncedLyrics.clampClip) {
+    const fit = SyncedLyrics.clampClip(seg.start, seg.len, S.songDur, 30);
+    seg.start = fit.start; seg.len = fit.len; seg.end = Math.round((fit.start + fit.len) * 10) / 10;
+  }
   S.trendingSeg = seg; S.trendingSegKey = key;
   S.start = seg.start; S.len = seg.len; S.durMode = 'custom'; S.pickedStart = true;
   if ($('start')) $('start').value = S.start;
@@ -547,16 +555,27 @@ function updateRanges() {
     S.len = S.durMode === 'full' ? Math.max(10, kd || S.len || 30)
       : S.durMode === 'custom' ? Math.max(5, S.len || 30)
       : Math.max(10, +(S.durMode || 30) || 30);
-    if (kd > 0 && S.len > kd) S.len = Math.max(5, kd);
     if (S.durMode === 'full') S.start = 0;
-    else if (kd > S.len) S.start = Math.max(0, Math.min(S.start || 0, kd - S.len));
-    else S.start = Math.max(0, S.start || 0);
+    else if (kd > 0 && window.SyncedLyrics && SyncedLyrics.clampClip) {
+      // v76 end clamp: len kaato mat, start peeche — 30s kabhi 29 nahi
+      const fit = SyncedLyrics.clampClip(S.start || 0, S.len, kd, S.trendingPart ? 30 : 0);
+      S.start = fit.start; S.len = Math.max(5, fit.len);
+    } else S.start = Math.max(0, S.start || 0);
     $('start').max = Math.max(100, kd > S.len ? kd - S.len : S.start);
     $('len').max = Math.max(600, kd || 0);
     $('len').value = S.len; $('start').value = S.start;
   } else {
     S.start = +$('start').value; S.len = +$('len').value;
-    if (S.start + S.len > S.songDur) { S.len = Math.max(5, Math.floor(S.songDur - S.start)); $('len').value = S.len; }
+    $('start').max = Math.max(10, Math.ceil(S.songDur));
+    $('len').max = Math.max(10, Math.ceil(S.songDur));
+    // v76: pehle yaha floor(songDur-start) len ko 30 -> 29 kar deta tha
+    // (segment end ke paas ho / audio known duration se chhota ho).
+    // Ab start peeche shift hoga, len wahi rahega — hamesha 30s+.
+    if (window.SyncedLyrics && SyncedLyrics.clampClip) {
+      const fit = SyncedLyrics.clampClip(S.start, S.len, S.songDur, S.trendingPart ? 30 : 0);
+      S.start = fit.start; S.len = Math.max(5, fit.len);
+    } else if (S.start + S.len > S.songDur) S.start = Math.max(0, S.songDur - S.len);
+    $('start').value = S.start; $('len').value = S.len;
   }
   $('startv').textContent = fmt(S.start); $('lenv').textContent = S.len + ' s';
   // v42: Kahan se/tak box hamesha chune hisse se sync (type karte waqt nahi)
@@ -1156,7 +1175,7 @@ function setDuration(mode) {
   S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
   if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (!S.pickedStart && syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); else if (S.pickedStart && kd > S.len) S.start = Math.max(0, Math.min(S.start, kd - S.len)); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); rebuild(); scheduleAuto(); return; }
-  const len = mode === 'full' ? Math.floor(S.songDur) : Math.min(+mode, Math.floor(S.songDur));
+  const len = mode === 'full' ? S.songDur : +mode; // v76 floor hata diya, clamp updateRanges karega
   S.len = Math.max(10, len);
   // v40: user ne hissa chuna hai toh 30/60 badalne par wahi start rahega
   S.start = mode === 'full' ? 0 : S.pickedStart ? Math.max(0, Math.min(S.start, Math.max(0, S.songDur - S.len))) : bestStartFor(S.len);
@@ -4063,7 +4082,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '75';
+  var APP_VERSION = '76';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -4154,7 +4173,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=75', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=76', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

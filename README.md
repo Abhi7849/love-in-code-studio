@@ -2,6 +2,10 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v76
+- 🩹 **29s end-clamp fix:** trending hissa gaane ke end ke paas ho, ya asal audio known duration se thoda chhota ho, toh pehle video **30s se kat kar 29s** ho jata tha. Ab end par **len nahi katega — start peeche shift hoga**, video hamesha **30s+** rahega. Gaana khud 29.x second ka ho toh bhi video 30s ka banega.
+- Frontend same simple, desktop default same, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v75
 - ⏱️ **Video hamesha 30s+:** trending video ab kabhi 30 second se kam nahi banega. Trending hook **37s ka hai toh video 37s** ka, hook **21s ka hai toh aas-paas ka music/lines jod kar 30s pura** hoga (hook beech me rahega). Zyada-se-zyada 60s. Gaana khud 30s se chhota ho toh pura gaana hi lagega.
 - ✋ Manual duration/hissa user khud badle toh wahi jeetega, trending auto band ho jayega.

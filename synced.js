@@ -129,7 +129,7 @@
     return Math.round(best * 10) / 10;
   }
 
-  // v75: trending hissa kitna lamba hai, video utna hi — par hamesha
+  // v76 (v75 rule + end-clamp fix): trending hissa kitna lamba hai, video utna hi — par hamesha
   // 30s+ (Abhishek: "video hamesha 30s+ hii hona chahiye"). Hook 37s ka
   // toh video 37s, hook 21s ka toh aas-paas ki lines jod kar 30s pura.
   // Trending part = hook/chorus: jo lines gaane me baar-baar aati hain
@@ -180,9 +180,17 @@
           if (end > dur) { end = dur; start = Math.max(0, end - minLen); }
         } else { start = 0; end = dur; }
       }
-      const len = Math.round((end - start) * 2) / 2;
+      // v76 end-clamp: rounding len ko neeche (30 -> 29.5/29) kabhi nahi
+      // karega — len upar round, start neeche round, aur start+len gaane
+      // ke end se aage jaye toh start peeche shift, len wahi 30s+ rahega.
+      let len = Math.ceil((end - start) * 2 - 1e-9) / 2;
+      if (dur >= minLen) len = Math.max(minLen, Math.min(len, maxLen));
+      else len = Math.min(len, dur);
+      start = Math.floor(start * 10) / 10;
+      if (start + len > dur) start = Math.max(0, Math.floor((dur - len) * 10) / 10);
+      if (start + len > dur) len = Math.max(0, Math.floor((dur - start) * 2) / 2); // gaana hi chhota
       const hookLines = rows.slice(a, b + 1).filter((r) => r.hook).length;
-      return { start: Math.round(start * 10) / 10, end: Math.round((start + len) * 10) / 10,
+      return { start, end: Math.round((start + len) * 10) / 10,
         len, lineStart: a, lineEnd: b, lines: b - a + 1, hookLines, reason };
     };
     const fit = (a, b, reason) => {
@@ -259,12 +267,26 @@
     }
     return best && (best.len >= minLen || dur < minLen) ? best : null;
   }
+  // v76: clip gaane ke end se aage jaye toh LEN KAATO MAT (wahi 30s ko
+  // 29s bana raha tha — floor(songDur-start)). Start peeche shift karo,
+  // len wahi rahega. Gaana 29.x s ka ho aur len 30s+ chahiye toh video
+  // 30s hi banega (aakhir me <1s halki khamoshi, exporter pad karta hai);
+  // gaana usse bhi chhota ho toh pura gaana hi max hai.
+  function clampClip(start, len, dur, minLen) {
+    start = Math.max(0, +start || 0); len = Math.max(0, +len || 0);
+    if (!(dur > 0)) return { start, len };
+    if (minLen > 0 && dur >= 29) len = Math.max(len, minLen);
+    const effDur = dur >= 29 && dur < 30 && len >= 30 ? 30 : dur;
+    if (len > effDur) len = effDur;
+    if (start + len > effDur) start = Math.max(0, effDur - len);
+    return { start: Math.round(start * 10) / 10, len: Math.round(len * 10) / 10 };
+  }
   function fullDuration(lines) {
     if (!lines || !lines.length) return 0;
     const l = lines[lines.length - 1];
     return Math.ceil((l.end && l.end > l.t ? l.end : l.t + 4));
   }
-  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, trendingSegment, fullDuration };
+  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, trendingSegment, clampClip, fullDuration };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SyncedLyrics = api;
 })(typeof window !== 'undefined' ? window : globalThis);
