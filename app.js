@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=69'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=70'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -2461,7 +2461,8 @@ document.querySelectorAll('#templates button').forEach((b) => b.addEventListener
   if (t.outro && !$('outro').value) $('outro').value = t.outro;
   markPreset(); rebuild();
 }));
-function layoutMode() { const el = $('layoutmode'); return el && el.value === 'desktop' ? 'desktop' : 'phone'; }
+// v70: normally hamesha Desktop mode; Phone sirf user ke select karne par.
+function layoutMode() { const el = $('layoutmode'); return el && el.value === 'phone' ? 'phone' : 'desktop'; }
 function aspectSize() {
   const base = +$('res').value, a = layoutMode() === 'desktop' ? '16:9' : $('aspect').value;
   if (a === '1:1') return { W: base, H: base };
@@ -3228,8 +3229,9 @@ function localEditPlan(task) {
   const plan = { quality: 1080, roman: true, bestPart: true, play: true, effects: 'auto-best' };
   // v67: effect/typing/indentation sab Logosi reel jaisa hi — mood jo bhi ho, look trend hi rahega
   plan.template = 'trend'; plan.preset = 'trend'; plan.codeLang = 'python'; plan.particles = false;
-  if (has('desktop', '16:9', 'landscape', 'computer')) plan.layout = 'desktop';
-  else if (has('phone', '9:16', 'reel', 'shorts', 'vertical')) plan.layout = 'phone';
+  // v70: default hamesha Desktop; Phone sirf saaf bolne/select karne par (sirf 'reel' shabd se nahi).
+  plan.layout = 'desktop';
+  if (has('phone', '9:16', 'shorts', 'vertical')) plan.layout = 'phone';
   if (has('720')) { plan.quality = 720; plan.qualityExplicit = true; }
   if (has('1080', 'top quality', 'best quality', 'hd', 'quality top')) plan.quality = 1080;
   if (has('480', 'chhota file', 'chota file', 'small file', 'data saver', 'kam data', 'low quality')) { plan.quality = 480; plan.qualityExplicit = true; }
@@ -3494,7 +3496,7 @@ window.__lcvEditDirector = { state: editState, localPlan: localEditPlan, apply: 
 
 
 // ------------------------------------------------------------------ boot
-markMethod(); updateLyrNums();
+markMethod(); updateLyrNums(); applyLayoutMode(); // v70: khulte hi Desktop default
 { const savedRes = localStorageGet('lcv_res'); if (savedRes && $('res') && [...$('res').options].some((o) => o.value === savedRes)) $('res').value = savedRes; markQuality(); markDuetBtn(); markBubbleBtn(); markCodeLangBtns(); renderRecentSongs(); } fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
 loadPresets().then(() => { rebuild(); }).catch((e) => { console.error(e); $('pvempty').textContent = 'Could not load presets.json: ' + e.message; });
 window.__lcvApp = S; window.__lcvRebuild = rebuild; window.__lcvToast = toast;   // error-finder recovery hooks
@@ -3767,6 +3769,7 @@ if ($('agentgrid')) {
     if (local && local.qualityExplicit) p.quality = local.quality; // user ne 480/720 bola toh LLM use badle nahi
     if (local && local.effects === 'off') { p.effects = 'off'; p.particles = false; }
     p.template = 'trend'; p.preset = 'trend'; p.codeLang = 'python'; p.particles = false; // v67 LLM bhi reel style se bahar nahi jayega
+    p.layout = (local && local.layout === 'phone') ? 'phone' : 'desktop'; // v70 LLM default ko Phone nahi karega
     if (local && local.bubbleExplicit) p.bubble = local.bubble;
     else if (typeof p.bubble !== 'boolean') delete p.bubble; // emoji default nahi, LLM khud on na kare
     return p;
@@ -3786,7 +3789,7 @@ if ($('agentgrid')) {
       const system = 'Tum Love in Code Studio ke "Edit Director" skill ho. Tumhare paas asal editing controls hain: tumhara JSON plan page khud execute karta hai (gaana search, best part, look, quality, preview sab). ' +
         'KABHI mat bolo ki access nahi hai. Suggestions/steps list KABHI mat do. Sirf ek JSON object do, koi text nahi. ' +
         'Schema: {"template":"trend","preset":"trend","layout":"phone|desktop","quality":1080,"effects":"auto-best","duration":"30|60|full","bestPart":true,"startSec":null,"endSec":null,"particles":false,"typingSound":false,"duet":false,"bubble":false,"codeLang":"python","roman":true,"intro":"","outro":"","watermark":"","play":true} ' +
-        'Sabko achha lage aisi top quality edit chuno: Logosi love_me_not.py reel wala exact look/typing/indentation, effects wahi reel wale, 1080p (user 480p/chhota file bole toh 480), best part, saaf lyrics. Jo cheez user ne nahi maangi woh mat badlo (gaana/export/cover nahi).';
+        'Sabko achha lage aisi top quality edit chuno: Logosi love_me_not.py reel wala exact look/typing/indentation, effects wahi reel wale, 1080p (user 480p/chhota file bole toh 480), best part, saaf lyrics. Layout normally hamesha desktop rakho; phone sirf user saaf bole/select kare tabhi. Jo cheez user ne nahi maangi woh mat badlo (gaana/export/cover nahi).';
       const prompt = 'User task: ' + task + '\nAbhi ki state: ' + JSON.stringify(st) + '\nSirf JSON plan do.';
       try {
         // v64: ek key full (403 limit) ho toh dusri saved key khud try hogi;
@@ -3892,7 +3895,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '69';
+  var APP_VERSION = '70';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3983,7 +3986,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=69', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=70', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

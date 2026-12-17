@@ -122,7 +122,7 @@ me report do: kya hua, test proof, live link.
 |---|---|
 | Kaam | Gaane ke lyrics ko code-typing reel video banana |
 | Input | Gaana search / YouTube link / mp3-m4a file / lyrics paste / transcript paste |
-| Output | Vertical MP4 (9:16 reel), 480p / 720p / 1080p, exact 30s / 60s / full / custom part, auto-download |
+| Output | Normally hamesha **Desktop MP4 (16:9)** default; Phone (9:16) sirf user ke select karne par. 480p / 720p / 1080p, exact 30s / 60s / full / custom part, auto-download |
 | Style | Logosi `love_me_not.py` reel exact (neeche detail) |
 | Platform | Static site (GitHub Pages) + installable PWA, phone + desktop |
 | Backend | Koi server nahi — sab browser me (canvas, WebAudio, WebCodecs, Whisper WASM) |
@@ -148,6 +148,9 @@ me report do: kya hua, test proof, live link.
 6. Look section: programming language (C / C++ / Python / JavaScript / Java,
    default reel wala Python style), Bubble emoji On/Off (default **Off**),
    quality 480p/720p/1080p, duet colour, cover thumbnail.
+   **Layout normally hamesha Desktop (16:9) default rahega** (v70);
+   Phone (9:16) sirf user ke khud Phone select karne / saaf bolne par
+   aayega — sirf "reel" shabd ya agent/LLM ke plan se phone nahi hoga.
    - C/C++ matlab user ko **sirf indentation** chahiye — `printf("...")`
      wali quoted lines nahi, words pure lyrics se.
 7. Preview reel style me chalta hai — lyrics audio ke saath exact type hote

@@ -5,7 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#06070c">
 <title>Love in Code Studio — gaana se lyrics code video</title>
-<meta name="description" content="Love in Code Studio by Abhishek: gaana search karo, lyrics aur audio automatic aayenge, aur vertical video banega jisme lyrics code ki tarah gaane ke saath type hote hain. Sab browser me.">
+<meta name="description" content="Love in Code Studio by Abhishek: gaana search karo, lyrics aur audio automatic aayenge, aur desktop video banega jisme lyrics code ki tarah gaane ke saath type hote hain. Sab browser me.">
 <meta property="og:title" content="Love in Code Studio — gaana se lyrics code video">
 <meta property="og:description" content="Gaana search karo, hissa chuno, lyrics code style me type honge — MP4 ready.">
 <meta property="og:type" content="website">
@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=69">
-<link rel="icon" href="icon.svg?v=69" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=69">
-<link rel="preload" as="script" href="engine.js?v=69">
-<link rel="preload" as="script" href="app.js?v=69">
+<link rel="manifest" href="manifest.json?v=70">
+<link rel="icon" href="icon.svg?v=70" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=70">
+<link rel="preload" as="script" href="engine.js?v=70">
+<link rel="preload" as="script" href="app.js?v=70">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v69</span>
+      <span class="local-badge" id="appversion" title="App version">v70</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
@@ -212,13 +212,13 @@
         <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" id="duetbtn" type="button">👥 Duet colour: Off</button><button class="btn ghost" id="bubblebtn" type="button">🫧 Bubble emoji: Off</button></div>
         <label class="l" for="layoutmode" style="margin-top:12px">Layout</label>
         <div class="row" id="layoutbtns" role="group" aria-label="Layout">
-          <button class="btn ghost on" type="button" data-layout="phone">📱 Phone</button>
-          <button class="btn ghost" type="button" data-layout="desktop">🖥️ Desktop</button>
+          <button class="btn ghost" type="button" data-layout="phone">📱 Phone</button>
+          <button class="btn ghost on" type="button" data-layout="desktop">🖥️ Desktop</button>
         </div>
-        <select id="layoutmode" hidden><option value="phone" selected>Phone</option><option value="desktop">Desktop VS Code</option></select>
+        <select id="layoutmode" hidden><option value="phone">Phone</option><option value="desktop" selected>Desktop VS Code</option></select>
         <details class="simple-more"><summary>Effects</summary>
         <div class="field-grid" style="margin-top:12px">
-          <input type="hidden" id="aspect" value="9:16">
+          <input type="hidden" id="aspect" value="16:9">
           <div>
             <label class="l" for="wm" data-t="l_wm"></label>
             <input id="wm" type="text" placeholder="@ps_good_boy_" maxlength="32">
@@ -281,7 +281,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v69</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v70</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -308,7 +308,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v69</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v70</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -359,9 +359,9 @@
         <div class="studio-head">
           <span class="step-num">▶</span>
           <h2><i data-t="h_prev"></i></h2>
-          <span class="studio-tag" id="studiotag"><i></i>9:16 · 30 FPS</span>
+          <span class="studio-tag" id="studiotag"><i></i>🖥️ Desktop VS Code · 16:9 · 30 FPS</span>
         </div>
-        <div class="phone" id="pvframe">
+        <div class="phone desktop" id="pvframe">
           <div id="pvwrap"><div id="root"></div><div id="pvempty" data-t="pv_empty"></div></div>
         </div>
         <div class="transport">
@@ -455,22 +455,22 @@
   document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
 })();
 </script>
-<script defer src="engine.js?v=69"></script>
-<script defer src="lcv-core.js?v=69"></script>
-<script defer src="roman.js?v=69"></script>
-<script defer src="synced.js?v=69"></script>
-<script defer src="mp4mux.js?v=69"></script>
-<script defer src="exporter.js?v=69"></script>
-<script defer src="mood.js?v=69"></script>
-<script defer src="trending.js?v=69"></script>
-<script defer src="app.js?v=69"></script>
+<script defer src="engine.js?v=70"></script>
+<script defer src="lcv-core.js?v=70"></script>
+<script defer src="roman.js?v=70"></script>
+<script defer src="synced.js?v=70"></script>
+<script defer src="mp4mux.js?v=70"></script>
+<script defer src="exporter.js?v=70"></script>
+<script defer src="mood.js?v=70"></script>
+<script defer src="trending.js?v=70"></script>
+<script defer src="app.js?v=70"></script>
 <script>
 /* v26 speed + v65 gate: agents/skills scripts sirf app OPEN hone par load
    honge. App band/background me khula ho toh kuch load/run nahi hoga. */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
 function load(){if(started)return;
   if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(load);return;}
-  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=69';sc.async=false;document.body.appendChild(sc);});}
+  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=70';sc.async=false;document.body.appendChild(sc);});}
 function idle(){if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(idle);return;}
   ('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});

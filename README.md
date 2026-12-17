@@ -2,6 +2,10 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v70
+- 🖥️ **Desktop mode hamesha default:** site/app khulte hi normally **Desktop VS Code (16:9)** mode rahega — preview, tag aur MP4 export sab desktop size me. **📱 Phone mode sirf tab aayega jab user khud Phone button select kare** (ya task me saaf phone/9:16 bole); sirf "reel" shabd se phone nahi hoga, aur agent/LLM bhi default ko phone nahi karega.
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v69
 - 🔥 **Trending gaana auto select:** Gaana search ke neeche ek hi button — **🔥 Trending gaana auto select**. Dabate hi backend Apple Music India most-played + YouTube trending check karke aaj ka best trending gaana khud select kar deta hai; lyrics, YouTube link aur audio existing auto flow se khud aa jate hain. Remix/cover/live/Shorts auto nahi lagega, synced lyrics wala gaana upar rahega, Recent top-3 repeat nahi hoga, aur dobara dabane par agla trending gaana milega. Net/source fail ho toh bhi backup trending gaana (Alfaaz — Hamza Malik) select ho jayega — button kabhi dead-end nahi dega.
 - Frontend same simple (ek button), sab backend. App band ho toh kuch nahi chalega — trending sirf button dabane par check hota hai. **Saved API keys waise ke waise** — storage naam nahi badla.
@@ -205,7 +209,7 @@ hota hai — kuch bhi upload nahi hota.
      sahi gaana dhundhte hain (LRCLIB + lyrics.ovh dono try hote hain).
 3. **Duration** chuno: **30s / 60s** (best/chorus hissa auto) ya **Pura gaana**.
 4. **Look** chuno — 16 presets, default 🐍 **Python Trend (reel style)**: blue gradient par tilted dark editor, `def song(you):`, bade Python lyric lines, autocomplete popup, `AssertionError: False` punchline.
-5. **Layout** chuno — 📱 **Phone Reel (9:16)** ya 🖥️ **Desktop VS Code (16:9)**
+5. **Layout** — normally hamesha 🖥️ **Desktop VS Code (16:9)** default rahega; 📱 **Phone Reel (9:16)** sirf khud Phone select karne par aayega
    (sidebar Explorer, tabs aur neeche blue status bar ke saath; preview aur
    MP4 export dono me aata hai).
 6. Bas! Lyrics aate hi preview ban jata hai, **Whisper** background me

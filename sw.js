@@ -6,7 +6,7 @@
 // hoti — SW sirf Cache Storage saaf karta hai, keys waise ke waise rehte hain.
 // Install par app shell precache hota hai taaki app offline bhi khule;
 // online par network-first hai taaki naya version turant mile.
-const CACHE = 'love-in-code-cache-v69';
+const CACHE = 'love-in-code-cache-v70';
 const CORE = [
   './', 'index.html', 'manifest.json?v=69', 'icon.svg?v=69',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png',
