@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=65'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=66'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3119,6 +3119,24 @@ function editSongFromTask(task) {
       if (s.length >= 2 && !/^(is|ye|yeh|us|woh|mere|mera)$/i.test(s)) return s;
     }
   }
+  // v66: "the fool velvet frequency c language me no bubble effect" jaisi
+  // task me gaana/song/par shabd nahi hota — pehle naam nikalta hi nahi
+  // tha, gaana select nahi hota tha, quality check lyrics par atak jata
+  // tha. Ab saari instruction wali baatein hata kar jo bacha wahi gaana.
+  let rest = ' ' + t.toLowerCase() + ' ';
+  rest = rest.replace(/\b\d{1,2}:\d{2}\b/g, ' ').replace(/\b\d+\s*(s|sec|second|seconds|minute|min|p)\b/g, ' ');
+  const strip = [
+    'best editing','slow motion','slow mo','zoom in','zoom out','no bubble','bubble effect','bubble emoji',
+    'c language','c program','c code','c++','cpp','python','javascript','java','html','programming','language','program','code',
+    'edit karke','edit karo','edit kardo','editing','edit','reel','video','banao','bana do','karke','bhejo','bhej do',
+    'starting','shuru','second','kardo','kar do','karo','chahiye','nahi','nahin','no','bina','emoji','emojis','enojis','bubble','effect','effects',
+    'indentation','sahi','use','ek','line','me','mein','pura','mat','likho','lyrics','lyurics','hata','do','our','aur','aye','aaye','chalejaye','chale','jaye','zoom','bhi','hai','ke','ka','ki','ko','par','pe','song','gaana','gana','track','quality','top','best','romantic','sad','attitude','lofi','lo-fi','trend','desktop','phone','please','buddy','bhai','bhaii','slow','fast','particles','particle','duet','cover','thumbnail','download','export','mp4','preview','play','duration','part','chorus','hook','look','style','template','colour','color','band','off','on','wala','wali','se','tak','from','to','for','the edit'
+  ];
+  for (const w of strip) rest = rest.replace(new RegExp('\\b' + w.replace(/[+]/g,'\\+') + '\\b', 'g'), ' ');
+  rest = rest.replace(/[^a-z0-9\u0900-\u097f ]+/gi, ' ').replace(/\s+/g, ' ').trim();
+  const words = rest.split(' ').filter(Boolean);
+  if (words.length >= 2 && rest.length >= 4) return rest;
+  if (words.length === 1 && rest.length >= 4 && t.trim().split(/\s+/).length > 1) return rest; // ek shabd wala gaana: kalyani python me
   return '';
 }
 function localEditPlan(task) {
@@ -3160,7 +3178,7 @@ function localEditPlan(task) {
   else if (has('python')) { plan.codeLang = 'python'; plan.codeLangExplicit = true; }
   else if (/\bjava\b/.test(t)) { plan.codeLang = 'java'; plan.codeLangExplicit = true; }
   else if (has('c program', 'c language', 'c me', 'c mein', 'c code')) { plan.codeLang = 'c'; plan.codeLangExplicit = true; }
-  if (has('bubble band', 'bubble off', 'emoji band', 'emoji nahi', 'emoji nahin', 'no emoji', 'bina emoji', 'bina bubble')) { plan.bubble = false; plan.bubbleExplicit = true; }
+  if (has('bubble band', 'bubble off', 'no bubble', 'bubble nahi', 'emoji band', 'emoji nahi', 'emoji nahin', 'no emoji', 'bina emoji', 'bina bubble')) { plan.bubble = false; plan.bubbleExplicit = true; }
   else if (has('bubble on', 'bubble chahiye', 'emoji chahiye', 'bubble emoji on')) { plan.bubble = true; plan.bubbleExplicit = true; }
   if (plan.effects === 'off' && !plan.bubbleExplicit) plan.bubble = false;
   const wm = String(task || '').match(/@[A-Za-z0-9._]{2,30}/);
@@ -3241,7 +3259,20 @@ function editQualityCheck() {
     add('quality-size', S.project.width === W && S.project.height === H, true, W + 'x' + H);
     add('duration', Math.abs(S.project.duration - S.len) < 0.6, true, S.project.duration + 's/' + S.len + 's');
   }
-  const words = relWords() || [];
+  // v66: timing-words project ke asal words se check karo. Pehle sirf
+  // relWords() dekhta tha — method auto + timing abhi ready nahi toh
+  // woh null deta tha, jabki project even/synced words se ban chuka
+  // hota tha; check bina wajah fail aur video ruk jata tha.
+  let words = relWords() || [];
+  if (words.length < 4 && S.project && S.project.lines) {
+    const pw = [];
+    for (const l of S.project.lines) {
+      if (l.blank || !l.chunks) continue;
+      for (const c of l.chunks) if (c.w != null && c.text) pw.push({ w: c.text, start: c.t0 || 0, end: c.t1 || c.t0 || 0 });
+    }
+    if (pw.length > words.length) words = pw;
+  }
+  if (words.length < 4) { const ew = evenClipWords() || []; if (ew.length > words.length) words = ew; }
   add('timing-words', words.length >= 4, true, words.length + ' words');
   if (words.length) {
     let mono = true;
@@ -3289,7 +3320,13 @@ async function qualityCheckLoop(plan) {
       clearAsrResult(); autoHash = '';
       if (!trySyncedTiming()) scheduleAuto();
     }
-    if (failNames.includes('lyrics')) await waitForLyrics(4000);
+    if (failNames.includes('lyrics')) {
+      // v66: lyrics na aaye toh rukna nahi — gaana dobara khud select
+      // karke lyrics chain phir chalao, phir wait karo.
+      const songName = (plan && plan.song) || S.songTitle || '';
+      if (songName && attempt < 3) await selectSongByName(songName).catch(() => {});
+      await waitForLyrics(8000);
+    }
     if (failNames.includes('frame') || failNames.includes('project')) rebuild();
     if (!S.fxAuto && (!plan || plan.effects !== 'off')) applyBestEffects(S.mood, { force: true });
     await waitMs(700);
@@ -3788,7 +3825,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '65';
+  var APP_VERSION = '66';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3879,7 +3916,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=65', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=66', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

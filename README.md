@@ -1,3 +1,8 @@
+## v66
+- Quality check atka fix: "the fool velvet frequency c language me no bubble effect" jaisi task se gaana naam khud nikalta hai, gaana/lyrics/audio auto select hota hai.
+- Timing-words check project ke asal words se hota hai; lyrics na aaye toh gaana dobara khud select karke chain chalti hai — video rukta nahi.
+- Saved API keys waise ke waise, kabhi delete nahi hote.
+
 ## v65
 - Gemini/Groq model 404 fix: current models (`gemini-flash-latest`, Groq `openai/gpt-oss-120b`), 404 par wahi key par agla model auto try.
 

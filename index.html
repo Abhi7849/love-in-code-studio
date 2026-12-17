@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=65">
-<link rel="icon" href="icon.svg?v=65" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=65">
-<link rel="preload" as="script" href="engine.js?v=65">
-<link rel="preload" as="script" href="app.js?v=65">
+<link rel="manifest" href="manifest.json?v=66">
+<link rel="icon" href="icon.svg?v=66" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=66">
+<link rel="preload" as="script" href="engine.js?v=66">
+<link rel="preload" as="script" href="app.js?v=66">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v65</span>
+      <span class="local-badge" id="appversion" title="App version">v66</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
@@ -279,7 +279,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v65</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v66</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -306,7 +306,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v65</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v66</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -453,21 +453,21 @@
   document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
 })();
 </script>
-<script defer src="engine.js?v=65"></script>
-<script defer src="lcv-core.js?v=65"></script>
-<script defer src="roman.js?v=65"></script>
-<script defer src="synced.js?v=65"></script>
-<script defer src="mp4mux.js?v=65"></script>
-<script defer src="exporter.js?v=65"></script>
-<script defer src="mood.js?v=65"></script>
-<script defer src="app.js?v=65"></script>
+<script defer src="engine.js?v=66"></script>
+<script defer src="lcv-core.js?v=66"></script>
+<script defer src="roman.js?v=66"></script>
+<script defer src="synced.js?v=66"></script>
+<script defer src="mp4mux.js?v=66"></script>
+<script defer src="exporter.js?v=66"></script>
+<script defer src="mood.js?v=66"></script>
+<script defer src="app.js?v=66"></script>
 <script>
 /* v26 speed + v65 gate: agents/skills scripts sirf app OPEN hone par load
    honge. App band/background me khula ho toh kuch load/run nahi hoga. */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
 function load(){if(started)return;
   if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(load);return;}
-  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=65';sc.async=false;document.body.appendChild(sc);});}
+  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=66';sc.async=false;document.body.appendChild(sc);});}
 function idle(){if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(idle);return;}
   ('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
