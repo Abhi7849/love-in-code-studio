@@ -1,4 +1,4 @@
-// v75 trending duration check: video trending hook/chorus ki asal
+// v76 trending duration + 29s end-clamp check: video trending hook/chorus ki asal
 // lambai ka, par hamesha 30s+ — hook chhota toh 30s pura, hook lamba
 // toh utna hi. Pure logic (synced.js)
 // + app wiring static check. Chalao: node tools/trending_duration_check.js
@@ -106,6 +106,29 @@ check('short-song-full', seg && seg.len <= 22 && seg.len >= 18, JSON.stringify(s
 check('sparse-null', Synced.trendingSegment([L(0, 'a b c'), L(5, 'd e f')], 60) === null);
 check('empty-null', Synced.trendingSegment([], 60) === null);
 
+// 7b) v76 END-CLAMP: segment gaane ke end ke paas ho toh len 29 nahi hoga
+// (purana bug: floor(songDur-start) 30s ko 29s kar deta tha)
+let fit = Synced.clampClip(232, 30, 261.4, 30); // known dur 262, asal audio 261.4
+check('endclamp-known-vs-actual', fit.len >= 30 && fit.start + fit.len <= 261.5, JSON.stringify(fit));
+fit = Synced.clampClip(70.4, 30, 100, 30); // bacha hua sirf 29.6s
+check('endclamp-29.6-remaining', fit.len === 30 && fit.start === 70, JSON.stringify(fit));
+fit = Synced.clampClip(0, 30, 29.6, 30); // gaana hi 29.6s ka
+check('endclamp-song-29.6', fit.len === 30 && fit.start === 0, JSON.stringify(fit));
+fit = Synced.clampClip(230, 37.5, 262, 30); // lamba hook end se aage
+check('endclamp-long-hook', fit.len === 37.5 && fit.start + fit.len <= 262.1, JSON.stringify(fit));
+fit = Synced.clampClip(0, 30, 22, 30); // bahut chhota gaana: pura gaana hi max
+check('endclamp-short-song', fit.len === 22, JSON.stringify(fit));
+fit = Synced.clampClip(90, 20, 100, 0); // manual len: wahi rahega, start peeche
+check('endclamp-manual-len-kept', fit.len === 20 && fit.start === 80, JSON.stringify(fit));
+// hook bilkul end par: segment len 30s+ aur end gaane ke andar
+seg = Synced.trendingSegment([
+  L(0, 'verse alpha bravo charlie'), L(20, 'hook tum hi ho mera'), L(27, 'hook dil ka sukoon hai'),
+  L(60, 'verse delta echo foxtrot'), L(90, 'verse golf hotel india'),
+  L(232.3, 'hook tum hi ho mera'), L(238.9, 'hook dil ka sukoon hai'),
+  L(245.5, 'hook tum hi ho mera'), L(252.1, 'hook dil ka sukoon hai'),
+], 261.4);
+check('hook-at-end-30plus', seg && seg.len >= 30 && seg.start + seg.len <= 261.5, JSON.stringify(seg));
+
 // 8) App wiring: trending button/task segment lagaye, manual jeete, keys safe
 const app = fs.readFileSync(path.join(__dirname, '..', 'app.js'), 'utf8');
 check('wiring-apply', app.includes('applyTrendingSegment') && app.includes('SyncedLyrics.trendingSegment'));
@@ -115,6 +138,9 @@ check('wiring-llm-guard', app.includes('local.trendingPart'));
 check('wiring-30plus-fallback', app.includes('Math.max(30, S.len || 30)'));
 check('synced-30plus-floor', fs.readFileSync(path.join(__dirname, '..', 'synced.js'), 'utf8').includes('Math.max(30, opts.minLen || 30)'));
 check('keys-safe', app.includes('lcv_api_keys_v1') && !/localStorage\.(removeItem|clear)/.test(app));
+check('wiring-endclamp', app.includes('SyncedLyrics.clampClip') && !app.includes('Math.floor(S.songDur - S.start)') && !app.includes('Math.floor(S.songDur)'));
+const idx = fs.readFileSync(path.join(__dirname, '..', 'index.html'), 'utf8');
+check('slider-steps-exact', idx.includes('id="start" min="0" max="100" step="0.1"') && idx.includes('id="len" min="10" max="600" step="0.5"'));
 
 if (fail) { console.log('TRENDING_DURATION_FAIL ' + fail); process.exit(1); }
-console.log('TRENDING_DURATION_PASS always-30plus hook-len manual-wins keys-safe');
+console.log('TRENDING_DURATION_PASS always-30plus endclamp-no-29 hook-len manual-wins keys-safe');
