@@ -165,6 +165,13 @@ me report do: kya hua, test proof, live link.
    Shorts nahi, synced lyrics upar, Recent top-3 repeat nahi, dobara dabane
    par agla gaana), phir lyrics/link/audio existing auto flow se aata hai.
    Source fail ho toh backup trending gaana select hota hai, dead-end nahi.
+   **Duration trending hisse ki lambai hogi, fixed 30s nahi (v74):**
+   synced lines se hook/chorus block (repeat hone wali lines, halki
+   variation bhi) ki asal lambai hi video ki duration hai (15–60s,
+   line boundary); repeat na mile toh ghana phrase-section. Manual
+   duration/hissa badalte hi trending auto-duration band — manual jeetega.
+   Logic `synced.js` ke `trendingSegment()` me hai, check
+   `tools/trending_duration_check.js` se karo.
    Logic `trending.js` me hai; app band ho toh trending check nahi chalega.
    **Mismatch fix (v71):** spam/AI-jukebox generic title ("New Song 2026",
    "Sagar Bairagi - New trend") auto-select kabhi nahi honge, spam-prone
@@ -650,3 +657,4 @@ licence check karke. (FFmpeg→WebCodecs, Whisper→transformers.js, aise hi.)
 *Ye guide project ke saath update hoti rahegi. Naya bada rule/feature aaye
 toh is file me bhi likh do, taaki agla AI bhi ek baar me sab samajh jaye.*
 - **v73 writing gayab fix:** line tabhi active hogi jab pehla character type ho (blank/gap me purani line focus me), DOF blur/fade halka (opacity floor 0.66), motion-blur cap, autocomplete chhota/1.35s, desktop zoom poori line fit + horizontal pan band, outro zoom/fade halka. Writing kabhi khaali band, blur, crop ya popup se gayab nahi honi chahiye — `tools/writing_visible_check.js` chalao.
+- **v74 trending duration:** trending select/task par video hook/chorus block ki asal lambai ka (15–60s), fixed 30s kabhi force mat karo; explicit/manual duration hamesha jeetega. `tools/trending_duration_check.js` chalao.

@@ -2,6 +2,12 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v74
+- 🔥 **Trending duration hisaab se:** trending gaana select karne par video ab **fixed 30s ka nahi** banega — trending hook/chorus hissa **jitna lamba hai, video utna hi** hoga (jaise hook 21s ka toh 21s, 37s ka toh 37s; kam-se-kam 15s, zyada-se-zyada 60s, line boundary par). Kahan-se-kahan-tak status me dikhega.
+- 🎯 Hook pehchan backend me hai: jo lines gaane me baar-baar aati hain (chorus, halki variation ke saath bhi) unka block hi trending hissa hai; repeat na mile toh sabse ghana phrase-section apni asal lambai dega. Synced lyrics na hon toh purana best-clip fallback rahega.
+- ✋ **Manual hamesha jeetega:** user khud 30s/60s, kahan-se-kahan-tak, slider ya waveform se hissa badle toh trending auto-duration band ho jayega. Task me "trending" bolne par bhi yahi hoga; explicit duration bole toh wahi lagega.
+- Frontend same simple, desktop default same, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v73
 - ✍️ **Writing gayab fix:** video me likhi line ab gayab nahi hogi. Gap ke time khaali purple band + akela cursor nahi dikhega — purani likhi line hi focus me rahegi jab tak agli line ka pehla character type na ho; blank line kabhi active nahi hogi.
 - 👓 Purani lines ka blur/fade halka kiya — peeche wali writing padhne layak rahegi, glow/motion-blur bhi cap me hai taaki text smear hokar gayab na lage. Autocomplete popup chhota aur kam der ka hai, writing zyada nahi dhakega.

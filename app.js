@@ -150,7 +150,7 @@ function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) {
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
 const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
-            start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, codeLang: 'python', bubbleOn: localStorageGet('lcv_bubble_emoji') === '1', bubbleManual: localStorageGet('lcv_bubble_emoji') !== null, fxManual: false, fxAuto: '', pickedStart: false, projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
+            start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, codeLang: 'python', bubbleOn: localStorageGet('lcv_bubble_emoji') === '1', bubbleManual: localStorageGet('lcv_bubble_emoji') !== null, fxManual: false, fxAuto: '', pickedStart: false, trendingPart: false, trendingPending: false, trendingSeg: null, trendingSegKey: '', projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=73'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=74'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -453,6 +453,28 @@ function knownSongDur() {
   if (syncedTiming) return syncedTiming.duration || (window.SyncedLyrics ? SyncedLyrics.fullDuration(syncedTiming.lines) : 0) || lyricsSongDur;
   return lyricsSongDur || 0;
 }
+// v74: trending hissa jitna lamba, video utna hi — fixed 30s nahi.
+// Synced lines se hook/chorus block ki asal lambai nikaal kar wahi
+// start+len lagta hai. User khud duration/hissa badle toh trendingPart
+// band ho jata hai (manual hamesha jeetega, dobara auto nahi lagega).
+function applyTrendingSegment() {
+  if (!S.trendingPart || !syncedTiming || !window.SyncedLyrics || !SyncedLyrics.trendingSegment) return null;
+  const key = (syncedTiming.title || S.songTitle || '') + '|' + syncedTiming.lines.length + '|' + syncedOffset;
+  if (S.trendingSeg && S.trendingSegKey === key &&
+      Math.abs(S.start - S.trendingSeg.start) < 0.05 && Math.abs(S.len - S.trendingSeg.len) < 0.05) return S.trendingSeg;
+  const seg = SyncedLyrics.trendingSegment(shiftedSyncedLines(), knownSongDur());
+  if (!seg) return null;
+  S.trendingSeg = seg; S.trendingSegKey = key;
+  S.start = seg.start; S.len = seg.len; S.durMode = 'custom'; S.pickedStart = true;
+  if ($('start')) $('start').value = S.start;
+  if ($('len')) $('len').value = S.len;
+  S.taps = []; clearAsrResult(); autoHash = '';
+  updateRanges();
+  const msg = $('trendingmsg');
+  if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending hissa ' + fmt(seg.start) + ' – ' + fmt(seg.start + seg.len) + ' (' + seg.len + 's) — video utna hi banega'; }
+  return seg;
+}
+function clearTrendingPart() { S.trendingPart = false; S.trendingPending = false; S.trendingSeg = null; S.trendingSegKey = ''; }
 // v52: hissa select karne par lyrics box bhi wahi line par scroll ho —
 // pehle box hamesha line 1 (Hum tere bin...) par atka rehta tha, user ko
 // lagta tha selected part (Ab tum hi ho) laga hi nahi, preview bhi first se hai.
@@ -538,6 +560,7 @@ function updateRanges() {
 }
 let rbTimer = null;
 ['start', 'len'].forEach((id) => { $(id).addEventListener('input', () => {
+  clearTrendingPart(); // v74 manual hissa = trending duration auto band
   S.pickedStart = true;
   if (!S.buf) { // v42: bina mp3 slider ki value hi sach hai
     if (id === 'start') S.start = +$('start').value;
@@ -549,6 +572,7 @@ let rbTimer = null;
 // ---- waveform drag: chuna hua hissa move/resize + auto play loop ----
 let waveDrag=null, waveLoopOn=false, waveSeekAt=0;
 function waveSync(start,len){
+  clearTrendingPart(); // v74 waveform drag = manual hissa
   const minLen=Math.min(10,S.songDur||10);
   len=Math.max(minLen,Math.min(len,S.songDur));
   start=Math.max(0,Math.min(start,S.songDur-len));
@@ -777,6 +801,10 @@ function trySyncedTiming() {
     const off = SyncedLyrics.estimateOffset(lines, oe.env, oe.hop);
     if (off) { syncedOffset = off; lines = shiftedSyncedLines(); }
   }
+  // v74: trending mode me hook block ki asal lambai hi duration hai —
+  // offset pakka hone ke baad segment lagao, bestClip use hilayega nahi
+  // (pickedStart true ho jata hai).
+  if (S.trendingPart) applyTrendingSegment();
   // v32: clip synced lines ke hisaab se sahi select karo. Bina mp3 hamesha
   // best window (intro wala 4-line mismatch khatm); mp3 ke saath sirf tab
   // jab chune hisse me lyrics lagbhag hai hi nahi (<2 lines).
@@ -1113,6 +1141,7 @@ function bestStartFor(len) {
   return Math.min(Math.round(best * per * 2) / 2, Math.max(0, S.songDur - len));
 }
 function setDuration(mode) {
+  clearTrendingPart(); // v74 user/director ne duration bola toh wahi, trending auto nahi
   S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
   if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (!S.pickedStart && syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); else if (S.pickedStart && kd > S.len) S.start = Math.max(0, Math.min(S.start, kd - S.len)); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); rebuild(); scheduleAuto(); return; }
@@ -1143,6 +1172,7 @@ function applyTimeRange() {
   if (a == null || b == null || b - a < 5 || a < 0 || (dur > 0 && b > dur + 0.5)) {
     msg.className = 'hint err'; msg.textContent = T('tbad'); return;
   }
+  clearTrendingPart(); // v74 kahan-se-kahan-tak manual = trending auto band
   S.pickedStart = true; S.durMode = 'custom';
   S.start = Math.round(a * 2) / 2;
   S.len = Math.round(((dur > 0 ? Math.min(b, dur) : b) - a) * 2) / 2;
@@ -1169,7 +1199,9 @@ function setLyrics(text, sourceName, syncedText, songDuration) {
   const shown = romanOn() && window.RomanLyrics ? RomanLyrics.toRoman(lyrOriginal) : lyrOriginal;
   $('lyrics').value = shown;
   if (sourceName) $('songname').value = sourceName;
-  updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); rebuild(); scheduleAuto();
+  updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult();
+  if (S.trendingPart) applyTrendingSegment(); // v74 lyrics aate hi trending lambai
+  rebuild(); scheduleAuto();
 }
 function updateLyrNums() {
   const lines = $('lyrics').value.split('\n');
@@ -2281,10 +2313,14 @@ async function autoSelectTrendingSong() {
     const pick = final[0] || ranked[0];
     if (!pick) throw new Error('no trending candidate');
     localStorageSet(TRENDING_LAST_KEY, T9.keyOf(pick));
+    // v74: is gaane ka video trending hisse ki lambai ka banega (30s fixed nahi)
+    S.trendingPart = true; S.trendingPending = true; S.trendingSeg = null; S.trendingSegKey = ''; S.pickedStart = false;
     const title = [pick.artistName, pick.trackName].filter(Boolean).join(' - ');
     if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select ho gaya: ' + title + ' — lyrics/link/audio automatic aa raha hai'; }
     toast('🔥 Trending: ' + title);
     await pickSuggestion(pick);
+    const seg = applyTrendingSegment();
+    if (seg) { if (!trySyncedTiming()) rebuild(); scrollLyricsToClip(); }
     return true;
   } catch (e) {
     if (msg) { msg.className = 'hint'; msg.textContent = '🔥 Trending nahi mila — net check karke phir dabao, ya gaana search kar lo'; }
@@ -2328,6 +2364,9 @@ function autoDuet(artist, lyrics) {
   markDuetBtn();
 }
 function pickSuggestion(hit) {
+  // v74: trending button se aaya pick hi trending-duration rakhega;
+  // khud search/recent se chuna gaana purana trending mode nahi lega.
+  if (S.trendingPending) S.trendingPending = false; else clearTrendingPart();
   const cleanTrack = cleanTrackName(hit.trackName) || hit.trackName || '';
   const title = [hit.artistName, cleanTrack].filter(Boolean).join(' - ');
   const plain = hit.plainLyrics || String(hit.syncedLyrics || '').replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
@@ -3315,7 +3354,7 @@ function editSongFromTask(task) {
     'c language','c program','c code','c++','cpp','python','javascript','java','html','programming','language','program','code',
     'edit karke','edit karo','edit kardo','editing','edit','reel','video','banao','bana do','karke','bhejo','bhej do',
     'starting','shuru','second','kardo','kar do','karo','chahiye','nahi','nahin','no','bina','emoji','emojis','enojis','bubble','effect','effects',
-    'indentation','sahi','use','ek','line','me','mein','pura','mat','likho','lyrics','lyurics','hata','do','our','aur','aye','aaye','chalejaye','chale','jaye','zoom','bhi','hai','ke','ka','ki','ko','par','pe','song','gaana','gana','track','quality','top','best','romantic','sad','attitude','lofi','lo-fi','trend','desktop','phone','please','buddy','bhai','bhaii','slow','fast','particles','particle','duet','cover','thumbnail','download','export','mp4','preview','play','duration','part','chorus','hook','look','style','template','colour','color','band','off','on','wala','wali','se','tak','from','to','for','the edit'
+    'trending','indentation','sahi','use','ek','line','me','mein','pura','mat','likho','lyrics','lyurics','hata','do','our','aur','aye','aaye','chalejaye','chale','jaye','zoom','bhi','hai','ke','ka','ki','ko','par','pe','song','gaana','gana','track','quality','top','best','romantic','sad','attitude','lofi','lo-fi','trend','desktop','phone','please','buddy','bhai','bhaii','slow','fast','particles','particle','duet','cover','thumbnail','download','export','mp4','preview','play','duration','part','chorus','hook','look','style','template','colour','color','band','off','on','wala','wali','se','tak','from','to','for','the edit'
   ];
   for (const w of strip) rest = rest.replace(new RegExp('\\b' + w.replace(/[+]/g,'\\+') + '\\b', 'g'), ' ');
   rest = rest.replace(/[^a-z0-9\u0900-\u097f ]+/gi, ' ').replace(/\s+/g, ' ').trim();
@@ -3336,11 +3375,16 @@ function localEditPlan(task) {
   if (has('720')) { plan.quality = 720; plan.qualityExplicit = true; }
   if (has('1080', 'top quality', 'best quality', 'hd', 'quality top')) plan.quality = 1080;
   if (has('480', 'chhota file', 'chota file', 'small file', 'data saver', 'kam data', 'low quality')) { plan.quality = 480; plan.qualityExplicit = true; }
+  // v74: 'trending' bola toh duration trending hisse ki lambai hogi —
+  // 'reel' shabd se 30s force nahi hoga. Explicit 30s/60s/range bole
+  // toh wahi jeetega (neeche wale branches trendingPart band kar denge).
+  if (has('trending')) plan.trendingPart = true;
   const range = t.match(/(\d{1,2}):(\d{2})\s*(?:se|to|-)\s*(\d{1,2}):(\d{2})/);
   if (range) { plan.startSec = (+range[1]) * 60 + (+range[2]); plan.endSec = (+range[3]) * 60 + (+range[4]); plan.bestPart = false; }
   else if (has('pura gaana', 'full song', 'poora gaana', 'full video')) plan.duration = 'full';
   else if (/\b60\s*(s|sec|second)/.test(t) || has('1 minute', 'ek minute')) plan.duration = '60';
-  else if (/\b30\s*(s|sec|second)/.test(t) || has('reel', 'shorts')) plan.duration = '30';
+  else if (/\b30\s*(s|sec|second)/.test(t) || (!plan.trendingPart && has('reel', 'shorts'))) plan.duration = '30';
+  if (plan.duration || plan.startSec != null) plan.trendingPart = false; // explicit duration/range jeeta
   const startM = t.match(/(?:start|shuru|from)\s*(?:se\s*)?(\d{1,2}):(\d{2})/);
   if (startM && !range) { plan.startSec = (+startM[1]) * 60 + (+startM[2]); plan.bestPart = false; }
   if (has('particle band', 'particles off', 'no particle')) plan.particles = false;
@@ -3428,6 +3472,8 @@ function editQualityCheck() {
     const { W, H } = aspectSize();
     add('quality-size', S.project.width === W && S.project.height === H, true, W + 'x' + H);
     add('duration', Math.abs(S.project.duration - S.len) < 0.6, true, S.project.duration + 's/' + S.len + 's');
+    if (S.trendingPart) add('trending-duration', !!(S.trendingSeg && Math.abs(S.len - S.trendingSeg.len) < 0.05 && Math.abs(S.project.duration - S.trendingSeg.len) < 0.6), false,
+      S.trendingSeg ? fmt(S.trendingSeg.start) + '-' + fmt(S.trendingSeg.start + S.trendingSeg.len) + ' ' + S.trendingSeg.len + 's' : 'segment nahi mila');
   }
   // v66: timing-words project ke asal words se check karo. Pehle sirf
   // relWords() dekhta tha — method auto + timing abhi ready nahi toh
@@ -3512,6 +3558,7 @@ async function applyEditPlan(rawPlan, opts) {
   const plan = (rawPlan && typeof rawPlan === 'object') ? rawPlan : {};
   const applied = [];
   const str = (v, max) => typeof v === 'string' ? v.trim().slice(0, max || 80) : '';
+  if (plan.trendingPart) { S.trendingPart = true; S.trendingPending = true; S.trendingSeg = null; S.trendingSegKey = ''; S.pickedStart = false; }
   // 1) Gaana / link pehle — lyrics+link+audio automatic chain chalegi
   const ytUrl = str(plan.youtubeUrl, 300);
   if (ytUrl && ytVideoId(ytUrl) && $('yturl')) {
@@ -3537,16 +3584,21 @@ async function applyEditPlan(rawPlan, opts) {
   // 3) Duration + best part / exact hissa
   if (['30', '60', 'full'].includes(String(plan.duration))) { setDuration(String(plan.duration)); applied.push('⏱️ Duration: ' + (plan.duration === 'full' ? 'pura gaana' : plan.duration + 's')); }
   else if (+plan.durationSec >= 10 && +plan.durationSec <= 600) {
+    clearTrendingPart();
     S.durMode = 'custom'; S.len = Math.round(+plan.durationSec); $('len').value = S.len; updateRanges(); applied.push('⏱️ Duration: ' + S.len + 's');
   }
   if (isFinite(+plan.startSec) && plan.startSec != null && +plan.startSec >= 0) {
     const dur = knownSongDur() || S.songDur || 0;
+    clearTrendingPart();
     S.pickedStart = true; S.durMode = 'custom';
     if (isFinite(+plan.endSec) && +plan.endSec > +plan.startSec + 4) S.len = Math.round(Math.min(+plan.endSec, dur || +plan.endSec) - +plan.startSec);
     S.start = Math.max(0, Math.min(+plan.startSec, dur > S.len ? dur - S.len : +plan.startSec));
     $('start').value = S.start; $('len').value = S.len; S.taps = []; clearAsrResult(); autoHash = '';
     updateRanges(); if (!trySyncedTiming()) rebuild(); scrollLyricsToClip();
     applied.push('✂️ Hissa: ' + fmt(S.start) + ' – ' + fmt(S.start + S.len));
+  } else if (plan.trendingPart && applyTrendingSegment()) {
+    if (!trySyncedTiming()) rebuild(); scrollLyricsToClip();
+    applied.push('🔥 Trending hissa: ' + fmt(S.start) + ' – ' + fmt(S.start + S.len) + ' (' + S.len + 's) — video utna hi banega');
   } else if (plan.bestPart) {
     // Best part: audio energy (peaks) ya synced lyrics ka sabse bhara hissa
     S.pickedStart = false;
@@ -3850,7 +3902,7 @@ if ($('agentgrid')) {
   // JSON galat ho — tab bhi local director edit laga deta hai.
   function isEditTask(task) {
     const t = String(task || '').toLowerCase();
-    return /(best editing|edit|reel|video|youtube|youtu|gaana|gana|song|lyrics|look|style|template|colour|color|best part|chorus|hook|1080|720|480|effect|preview|cover|thumbnail|duet|particle|duration|60s|30s|mp4|python|java|javascript|c\+\+|c program|bubble|emoji|slow|zoom|indentation|romantic|sad|attitude|lofi|lo-fi)/.test(t)
+    return /(trending|best editing|edit|reel|video|youtube|youtu|gaana|gana|song|lyrics|look|style|template|colour|color|best part|chorus|hook|1080|720|480|effect|preview|cover|thumbnail|duet|particle|duration|60s|30s|mp4|python|java|javascript|c\+\+|c program|bubble|emoji|slow|zoom|indentation|romantic|sad|attitude|lofi|lo-fi)/.test(t)
       && !/(caption|hashtag)/.test(t);
   }
   function parsePlanJson(text) {
@@ -3873,6 +3925,8 @@ if ($('agentgrid')) {
     if (local && local.effects === 'off') { p.effects = 'off'; p.particles = false; }
     p.template = 'trend'; p.preset = 'trend'; p.codeLang = 'python'; p.particles = false; // v67 LLM bhi reel style se bahar nahi jayega
     p.layout = (local && local.layout === 'phone') ? 'phone' : 'desktop'; // v70 LLM default ko Phone nahi karega
+    // v74: trending bola toh duration hook ki lambai — LLM 30s force nahi karega
+    if (local && local.trendingPart) { p.trendingPart = true; delete p.duration; delete p.durationSec; delete p.startSec; delete p.endSec; }
     if (local && local.bubbleExplicit) p.bubble = local.bubble;
     else if (typeof p.bubble !== 'boolean') delete p.bubble; // emoji default nahi, LLM khud on na kare
     return p;
@@ -3998,7 +4052,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '73';
+  var APP_VERSION = '74';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -4089,7 +4143,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=73', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=74', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

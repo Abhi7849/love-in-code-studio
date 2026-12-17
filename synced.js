@@ -128,12 +128,124 @@
     }
     return Math.round(best * 10) / 10;
   }
+
+  // v74: trending hissa kitna lamba hai, video utna hi — fixed 30s nahi.
+  // Trending part = hook/chorus: jo lines gaane me baar-baar aati hain
+  // (exact ya halki variation), unka contiguous block. Block ki asal
+  // lambai hi duration hai (line boundaries par, 15–60s ke andar rakha
+  // jata hai taaki reel na bahut chhoti ho na bahut lambi). Repeat na
+  // mile toh sabse ghana phrase-section (instrumental gap se kata hua)
+  // usi ki asal lambai ke saath. Synced lines hi nahi toh null — caller
+  // purana best-clip fallback rakhega, jhootha trending duration nahi.
+  function trendingSegment(lines, songDur, opts) {
+    opts = opts || {};
+    const minLen = opts.minLen || 15, maxLen = opts.maxLen || 60;
+    const rows = (lines || []).filter((l) => l && isFinite(l.t) && String(l.text || '').trim())
+      .map((l) => ({ t: +l.t, text: String(l.text), end: l.end }))
+      .sort((a, b) => a.t - b.t);
+    if (rows.length < 4) return null;
+    const dur = songDur > 0 ? songDur : rows[rows.length - 1].t + 4;
+    rows.forEach((r, i) => {
+      const next = i + 1 < rows.length ? rows[i + 1].t : Math.min(dur, r.t + 4);
+      let end = r.end && r.end > r.t ? r.end : next - 0.05;
+      if (end - r.t > 8) end = r.t + Math.min(7, Math.max(2, normWords(r.text).length * 0.5));
+      r.endEst = Math.max(r.t + 0.6, Math.min(end, dur));
+      r.words = normWords(r.text);
+      r.norm = r.words.join(' ');
+      r.wc = r.words.length;
+    });
+    // Repeat pehchan: exact norm ya token Jaccard >= 0.75 (chorus variation)
+    const similar = (a, b) => {
+      if (!a.norm || !b.norm) return false;
+      if (a.norm === b.norm) return true;
+      const A = new Set(a.words), B = new Set(b.words);
+      if (Math.min(A.size, B.size) < 3) return false;
+      let hit = 0; A.forEach((w) => { if (B.has(w)) hit++; });
+      return hit / (A.size + B.size - hit) >= 0.75;
+    };
+    rows.forEach((r, i) => {
+      r.repeats = 0;
+      rows.forEach((x, j) => { if (i !== j && similar(r, x)) r.repeats++; });
+      r.hook = r.repeats >= 1 && r.wc >= 3;
+    });
+    const segOf = (a, b, reason) => { // a..b inclusive line index
+      const start = Math.max(0, rows[a].t - 0.3);
+      let end = Math.min(dur, rows[b].endEst + 0.2);
+      if (end - start > maxLen) end = start + maxLen;
+      const len = Math.round((end - start) * 2) / 2;
+      const hookLines = rows.slice(a, b + 1).filter((r) => r.hook).length;
+      return { start: Math.round(start * 10) / 10, end: Math.round((start + len) * 10) / 10,
+        len, lineStart: a, lineEnd: b, lines: b - a + 1, hookLines, reason };
+    };
+    const fit = (a, b, reason) => {
+      // Bahut lamba block: andar ka sabse hook-ghana line-aligned hissa
+      while (rows[b].endEst - rows[a].t > maxLen && b > a) {
+        const dropA = rows[a].hook ? 0 : 1, dropB = rows[b].hook ? 0 : 1;
+        if (dropA > dropB) a++; else if (dropB > dropA) b--;
+        else if (rows[a].wc <= rows[b].wc) a++; else b--;
+      }
+      // Bahut chhota hook: aas-paas ki lines jodo (bade gap ke paar nahi)
+      while (rows[b].endEst - Math.max(0, rows[a].t - 0.3) < minLen) {
+        const canAfter = b + 1 < rows.length && rows[b + 1].t - rows[b].endEst <= 6;
+        const canBefore = a > 0 && rows[a].t - rows[a - 1].endEst <= 6;
+        if (!canAfter && !canBefore) break;
+        if (canAfter && (!canBefore || rows[b + 1].hook || !rows[a - 1].hook)) b++;
+        else a--;
+      }
+      return segOf(a, b, reason);
+    };
+    // Hook clusters: hook lines ka block, beech me 1 non-hook line chalegi
+    const clusters = [];
+    for (let i = 0; i < rows.length; i++) {
+      if (!rows[i].hook) continue;
+      let b = i, gapRun = 0;
+      for (let j = i + 1; j < rows.length; j++) {
+        if (rows[j].t - rows[j - 1].endEst > 6) break; // instrumental gap = naya section
+        if (rows[j].hook) { b = j; gapRun = 0; }
+        else if (++gapRun > 1) break;
+      }
+      const hookCount = rows.slice(i, b + 1).filter((r) => r.hook).length;
+      if (hookCount >= 2) clusters.push([i, b]);
+      i = b;
+    }
+    if (clusters.length) {
+      let best = null, bestScore = -1;
+      for (const [a, b] of clusters) {
+        const seg = fit(a, b, 'chorus-repeat');
+        if (seg.len < 10) continue; // chhota akela hook jeet kar poora chorus reject na kare
+        const block = rows.slice(seg.lineStart, seg.lineEnd + 1);
+        const hookWords = block.filter((r) => r.hook).reduce((s, r) => s + r.wc * (1 + Math.min(3, r.repeats) * 0.35), 0);
+        const density = hookWords / Math.max(1, seg.len);
+        // Lambai ka score: 18–45s ideal, usse bahar halki penalty —
+        // par duration block ki asal lambai hi rahegi, 30 par force nahi.
+        const lenScore = seg.len >= 18 && seg.len <= 45 ? 10 : seg.len < 18 ? seg.len * 0.4 : Math.max(0, 10 - (seg.len - 45) * 0.4);
+        const score = hookWords + density * 22 + lenScore + (seg.start >= 15 ? 3 : 0);
+        if (score > bestScore) { bestScore = score; best = seg; }
+      }
+      if (best && best.len >= 10) return best;
+    }
+    // Repeat nahi mila: instrumental gap se kate phrase-sections me sabse
+    // ghana section, usi ki asal lambai (fit se 15–60 ke andar).
+    const sections = []; let a = 0;
+    for (let i = 1; i <= rows.length; i++) {
+      if (i === rows.length || rows[i].t - rows[i - 1].endEst > 5.5) { sections.push([a, i - 1]); a = i; }
+    }
+    let best = null, bestScore = -1;
+    for (const [x, y] of sections) {
+      if (y - x + 1 < 3) continue;
+      const seg = fit(x, y, 'dense-phrase');
+      const words = rows.slice(seg.lineStart, seg.lineEnd + 1).reduce((s, r) => s + r.wc, 0);
+      const score = words / Math.max(1, seg.len) * 30 + Math.min(20, words * 0.3) + (seg.start >= 15 ? 3 : 0);
+      if (score > bestScore) { bestScore = score; best = seg; }
+    }
+    return best && best.len >= 10 ? best : null;
+  }
   function fullDuration(lines) {
     if (!lines || !lines.length) return 0;
     const l = lines[lines.length - 1];
     return Math.ceil((l.end && l.end > l.t ? l.end : l.t + 4));
   }
-  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, fullDuration };
+  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, trendingSegment, fullDuration };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SyncedLyrics = api;
 })(typeof window !== 'undefined' ? window : globalThis);
