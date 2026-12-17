@@ -156,6 +156,13 @@ me report do: kya hua, test proof, live link.
 8. **MP4 banao** → quality check khud hota hai → pass ho toh video banta hai
    aur **khud device me download** ho jata hai.
 9. Recent me sirf **top 3 gaane** rehte hain.
+   Gaana search ke neeche **🔥 Trending gaana auto select** button hai (v69):
+   dabane par hi backend Apple Music India most-played + YouTube trending
+   check karke best trending gaana khud select karta hai (remix/cover/live/
+   Shorts nahi, synced lyrics upar, Recent top-3 repeat nahi, dobara dabane
+   par agla gaana), phir lyrics/link/audio existing auto flow se aata hai.
+   Source fail ho toh backup trending gaana select hota hai, dead-end nahi.
+   Logic `trending.js` me hai; app band ho toh trending check nahi chalega.
 10. Advanced (band box) me: agents, API keys, Auto Improve (🔄 Naye ideas
     refresh button ke saath), error log. Ye sab frontend par clutter nahi
     banega.
@@ -534,6 +541,7 @@ ya baad me shuru ho sakta hai. Isliye:
 | `transcript.js` | YouTube transcript / SRT / VTT / LRC paste parser |
 | `whisper-chain.js` + `asr-worker.js` | In-browser Whisper (tiny/CPU safe) fallback chain |
 | `mood.js` | Gaane ke mood se look (backend; auto look ab reel style hi) |
+| `trending.js` | Trending gaana auto-select ki pure logic (parse/score/choose, v69) |
 | `agents-api.js` | Provider calls + key fallback (`runWithFallback`) |
 | `keystore-fallback.js` / `agenttask-fallback.js` | Keys/task ke safety-net binders |
 | `bg-engine.js` / `bg-skills.js` / `cipher-core.js` | Invisible backend: quality, error finder, audio/frame analysis (original kabhi overwrite nahi) |

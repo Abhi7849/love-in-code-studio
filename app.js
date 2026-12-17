@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=68'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=69'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -2113,6 +2113,89 @@ function renderRecentSongs() {
     list.appendChild(b);
   });
 }
+// ---- v69: 🔥 Trending gaana auto select ----
+// Ek button: click par hi (app open me) trending sources parallel check
+// hote hain — Apple Music India most-played + YouTube trending/search —
+// phir best gaana khud select hota hai aur existing flow se lyrics +
+// YouTube link + audio automatic aata hai. Background me kuch nahi chalta,
+// saved API keys ko haath nahi lagta. Dobara dabane par agla trending
+// gaana milega (last wala yaad rehta hai, recent top-3 bhi avoid hota hai).
+const TRENDING_LAST_KEY = 'lcv_trending_last_v1';
+let trendingBusy = false;
+async function fetchTrendingCandidates() {
+  const T9 = window.TrendingSongs;
+  if (!T9) return [];
+  const jobs = [
+    fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/in/music/most-played/25/songs.json', null, 8000)
+      .then((j) => T9.parseAppleRss(j, 'trending-apple-in')).catch(() => []),
+    fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/us/music/most-played/25/songs.json', null, 8000)
+      .then((j) => T9.parseAppleRss(j, 'trending-apple-us')).catch(() => []),
+    fetchJsonSignal('https://pipedapi.ducks.party/trending?region=IN', null, 8000)
+      .then((j) => T9.parseVideoItems(Array.isArray(j) ? j : (j && j.items) || [], 'trending-youtube')).catch(() => []),
+    fetchJsonSignal('https://yt.chocolatemoo53.com/api/v1/trending?region=IN&type=Music', null, 8000)
+      .then((j) => T9.parseVideoItems(Array.isArray(j) ? j : (j && j.items) || [], 'trending-youtube')).catch(() => []),
+    fetchYouTubeResults('trending hindi song india new song')
+      .then((vids) => T9.parseVideoItems(vids.map((v) => ({
+        videoId: v.id, title: v.title, author: v.author, lengthSeconds: v.duration,
+      })), 'trending-youtube')).catch(() => []),
+  ];
+  const lists = await Promise.all(jobs);
+  return lists.flat();
+}
+async function autoSelectTrendingSong() {
+  if (trendingBusy) return false;
+  const T9 = window.TrendingSongs;
+  const btn = $('trendingbtn'), msg = $('trendingmsg');
+  if (!T9) { if (msg) msg.textContent = '🔥 Trending abhi load nahi hua — page refresh karke try karo'; return false; }
+  trendingBusy = true;
+  if (btn) { btn.disabled = true; btn.textContent = '🔥 Trending gaana dhoondh raha hai…'; }
+  if (msg) { msg.className = 'hint'; msg.textContent = '🔥 Aaj ka trending gaana khud select ho raha hai…'; }
+  try {
+    const recentKeys = recentSongs().map((h) => T9.keyOf(h));
+    const lastKey = localStorageGet(TRENDING_LAST_KEY) || '';
+    let pool = [];
+    try { pool = await fetchTrendingCandidates(); } catch (e) { pool = []; }
+    let ranked = T9.choose(pool.concat(T9.FALLBACK), { recentKeys, lastKey });
+    if (!ranked.length) ranked = T9.choose(T9.FALLBACK, {});
+    // Upar ke candidates ko lyrics se enrich karo (synced wala jeetega) —
+    // sirf top 4, parallel, taaki select turant ho, wait lamba na ho.
+    const top = ranked.slice(0, 4);
+    const enriched = await Promise.all(top.map(async (c) => {
+      try {
+        const q = [c.trackName, c.artistName].filter(Boolean).join(' ');
+        const hits = await fetchSuggestions(q, null, { fast: true });
+        const hit = (hits || []).find((h) =>
+          tokenCover(c.trackName, cleanTrackName(h.trackName) + ' ' + (h.artistName || '')) >= 0.7);
+        if (!hit) return c;
+        return { ...c,
+          trackName: cleanTrackName(hit.trackName) || c.trackName,
+          artistName: hit.artistName || c.artistName,
+          albumName: hit.albumName || c.albumName || '',
+          duration: hit.duration || c.duration || 0,
+          artwork: hit.artwork || c.artwork || '',
+          plainLyrics: hit.plainLyrics || c.plainLyrics || '',
+          syncedLyrics: hit.syncedLyrics || c.syncedLyrics || '',
+          _ytId: c._ytId || hit._ytId || '' };
+      } catch (e) { return c; }
+    }));
+    const final = T9.choose(enriched.concat(ranked.slice(4)), { recentKeys, lastKey });
+    const pick = final[0] || ranked[0];
+    if (!pick) throw new Error('no trending candidate');
+    localStorageSet(TRENDING_LAST_KEY, T9.keyOf(pick));
+    const title = [pick.artistName, pick.trackName].filter(Boolean).join(' - ');
+    if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select ho gaya: ' + title + ' — lyrics/link/audio automatic aa raha hai'; }
+    toast('🔥 Trending: ' + title);
+    await pickSuggestion(pick);
+    return true;
+  } catch (e) {
+    if (msg) { msg.className = 'hint'; msg.textContent = '🔥 Trending nahi mila — net check karke phir dabao, ya gaana search kar lo'; }
+    return false;
+  } finally {
+    trendingBusy = false;
+    if (btn) { btn.disabled = false; btn.textContent = '🔥 Trending gaana auto select'; }
+  }
+}
+{ const tb = $('trendingbtn'); if (tb) tb.addEventListener('click', autoSelectTrendingSong); }
 // ---- v58: duet / 2 singer alag colour (auto detect + manual toggle) ----
 function duetDetect(artist, lyrics) {
   const a = String(artist || '');
@@ -3809,7 +3892,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '68';
+  var APP_VERSION = '69';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -3900,7 +3983,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=68', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=69', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

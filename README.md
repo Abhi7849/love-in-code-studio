@@ -2,6 +2,10 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v69
+- 🔥 **Trending gaana auto select:** Gaana search ke neeche ek hi button — **🔥 Trending gaana auto select**. Dabate hi backend Apple Music India most-played + YouTube trending check karke aaj ka best trending gaana khud select kar deta hai; lyrics, YouTube link aur audio existing auto flow se khud aa jate hain. Remix/cover/live/Shorts auto nahi lagega, synced lyrics wala gaana upar rahega, Recent top-3 repeat nahi hoga, aur dobara dabane par agla trending gaana milega. Net/source fail ho toh bhi backup trending gaana (Alfaaz — Hamza Malik) select ho jayega — button kabhi dead-end nahi dega.
+- Frontend same simple (ek button), sab backend. App band ho toh kuch nahi chalega — trending sirf button dabane par check hota hai. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v68
 - 🔁 **Reel style 1000-check loop:** backend me naya check skill/tool (`tools/reel_style_1000_check.js`) — 1000 alag song cases (kai languages ke Roman shapes, lambe words, numbers, punctuation, structural words, 15/30/60/90s, phone/desktop sizes) par exact lyric words/order, snake_case typing, indentation, `for`/comment/`AssertionError`/autocomplete, typing overlap, exact duration aur reel look check hota hai. **1000/1000 pass.**
 - 🩹 Loop me mile bug fix: structural code ka typing lyric word se overlap ho raha tha (ab chhoti window me compress, exact audio pal par pura), lambi lines huge font me bahar ja rahi thi (ab line khud chhoti hoti hai), `i.i` / `return return` / `for for` duplicate structural word band, number/Unicode words exact preserve (`24/7` → `n24_7`).

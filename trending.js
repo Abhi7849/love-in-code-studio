@@ -1,0 +1,151 @@
+// Love in Code Studio — trending song auto-select (v69)
+// Pure logic only: koi network/background kaam nahi. App open + user
+// button dabaye tabhi app.js trending sources fetch karta hai, phir
+// yahan se best candidate chun kar existing pickSuggestion() chalata hai
+// (lyrics + YouTube link + audio automatic). Saved API keys se koi lena-dena nahi.
+(function (root, factory) {
+  const api = factory();
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+  if (root) root.TrendingSongs = api;
+})(typeof window !== 'undefined' ? window : null, function () {
+  'use strict';
+
+  // Net/source sab fail ho jayein toh bhi button kaam kare. Pehla gaana
+  // Abhishek ne khud trending bataya tha (Alfaaz — Hamza Malik, 2026-12-17),
+  // baaki evergreen backup hain taaki dobara dabane par naya gaana mile.
+  const FALLBACK = [
+    { trackName: 'Alfaaz', artistName: 'Hamza Malik', albumName: '', duration: 0,
+      plainLyrics: '', syncedLyrics: '', _src: 'trending-fallback', _ytId: 'cQq6iLF66Gc', _rank: 1 },
+    { trackName: 'Kesariya', artistName: 'Arijit Singh', albumName: '', duration: 268,
+      plainLyrics: '', syncedLyrics: '', _src: 'trending-fallback', _ytId: '', _rank: 2 },
+    { trackName: 'Tum Hi Ho', artistName: 'Arijit Singh', albumName: '', duration: 262,
+      plainLyrics: '', syncedLyrics: '', _src: 'trending-fallback', _ytId: '', _rank: 3 },
+    { trackName: 'Perfect', artistName: 'Ed Sheeran', albumName: '', duration: 263,
+      plainLyrics: '', syncedLyrics: '', _src: 'trending-fallback', _ytId: '', _rank: 4 },
+    { trackName: 'Kalyani', artistName: 'ARJN', albumName: '', duration: 287,
+      plainLyrics: '', syncedLyrics: '', _src: 'trending-fallback', _ytId: '', _rank: 5 },
+  ];
+
+  const BAD_WORDS = ['remix', 'slowed', 'reverb', 'sped', 'nightcore', '8d',
+    'karaoke', 'instrumental', 'cover', 'live', 'concert', 'reaction',
+    'tutorial', 'status', 'shorts', 'mashup', 'teaser', 'trailer', 'lofi',
+    'lo fi', 'duet', 'reprise', 'ringtone', 'jukebox', 'nonstop', 'non stop'];
+
+  function norm(s) {
+    return String(s || '').toLowerCase().normalize('NFKD')
+      .replace(/[\u0300-\u036f]/g, '')
+      .replace(/[^a-z0-9]+/g, ' ').trim().replace(/\s+/g, ' ');
+  }
+  function keyOf(c) {
+    return norm(cleanTitle(c && c.trackName)) + '|' + norm(c && c.artistName);
+  }
+  function cleanTitle(s) {
+    return String(s || '')
+      .replace(/\((?:official|music|lyric|lyrics|video|audio|full song|hd|4k)[^)]*\)/gi, ' ')
+      .replace(/\[(?:official|music|lyric|lyrics|video|audio|full song|hd|4k)[^\]]*\]/gi, ' ')
+      .replace(/\b(?:official\s+)?(?:music\s+)?(?:video|audio|lyric(?:al)?\s+video|full\s+song)\b/gi, ' ')
+      .replace(/\s*[-|]\s*$/, '')
+      .replace(/\s+/g, ' ').trim();
+  }
+  function hasBadWord(c) {
+    const t = ' ' + norm((c && c.trackName) + ' ' + (c && c._ytTitle)) + ' ';
+    return BAD_WORDS.some((w) => t.includes(' ' + w + ' '));
+  }
+
+  // Apple Music RSS: { feed: { results: [{ name, artistName, artworkUrl100, genres }] } }
+  function parseAppleRss(json, source) {
+    const rows = (json && json.feed && json.feed.results) || [];
+    return rows.map((r, i) => ({
+      trackName: cleanTitle(r && r.name),
+      artistName: String((r && r.artistName) || '').trim(),
+      albumName: '',
+      duration: 0,
+      artwork: String((r && r.artworkUrl100) || '').replace('100x100', '600x600'),
+      plainLyrics: '', syncedLyrics: '',
+      _src: source || 'trending-apple', _ytId: '', _rank: i + 1,
+    })).filter((c) => c.trackName);
+  }
+
+  // Piped / Invidious trending ya search items:
+  // [{ videoId|url, title, author|uploaderName, lengthSeconds|duration, views|viewCount }]
+  function parseVideoItems(items, source) {
+    return (Array.isArray(items) ? items : []).map((it, i) => {
+      const id = (it && it.videoId) ||
+        ((String((it && it.url) || '').match(/[?&]v=([A-Za-z0-9_-]{6,})/) || [])[1] || '');
+      const rawTitle = String((it && it.title) || '').trim();
+      // "Gaana - Singer | ..." wala aam format tod kar naam/artist alag karo.
+      let track = rawTitle.split('|')[0].trim();
+      let artist = String((it && (it.author || it.uploaderName)) || '').trim();
+      const dash = track.split(/\s+[-–—]\s+/);
+      if (dash.length >= 2 && dash[0].length >= 2 && dash[1].length >= 2) {
+        track = dash[0].trim();
+        if (!artist || /topic|vevo|records|music/i.test(artist)) artist = dash.slice(1).join(' - ').trim();
+      }
+      return {
+        trackName: cleanTitle(track),
+        artistName: artist.replace(/\s*-\s*topic$/i, '').trim(),
+        albumName: '',
+        duration: +(it && (it.lengthSeconds || it.duration)) || 0,
+        artwork: id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : '',
+        plainLyrics: '', syncedLyrics: '',
+        _src: source || 'trending-youtube', _ytId: id, _ytTitle: rawTitle,
+        _rank: i + 1,
+        _views: +(it && (it.views || it.viewCount)) || 0,
+      };
+    }).filter((c) => c.trackName && c._ytId);
+  }
+
+  function scoreCandidate(c, opts) {
+    opts = opts || {};
+    if (!c || !cleanTitle(c.trackName)) return -9999;
+    const dur = +c.duration || 0;
+    if (dur && (dur < 60 || dur > 600)) return -9999; // Shorts/clip ya lambi video nahi
+    if (hasBadWord(c)) return -9999; // remix/cover/live auto nahi lagega
+    let sc = 120 - Math.min(60, ((+c._rank || 20) - 1) * 3); // upar ka rank = zyada trending
+    if (String(c._src || '').startsWith('trending-apple')) sc += 22;
+    if (c._src === 'trending-youtube') sc += 12;
+    if (c._src === 'trending-fallback') sc += 4;
+    if (c._ytId) sc += 8; // link pakka, audio turant try hoga
+    if (c.syncedLyrics) sc += 30;
+    else if (c.plainLyrics) sc += 16;
+    if (dur >= 120 && dur <= 360) sc += 10;
+    else if (dur) sc += 2;
+    if (c._views > 0) sc += Math.min(18, Math.round(Math.log10(c._views + 1) * 2.5));
+    const key = keyOf(c);
+    if ((opts.recentKeys || []).includes(key)) sc -= 38; // abhi suna hua dobara nahi
+    if (opts.lastKey && key === opts.lastKey) sc -= 90; // dobara dabao toh agla gaana
+    return sc;
+  }
+
+  // Dedupe (same gaana kai sources se) + best-first order.
+  function choose(candidates, opts) {
+    const byKey = new Map();
+    for (const c of candidates || []) {
+      if (!c || !cleanTitle(c.trackName)) continue;
+      const key = keyOf(c);
+      const prev = byKey.get(key);
+      if (!prev) { byKey.set(key, { ...c }); continue; }
+      // Richer wala rakho, kamiyan dusre source se bhar do.
+      const rich = (x) => (x.syncedLyrics ? 4 : 0) + (x.plainLyrics ? 3 : 0) +
+        (x._ytId ? 2 : 0) + (x.duration ? 1 : 0) + (x.artwork ? 1 : 0);
+      const keep = rich(c) > rich(prev) ? { ...c } : prev;
+      const other = keep === prev ? c : prev;
+      keep._ytId = keep._ytId || other._ytId || '';
+      keep.duration = keep.duration || other.duration || 0;
+      keep.artwork = keep.artwork || other.artwork || '';
+      keep.plainLyrics = keep.plainLyrics || other.plainLyrics || '';
+      keep.syncedLyrics = keep.syncedLyrics || other.syncedLyrics || '';
+      keep._rank = Math.min(+keep._rank || 99, +other._rank || 99);
+      keep._views = Math.max(+keep._views || 0, +other._views || 0);
+      byKey.set(key, keep);
+    }
+    return [...byKey.values()]
+      .map((c) => ({ c, sc: scoreCandidate(c, opts) }))
+      .filter((x) => x.sc > -9000)
+      .sort((a, b) => b.sc - a.sc)
+      .map((x) => ({ ...x.c, _trendScore: x.sc }));
+  }
+
+  return { FALLBACK, BAD_WORDS, norm, keyOf, cleanTitle, hasBadWord,
+    parseAppleRss, parseVideoItems, scoreCandidate, choose };
+});
