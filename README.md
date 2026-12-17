@@ -1,3 +1,8 @@
+## v68
+- 🔁 **Reel style 1000-check loop:** backend me naya check skill/tool (`tools/reel_style_1000_check.js`) — 1000 alag song cases (kai languages ke Roman shapes, lambe words, numbers, punctuation, structural words, 15/30/60/90s, phone/desktop sizes) par exact lyric words/order, snake_case typing, indentation, `for`/comment/`AssertionError`/autocomplete, typing overlap, exact duration aur reel look check hota hai. **1000/1000 pass.**
+- 🩹 Loop me mile bug fix: structural code ka typing lyric word se overlap ho raha tha (ab chhoti window me compress, exact audio pal par pura), lambi lines huge font me bahar ja rahi thi (ab line khud chhoti hoti hai), `i.i` / `return return` / `for for` duplicate structural word band, number/Unicode words exact preserve (`24/7` → `n24_7`).
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v67
 - 🐍 **Logosi reel exact style:** effect, typing, indentation sab `love_me_not.py` reel jaisa hi — blue gradient par 3D tilted dark-navy editor, huge Python code, purple focus band, DOF blur, line numbers, pink/cyan/purple syntax colours.
 - ⌨️ Lyrics quoted paragraph nahi: exact words snake_case method calls me type honge — `i.dont_need(you)`, `return i.miss(you)`, `for all_this_time in thinking:` ke andar zyada indent par `strong_enough("to sink in")`, `# oh, no...`, red squiggle + `AssertionError: False` pill aur autocomplete.
