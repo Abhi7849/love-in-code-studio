@@ -2,6 +2,12 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v73
+- ✍️ **Writing gayab fix:** video me likhi line ab gayab nahi hogi. Gap ke time khaali purple band + akela cursor nahi dikhega — purani likhi line hi focus me rahegi jab tak agli line ka pehla character type na ho; blank line kabhi active nahi hogi.
+- 👓 Purani lines ka blur/fade halka kiya — peeche wali writing padhne layak rahegi, glow/motion-blur bhi cap me hai taaki text smear hokar gayab na lage. Autocomplete popup chhota aur kam der ka hai, writing zyada nahi dhakega.
+- 🖥️ Desktop mode me poori lambi line frame ke andar fit hogi — writing explorer ke peeche ya right se cut nahi hogi, horizontal pan band hai. End par zoom-out/fade bhi halka hai.
+- Frontend same simple, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v72
 - 🔊 **Audio load fix (retest loop):** gaana select karne par audio ab saare sources se **parallel race** karke aayega — jo pehle pura audio de de wahi lagega, baaki ruk jayenge. Download atak jaye toh timeout se kat kar **fresh URLs ke saath 3 baar khud retry** hoga.
 - 🛑 **Silent video kabhi nahi:** "Video me gaane ki awaaz" on hai toh MP4 banane se pehle audio ka wait + retry hoga; audio phir bhi na aaye toh video **rukega aur wajah saaf dikhegi** — bina awaaz wala galat video download nahi hoga. Bina awaaz chahiye toh woh option band kar do.

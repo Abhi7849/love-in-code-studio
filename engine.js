@@ -74,7 +74,7 @@
       else if (c.ct && c.ct.length === n) {
         // per-character schedule from the web app: follows the sung word timings
         let lo = 0, hi = n;
-        while (lo < hi) { const mid = (lo + hi) >> 1; if (c.ct[mid] <= t) lo = mid + 1; else hi = mid; }
+        while (lo < hi) { const mid = (lo + hi) >> 1; if (c.ct[mid] <= t + 1e-6) lo = mid + 1; else hi = mid; } // float rounding se pehla char gayab nahi
         k = lo;
       } else k = Math.floor(n * (t - c.t0) / Math.max(1e-6, c.t1 - c.t0) + 1e-4);
       if (k > 0) segs.push({ s: text.length, e: text.length + k, c, done: k === n });
@@ -163,6 +163,10 @@
         blank: !!l.blank, chunks, len, indent: l.indent == null ? (l.blank ? 0 : (isTerm ? 0 : 1)) : l.indent,
         error: l.error || null, out: l.out || null, outErr: !!l.outErr, singer,
         ts: l.blank ? l.t : chunks[0].t0,
+        // v73 writing gayab fix: line tabhi active hogi jab uska pehla
+        // character type hone wala ho — usse pehle purani line hi band
+        // par rahegi, khaali purple band + akela cursor nahi dikhega.
+        firstT: l.blank ? l.t : (chunks[0].ct && chunks[0].ct.length ? chunks[0].ct[0] : chunks[0].t0), // pehle chunk ka pehla char hi
         te: l.blank ? l.t : chunks[chunks.length - 1].t1
       };
     });
@@ -224,8 +228,8 @@
 .lcv .c-str{color:${C.str}}.lcv .c-num{color:${C.num}}.lcv .c-com{color:${C.com};font-style:italic}
 .lcv .d0{color:#ff9ecb}.lcv .d1{color:#6ee7ff}.lcv .row.duet0 .ln{color:#ff9ecb}.lcv .row.duet1 .ln{color:#6ee7ff}
 .lcv .c-pun{color:${C.pun}}.lcv .c-brace{color:${C.brace}}.lcv .c-ws{color:${C.text}}.lcv .c-out{color:${C.out}}.lcv .c-oerr{color:${C.err}}
-${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(10,FX.glow)}px currentColor,0 0 ${Math.min(26,FX.glow*2)}px currentColor}` : ''}
-.lcv .row.act .code span{text-shadow:0 0 12px currentColor,0 0 34px currentColor}
+${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(5,FX.glow)}px currentColor,0 0 ${Math.min(13,FX.glow*1.3)}px currentColor}` : ''}
+.lcv .row.act .code span{text-shadow:0 0 6px currentColor,0 0 16px currentColor}
 .lcv .band{box-shadow:0 0 18px rgba(170,120,255,.3),inset 0 0 14px rgba(255,255,255,.08)}
 .lcv .aurora i{position:absolute;border-radius:50%;mix-blend-mode:screen;pointer-events:none}
 .lcv .flash{mix-blend-mode:screen;pointer-events:none}
@@ -241,8 +245,8 @@ ${FX.glow ? `.lcv .code span,.lcv .ln{text-shadow:0 0 ${Math.min(10,FX.glow)}px 
 .lcv .cursor{position:absolute;${S.cursor.type === 'block' ? `width:${cw}px;height:${LH * 0.74}px;background:${S.cursor.color};box-shadow:0 0 28px ${S.cursor.color}aa;mix-blend-mode:normal` : S.cursor.type === 'underline' ? `width:${cw}px;height:6px;background:${S.cursor.color}` : `width:5px;height:${LH * 0.78}px;background:${S.cursor.color};border-radius:2px;box-shadow:0 0 18px ${S.cursor.color}88`}}
 .lcv .refl{position:absolute;left:0;width:${worldW}px;height:${LH}px;transform:scaleY(-1);opacity:.2;-webkit-mask-image:linear-gradient(to top,#000,transparent);mask-image:linear-gradient(to top,#000,transparent);filter:blur(1.5px)}
 .lcv .pill{position:absolute;top:${LH * 0.2}px;height:${LH * 0.6}px;line-height:${LH * 0.6}px;padding:0 18px;border-radius:8px;background:${C.err}26;color:${C.err};border:2px solid ${C.err}77;font-size:${FS * 0.5}px;text-shadow:none}
-.lcv .ac{position:absolute;width:760px;background:${U.popupBg};border:2px solid ${U.popupBorder};border-radius:10px;font-size:${FS * 0.6}px;box-shadow:0 12px 30px rgba(0,0,0,.4);overflow:hidden}
-.lcv .ac div{display:flex;justify-content:space-between;gap:30px;padding:12px 24px;color:${U.popupText}}
+.lcv .ac{position:absolute;width:580px;opacity:.94;background:${U.popupBg};border:2px solid ${U.popupBorder};border-radius:10px;font-size:${FS * 0.52}px;box-shadow:0 12px 30px rgba(0,0,0,.4);overflow:hidden}
+.lcv .ac div{display:flex;justify-content:space-between;gap:30px;padding:8px 18px;color:${U.popupText}}
 .lcv .ac .ft{display:flex;justify-content:space-between;padding:8px 24px;font-size:.72em;opacity:.55;border-top:1px solid ${U.popupBorder}}
 .lcv .ac div.sel{background:${U.popupSelBg};color:${U.popupSelText}}.lcv .ac span{opacity:.55;font-size:.8em}
 .lcv .chrome{position:absolute;left:${-PAD}px;top:0;width:${worldW + PAD}px;color:${U.chrome};font-size:${FS * 0.5}px}
@@ -380,8 +384,12 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     const beatEnv = (t) => { let e = 0; const bd = slowMo ? 1.6 : 0.9, bk = slowMo ? 2.6 : 5.8; for (let b = 0; b < beats.length; b++) { const d = t - beats[b]; if (d >= 0 && d < bd) e = Math.max(e, Math.exp(-d * bk)); } return e; }; // v54 beat glow jaldi settle
 
     function layoutRows(t) {
+      // v73: line row me tabhi aayegi jab uska pehla character type
+      // hone wala ho (firstT). Gap ke time purani likhi line hi active
+      // rahegi — writing gayab / khaali band wala bug yahi tha: blank
+      // line aur agli line pehle active ho jaati thi, text baad me aata tha.
       let k = 0;
-      while (k < lines.length && lines[k].ts <= t) k++;
+      while (k < lines.length && (lines[k].blank ? lines[k].ts : lines[k].firstT) <= t) k++;
       const rows = [];
       headLines.forEach((line) => rows.push({ line, kind: 'head' }));
       for (let i = 0; i < k; i++) {
@@ -389,16 +397,18 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         const L = lines[i];
         if (L.out && (i < k - 1 || t >= L.te + OUT_DELAY)) rows.push({ line: L, kind: 'out', i });
       }
-      if (k >= 1) tailLines.forEach((line) => rows.push({ line, kind: 'tail' }));
+      if (rows.some((r) => r.kind === 'line' && !r.line.blank)) tailLines.forEach((line) => rows.push({ line, kind: 'tail' }));
+      // act = aakhri non-blank likhi hui line (blank kabhi active nahi)
       let act = 0;
-      if (k > 0) act = rows.findIndex((r) => r.kind === 'line' && r.i === k - 1);
+      for (let i = rows.length - 1; i >= 0; i--) {
+        if ((rows[i].kind === 'line' || rows[i].kind === 'head') && !rows[i].line.blank) { act = i; break; }
+      }
       return { k, rows, act };
     }
     function activeState(t) {
       const { k, rows, act } = layoutRows(t);
-      let n;
-      if (k === 0) n = headLine ? headLine.indent * 4 + typedPrefix(headLine, t).text.length : 0;
-      else { const L = lines[k - 1]; n = L.indent * 4 + (L.blank ? 0 : typedPrefix(L, t).text.length); }
+      const L = rows[act] ? rows[act].line : headLine;
+      const n = L ? L.indent * 4 + (L.blank || !L.chunks.length ? 0 : typedPrefix(L, t).text.length) : 0;
       return { k, row: act, nRows: rows.length, x: X0 + n * cw, y: TOP + act * LH + LH / 2, col: n };
     }
 
@@ -412,8 +422,15 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
     // window bhi zf ke 55% se neeche nahi jata.
     const fitZ = (W - SIDE - 56) / (X0 + longest * cw + 30);
     const zChars = (W - SIDE) / (cw * S.font.charsAcross);
-    const zf = Math.min(zChars, Math.max(fitZ, fitZ * 1.5));
-    const zo = Math.max(Math.min((W * (isWin ? 0.8 : 0.9)) / worldW, (H * 0.62) / worldH), zf * 0.55);
+    // v73 desktop: poori lambi line frame ke andar fit hogi — pehle
+    // zoom itna tha ki writing left explorer ke peeche aur right se
+    // cut hokar gayab lagti thi. Phone par reel wala bada font, par
+    // pehle se kam crop (1.5x -> 1.25x).
+    const zf = desktop
+      ? Math.min(zChars, fitZ, (H - Math.round(44 * H / 1080)) / (LH * 7))
+      : Math.min(zChars, Math.max(fitZ, fitZ * 1.25));
+    // v73 outro zoom-out halka: writing chhoti hokar gayab nahi hogi
+    const zo = Math.max(Math.min((W * (isWin ? 0.8 : 0.9)) / worldW, (H * 0.62) / worldH), zf * 0.74);
     const N = Math.ceil(P.duration * RATE) + 2;
     const camT = { tx: new Float32Array(N), ty: new Float32Array(N), z: new Float32Array(N), w: new Float32Array(N) };
     // v38 hard camera clamp: panel bounds (world coords) hamesha frame
@@ -439,9 +456,10 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       // shift hoke aadha frame khaali blue ho jata tha.)
       const target = (t) => {
         const s = activeState(t);
-        return clampCam(
-          SIDE + S.view.xAnchor * (W - SIDE) - s.x * zf,
-          S.view.yAnchor * frameB - s.y * zf, zf);
+        // v73 desktop me horizontal pan band: code hamesha explorer ke
+        // baad se shuru, poori line dikhegi. Phone par cursor anchor.
+        const tx = desktop ? SIDE + 150 - X0 * zf : SIDE + S.view.xAnchor * (W - SIDE) - s.x * zf;
+        return clampCam(tx, S.view.yAnchor * frameB - s.y * zf, zf);
       };
       let g = target(0), vx = g.tx, vy = g.ty;
       const ax = 1 - Math.exp(-DT / (slowMo ? 0.9 : 0.30)), ay = 1 - Math.exp(-DT / (slowMo ? 0.6 : 0.17)); // v63 slow-mo camera
@@ -468,7 +486,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         d.className = 'row';
         d.innerHTML = '<span class="ln"></span><span class="guides"></span><span class="code"></span>';
         rowsEl.appendChild(d);
-        rowEls.push({ el: d, ln: d.children[0], guides: d.children[1], code: d.children[2], h: '', n: '', c: '' });
+        rowEls.push({ el: d, ln: d.children[0], guides: d.children[1], code: d.children[2], h: null, n: null, c: null });
       }
       return rowEls[i];
     }
@@ -533,14 +551,17 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
           const popS = i === act ? 1 + 0.022 * (1 - lts) + 0.011 * beat : 1;
           o.el.style.transform = `translateX(${i === act ? (1 - lts) * 24 : 0}px) scale(${popS.toFixed(4)})`;
           o.el.style.transformOrigin = 'left center'; }
+        if (!S.fx.dofPx) { o.el.style.filter = 'none'; o.el.style.opacity = 1; }
         if (S.fx.dofPx) {
           const d = Math.abs(i - act);
-          o.el.style.filter = d > 0 ? `blur(${Math.min(2.4, Math.pow(d,0.82) * S.fx.dofPx * 0.45).toFixed(2)}px)` : `drop-shadow(0 0 ${Math.min(8,Math.round((FX.glow||0)*0.6))}px rgba(150,140,255,.45))`;
-          o.el.style.opacity = d === 0 ? 1 : Math.max(0.38, Math.pow(1-(S.fx.dofFade||0.14), d));
+          // v73 DOF halka: purani writing blur/fade hokar gayab nahi
+          // hogi, focus band wali line phir bhi sabse saaf rahegi.
+          o.el.style.filter = d > 0 ? `blur(${Math.min(1.35, Math.pow(d,0.82) * S.fx.dofPx * 0.26).toFixed(2)}px)` : `drop-shadow(0 0 ${Math.min(6,Math.round((FX.glow||0)*0.45))}px rgba(150,140,255,.4))`;
+          o.el.style.opacity = d === 0 ? 1 : Math.max(0.66, Math.pow(1-(S.fx.dofFade||0.14) * 0.55, d));
         }
         if (i === act) activeHTML = pad + html;
       });
-      for (let i = rows.length; i < rowEls.length; i++) { rowEls[i].el.style.display = 'none'; rowEls[i].h = ''; }
+      for (let i = rows.length; i < rowEls.length; i++) { rowEls[i].el.style.display = 'none'; rowEls[i].h = null; rowEls[i].n = null; rowEls[i].c = null; }
 
       // active band, cursor, reflection
       const ay = TOP + act * LH;
@@ -563,7 +584,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       const acEv = evs.find((e) => e.type === 'autocomplete' && t >= e.t && t < e.t + e.dur);
       if (acEv) {
         ac.style.display = 'block';
-        ac.style.zIndex = 9; ac.style.left = clamp(st.x - 40, X0, Math.max(X0, X0 + longest * cw - 760)) + 'px';
+        ac.style.zIndex = 9; ac.style.left = clamp(st.x - 40, X0, Math.max(X0, X0 + longest * cw - 580)) + 'px';
         ac.style.top = ay + LH + 6 + 'px'; { const au=smooth((t-acEv.t)/0.22); ac.style.opacity=au; ac.style.transform=`translateY(${(1-au)*14}px) scale(${0.97+0.03*au})`; ac.style.transformOrigin='top left'; }
         ac.innerHTML = acEv.items.map((it, i) => `<div class="${i === 0 ? 'sel' : ''}"><b style="font-weight:400">◇ ${esc(it.label)}</b><span>${esc(it.detail || '')}</span></div>`).join('') + (acEv.footer ? `<div class="ft"><span>${esc(acEv.footer)}</span><span>Tab ↵</span></div>` : '');
       } else ac.style.display = 'none';
@@ -632,7 +653,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
 
       // motion blur from camera velocity
       const vx = (camT.tx[i + 1] - camT.tx[i - 1]) / (2 * DT), vy = (camT.ty[i + 1] - camT.ty[i - 1]) / (2 * DT);
-      const mbx = Math.min(14 * K, Math.abs(vx) * 0.003 * FX.mb), mby = Math.min(22 * K, Math.abs(vy) * 0.008 * FX.mb);
+      const mbx = Math.min(2.6, Math.abs(vx) * 0.003 * FX.mb), mby = Math.min(3.4, Math.abs(vy) * 0.008 * FX.mb); // v73 blur cap
 
       // glitch bursts
       const gl = evs.find((e) => e.type === 'glitch' && t >= e.t && t < e.t + e.dur);
@@ -641,7 +662,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       amt = Math.max(amt, beat > 0.72 ? (beat - 0.72) * 0.55 : 0);
       const off = amt * 6 * K * (0.5 + rand(Math.floor(t * 30)));
       world.style.textShadow = amt > 0.02 ? `${off}px 0 rgba(255,20,60,.5),${-off}px 0 rgba(0,200,255,.45)` : 'none';
-      blurEl.setAttribute('stdDeviation', `${(mbx + amt * 3 * K).toFixed(2)} ${mby.toFixed(2)}`);
+      blurEl.setAttribute('stdDeviation', `${Math.min(3.6, mbx + amt * 1.6).toFixed(2)} ${mby.toFixed(2)}`);
       for (let s = 0; s < 5; s++) {
         const el = stage.querySelector('#lcv-st' + s);
         const seed = Math.floor(t * 24) * 5 + s;
@@ -699,8 +720,8 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
         } else sweepEl.style.display = 'none'; }
       if (grainEl) { const gf = Math.floor(t * 24);
         grainEl.style.backgroundPosition = `${Math.round(rand(gf * 3.1) * 240)}px ${Math.round(rand(gf * 7.7) * 240)}px`; }
-      if (fadeEl) { const fin = clamp(1 - t / 0.6, 0, 1) * (isBare ? 0.08 : 0.22);
-        const fout = smooth((t - (P.duration - 0.9)) / 0.9) * (isBare ? 0.12 : 0.35);
+      if (fadeEl) { const fin = clamp(1 - t / 0.6, 0, 1) * (isBare ? 0.05 : 0.12);
+        const fout = smooth((t - (P.duration - 0.9)) / 0.9) * (isBare ? 0.08 : 0.16); // v73 end par writing gayab nahi
         fadeEl.style.opacity = Math.max(fin, fout).toFixed(3); }
       if (panelEl) panelEl.style.boxShadow = `0 60px 140px rgba(40,10,70,.55),0 0 ${Math.round(36 + 60 * beat)}px ${rgba(accent, 0.16 + 0.18 * beat, [190,130,255])},0 0 ${Math.round(12 + 20 * beat)}px rgba(255,255,255,${(0.05 + 0.08 * beat).toFixed(3)})`;
       for (let i = 0; i < SPARKS.length; i++) { const sp = SPARKS[i], el = stage.querySelector('#lcv-sp' + i); if (!el) continue;
@@ -719,7 +740,7 @@ ${desktop ? `<div class="vsside"><div class="act">⧉<br>⌕<br>⑂<br>▷<br>�
       }
     }
 
-    return { renderFrame, info: { cw, zf, zo, worldW, worldH, layout: LAY } };
+    return { renderFrame, info: { cw, zf, zo, worldW, worldH, layout: LAY, longest, X0, LH, layoutRows, typedPrefix } };
   }
 
   return { create };

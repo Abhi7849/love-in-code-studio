@@ -360,7 +360,7 @@
       if (wi == null) return;
       const nextWords = allw.slice(wi, wi + 3).map((w) => strip(w)).filter(Boolean);
       if (!nextWords.length) return;
-      events.push({ type: 'autocomplete', t: Math.max(0.4, allw[wi].start - start), dur: 2.25,
+      events.push({ type: 'autocomplete', t: Math.max(0.4, allw[wi].start - start), dur: 1.35, // v73 popup writing zyada der nahi dhakega
         items: nextWords.map((w, j) => ({ label: pyWord({ w }), detail: j === 0 ? '(you)' : '(from_you)' })),
         footer: 'function · ' + snakeTitle(title) + ({ c: '.c', cpp: '.cpp', python: '.py', javascript: '.js', java: '.java' }[codeStyle]) });
     });

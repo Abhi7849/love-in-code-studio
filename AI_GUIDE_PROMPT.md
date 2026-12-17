@@ -649,3 +649,4 @@ licence check karke. (FFmpeg→WebCodecs, Whisper→transformers.js, aise hi.)
 
 *Ye guide project ke saath update hoti rahegi. Naya bada rule/feature aaye
 toh is file me bhi likh do, taaki agla AI bhi ek baar me sab samajh jaye.*
+- **v73 writing gayab fix:** line tabhi active hogi jab pehla character type ho (blank/gap me purani line focus me), DOF blur/fade halka (opacity floor 0.66), motion-blur cap, autocomplete chhota/1.35s, desktop zoom poori line fit + horizontal pan band, outro zoom/fade halka. Writing kabhi khaali band, blur, crop ya popup se gayab nahi honi chahiye — `tools/writing_visible_check.js` chalao.
