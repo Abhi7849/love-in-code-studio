@@ -88,6 +88,24 @@ SABSE BADE RULES (kabhi todna mat):
 10. User ki personal details (password, OTP, API key, private data) kabhi
     repo/site/chat me mat daalo, kisi ko mat do.
 
+AUDIO-LYRICS SYNC MATCH RECIPE (dusra AI bhi isi order me kare):
+Pehle sahi gaana + sahi version pakdo (title+artist+duration), phir exact
+lyrics text alag rakho aur timing alag. Synced LRC/captions mile toh wahi
+pehle use karo; Whisper sirf timing ke liye, lyrics invent/replace karne
+ke liye nahi. LRC dusri release ka ho sakta hai, isliye asal audio ke onset
+se ek global offset estimate karo, confident ho tabhi shift lagao. Line ke
+andar words syllable/length weight se baanto, instrumental gap me mat
+phailao, gaane ki apni pace seekho. Whisper lage toh selected hisse par
+chalao, exact+fuzzy+phonetic matching se lyric words ko heard words se
+anchor karo, miss hue words sirf anchored neighbours ke beech voice-active
+time me baanto, phir onset-snap karo. Selected part ka clip offset hamesha
+ghatao (relative time = song time - clipStart), purani/stale timing kabhi
+reuse mat karo. Preview ka clock audio clock hi rakho (seek complete ke
+baad play, playbackRate=1, heard mediaTime, frame floor — kabhi audio se
+aage nahi). Export me har frame exact t=frame/fps par render karo aur
+audio wahi clipStart se kaato. Detail neeche section 4A me hai — sync ka
+kaam karne se pehle woh pura padho, ek bhi step skip mat karo.
+
 Kaam ka tareeka: problem reproduce karo -> sabse chhota sahi fix karo ->
 node --check + tools/reel_style_1000_check.js chalao -> version bump karo
 (index.html ?v=, sw.js, version.json, app.js APP_VERSION, README) ->
@@ -210,6 +228,261 @@ this only"* — toh default/auto look hamesha yahi rahega, mood jo bhi ho.
   sequence me?, audio?, effects?, frame blank toh nahi? Fail ho toh khud
   fix karke dobara check (3 baar tak). Pass ho tabhi preview/export.
   Quality check me atka rehna (video hi na banna) bug hai — fix karo.
+
+## 4️⃣A Audio-Lyrics Sync Match — pura step-by-step (ek bhi step skip mat karo)
+
+> Dusra AI/agent audio-lyrics sync nahi kar pa raha ho toh ye section hi
+> uska ilaaj hai. Sync ek trick nahi hai — ye ek pipeline hai. Neeche ke
+> steps **isi order me** karo. Koi step skip kiya toh sync phir bigdega.
+> Har step par likha hai: kya karna hai, kya hoga, aur galti kya hoti hai.
+
+### Step 0 — Teen cheezein alag-alag rakho (sabse badi galti yahi hoti hai)
+
+1. **Lyrics text** = exact words, exact order (source se, kabhi invent nahi).
+2. **Timing** = har word kab bola gaya (`{w, start, end, line}` seconds me).
+3. **Audio** = asal gaana jo bajega/export hoga.
+
+- Text aur timing ko ek hi cheez mat samjho. Whisper galat sun sakta hai —
+  uska text lyrics nahi banega, sirf uski timing use hogi.
+- Saari timing pehle **song time** me rakho (gaane ki shuruaat = 0).
+  Clip-relative time baad me banta hai: `relative = songTime - clipStart`.
+- **Kya hoga:** text sahi rahega, timing alag se sudhregi, dono ek dusre ko
+  kharab nahi karenge.
+
+### Step 1 — Sahi gaana, sahi version pakdo
+
+1. Search result ko title + artist + duration teeno se score karo.
+   Exact title partial title se upar (Perfect ≠ Perfect Two).
+2. Remix / live / cover / karaoke / sped-up version auto mat lagao —
+   unki timing asal gaane se alag hoti hai.
+3. Same naam, dusra singer = galat lyrics = sync kabhi match nahi hoga.
+   Score kam ho toh woh hit reject karo, agla source try karo.
+- **Kya hoga:** lyrics, audio aur timing teeno ek hi version ke honge —
+  sync ki neev yahi hai.
+
+### Step 2 — Timing ka source priority order me chuno
+
+Isi order me try karo, pehla jo mile wahi jeetega:
+
+1. **Synced lyrics (LRC timestamps)** — LRCLIB `syncedLyrics`, har line par
+   `[mm:ss.xx]` stamp. Ye sabse sahi aur turant hai, model download nahi.
+2. **YouTube captions (VTT)** — plain + synced dono banao, rolling duplicate
+   lines hatao.
+3. **Whisper (ASR)** — sirf tab jab upar kuch na mile, ya plain lyrics ki
+   timing nikaalni ho. Whisper = timing only (Step 6).
+4. **Tap timing** — user gaane ke saath line tap kare (manual, sabse sahi
+   par mehnat wala).
+5. **Even/proportional timing** — aakhri fallback, video rukna nahi chahiye
+   isliye hai. Ise "sync ho gaya" kabhi mat bolo.
+- **Galti:** plain lyrics milte hi barabar baant dena (even timing) aur use
+  sync samajhna. Even timing gaane ki speed se match nahi karti.
+
+### Step 3 — Synced LRC ko word timing me badlo (`synced.js`)
+
+1. LRC parse karo: har line `{t, text}` (t = song seconds), time se sort.
+2. Lyrics box se overlap check karo (`overlapRatio`): synced text box se
+   45% se kam match kare toh box galat gaane ka hai — box ko synced lines
+   se restore karo, Whisper par mat giro.
+3. **Pace calibration:** gaane ki apni speed usi gaane ki lines se seekho.
+   Har line ka gap ÷ syllable-weight (vowel groups + word length) ka
+   median lo, 0.09–0.30 s/weight me clamp karo. Fast gaana fast type hoga,
+   slow gaana slow — fixed pace dono par galat padta hai.
+4. **Sung window:** line ke baad ka poora gap instrumental pause bhi ho
+   sakta hai. Lyrics ko poore gap me mat phailao — natural sung time =
+   total weight × pace; gap pace ke paas ho toh exact gap, warna sung
+   window chhota rakho. Line end agle stamp se 0.05s pehle, max 7s cap.
+5. Line ke andar words syllable/length weight ke hisaab se baanto
+   (lamba word = zyada time), har word `{w, start, end, line}` banao.
+6. Clip ke beech se line kat rahi ho toh sung window ke proportion se
+   pehle wale words skip karo — aadhi line clip me sahi jagah se aayegi.
+- **Kya hoga:** line-level stamps se word-level timing banegi jo gaane ki
+  asal speed par chalegi, pause me lyrics nahi phailenge.
+
+### Step 4 — Global offset correction (dusri release ka LRC)
+
+LRC stamps aksar dusri release ke hote hain; user ka mp3/m4a thoda pehle
+ya baad me shuru ho sakta hai. Isliye:
+
+1. Asal audio se **onset envelope** banao (energy ke achanak badhne ki
+   jagah — jahan awaaz/beat shuru hoti hai), hop ~0.05s, cache karo.
+2. Har sambhav shift (−2.5s se +2.5s, hop step) par score karo: line
+   starts par onset strength kitni hai.
+3. Shift tabhi accept karo jab best score base (shift 0) se saaf zyada ho
+   (kam se kam 1.2× aur ek minimum threshold). Confident na ho toh
+   offset = 0 — sahi timing ko kabhi mat bigaado.
+4. 0.08s se chhota shift ignore karo (noise hai). Accept hua offset saari
+   lines, lyrics-box scroll aur preview — teeno par ek saath lagao.
+- **Kya hoga:** poora gaana ek saath sahi jagah par aa jayega; har line ko
+  alag-alag hilane ki zaroorat nahi padegi.
+
+### Step 5 — Selected part (clip) ka hisaab sahi rakho
+
+1. User ne hissa chuna hai (`pickedStart`) toh woh hissa **kabhi auto-move
+   mat karo** — na best-clip, na mp3 load, na duration change use hilayega.
+2. User ne nahi chuna aur synced lines hain toh `bestClipStart`: sabse
+   zyada lyric words wala window, line start se 0.3s pehle align (pehla
+   word kate nahi). Intro me 3–4 lines par mat atko.
+3. Timing hamesha clip-relative banao: `relative = songTime - clipStart`.
+   Clip se pehle/baad ke words kaato. Sparse synced (1 line bhi) user ke
+   chune hisse me valid hai — reject karke even timing par mat giro,
+   warna lyrics gaane ki starting se aa jayenge (ye asal bug tha).
+4. Plain (untimed) lyrics par bhi yahi rule: pehle estimate karo kaunsi
+   lines chune hisse me padti hain (`wordsEvenClip`), sirf unhi ko time
+   do — line 1 se shuru karna galat hai.
+5. Lyrics box bhi selected line par scroll karo; chorus repeat ho toh
+   sahi occurrence (offset-corrected time se), pehli wali nahi.
+6. **Stale timing guard:** lyrics, clip start ya length badle toh purani
+   timing invalid hai. Clip key (`file|start|len|lyrics`) se pehchano,
+   purana result naye hisse par kabhi mat lagao. Export se pehle timing
+   exact chune hisse par fresh rebuild karo.
+- **Kya hoga:** jahan se select kiya, lyrics/video wahi se start honge.
+
+### Step 6 — Whisper lage toh aise chalao (timing only)
+
+1. Whisper **selected hisse** par chalao: user se kahan-se-kahan-tak
+   option lo, wahi clip audio/lyrics/video ka hoga. Audio na ho toh pehle
+   auto-audio lao, phir usi hisse par Whisper.
+2. Decode window me halka context pad do (clip edges par ~0.5s tak), par
+   30s encoder chunk boundary ke paar pad mat karo.
+3. Model chain: tiny + CPU safe default hai (base/GPU gaane par aksar
+   `[no words]` deta hai). Words na mile toh fallback chain try karo
+   (dusra model/device/tareeka), har attempt ka result check karo.
+4. PCM normalize karo. Worker me chalao taaki page responsive rahe aur
+   Cancel kaam kare. Audio ko 15s slices me kaato, har slice ke stamps
+   me slice offset jodo — offset bhoolna = timing 15s galat.
+5. **Hallucination guard:** Whisper gaane par ek invented line loop kar
+   sakta hai. Repeat-loop pehchano, woh result phenko, agla attempt lo.
+   Lyrics box khaali ho aur Whisper hi lyrics likhe toh bhi guard lagega.
+6. Words phir bhi na mile toh dead-end mat do: synced pehle try ho chuka
+   hai, ab even timing laga kar video banao aur sach batao ki Tap se aur
+   sahi hoga.
+- **Kya hoga:** Whisper sirf "kab bola gaya" batayega, "kya bola gaya"
+  hamesha asal lyrics se rahega.
+
+### Step 7 — Whisper words ko lyric words se align karo (`lcv-core.js`)
+
+1. Dono taraf normalize karo (lowercase, punctuation hatao, accents fold).
+2. Pehle **exact matching blocks** pakdo (lambe same sequence = pakke
+   anchor). Anchor words ki timing seedhi Whisper se lo.
+3. Blocks ke beech ke gap me **fuzzy matching** (edit distance) chalao:
+   similarity ≥ 0.7 aur word ≥ 3 letters ho tabhi match. Order kabhi
+   ulta nahi hoga (monotonic alignment — aage ka word peeche nahi jayega).
+4. **Phonetic matching** bhi rakho: Roman Hindi/Tamil lyrics vs Whisper ki
+   English spelling — ph=f, bh=b, dh=d, th=t, kh=k, v=w, z=j, ee=i, oo=u,
+   ai=e, au=o, double letter single, aakhir ka h hatao. Same awaaz,
+   alag spelling = match hona chahiye.
+5. Match ratio **chune hisse ke words** par ginno, poore gaane par nahi —
+   warna mid-song clip ka ratio kam dikhega aur system even timing par
+   gir kar lyrics starting se le aayega (ye asal bug tha).
+6. Sirf **heard region** rakho: pehle anchored word se aakhri anchored
+   word tak (`clipAlignedWords`). Usse pehle ke unmatched words t=0 par
+   squeeze mat karo.
+- **Kya hoga:** har lyric word ko asal suni hui awaaz ka time milega,
+  spelling alag ho tab bhi.
+
+### Step 8 — Miss hue words ko sahi jagah baanto
+
+1. Jo words Whisper ne miss kiye, unhe anchored neighbours ke beech ke
+   asal gap me length-weight se baanto (lamba word = zyada time).
+2. Sirf peeche anchor hai toh local measured rate (median word duration)
+   se aage badho; sirf aage anchor hai toh peeche ki taraf layout karo,
+   zaroorat pade toh compress karo. Dono na ho toh shuruaat se rate par.
+3. **VAD redistribution:** miss hue words ko instrumental/silent gap me
+   mat phailao. Audio energy se voice-active time pehchano (RMS envelope,
+   floor/peak threshold) aur words sirf active time me baanto. Flat audio
+   (koi VAD signal nahi) ho toh words jaise hain waise rakho.
+4. Aakhir me saaf-safai: start ≥ 0, end ≥ start + 0.1, agle word se
+   overlap nahi, order monotonic.
+- **Kya hoga:** miss hue words bhi wahi aayenge jahan awaaz hai, khaali
+  music par lyrics nahi type honge.
+
+### Step 9 — Onset-snap: har word ko asal awaaz ke pal par rakho
+
+1. Whisper/LRC stamps aksar 100–200ms aage-peeche hote hain. Audio se
+   high-pass energy onset envelope banao (10ms hop).
+2. Har word start ke ±0.16s ke andar sabse mazboot onset dhoondho,
+   doori ke hisaab se weight ghatao (Gaussian) taaki door ka beat na
+   kheench le.
+3. Onset saaf ho (mean + 0.9×sd se upar) tabhi snap karo; saaf onset na
+   ho toh asal stamp hi rakho — andha snap timing bigaadta hai.
+4. Ye refine **synchronous, preview/export se pehle** karo, background me
+   baad me nahi — pehle Play se hi har word asal pal par type hona chahiye.
+5. Snap ke baad order phir monotonic karo (har start pichhle se ≥ 0.02s
+   aage), end duration asal wali rakho, agle start se aage mat badhao.
+- **Kya hoga:** word tabhi type hoga jab awaaz asal me aayegi — na pehle
+  pop, na baad me late.
+
+### Step 10 — Typing schedule: char-by-char bhi sync me
+
+1. Har code chunk ko per-character schedule (`ct`) do: structural hissa
+   (`i.` / `return` / brackets) chhoti window me compress hokar type ho,
+   lyric word **exact audio pal par pura** ho.
+2. Characters ko poori phrase par linear mat phailao — har word apni asal
+   audio window ke andar type hoga.
+3. Structural typing lyric word se overlap nahi karegi; duplicate
+   structural word (`i.i`, `return return`) nahi banega.
+- **Kya hoga:** typing dekhne me reel jaisi, sunne me exact sync.
+
+### Step 11 — Preview clock = audio clock (alag timer kabhi nahi)
+
+1. Preview ka time `performance.now()` wale alag timer se **mat** chalao —
+   woh audio se drift karega. Video ka clock gaane ka clock hi hai.
+2. Play se pehle `playbackRate = 1` set karo, `currentTime = clipStart +
+   t0` seek karo, **seek complete hone ke baad** hi play/tick shuru karo.
+3. Sunaai dene wala time lo: `getOutputTimestamp().mediaTime` mile aur
+   `currentTime` se fark 0–0.4s ke andar ho toh wahi use karo (speaker
+   latency gin kar deta hai), warna `currentTime`.
+4. Frame hamesha floor karo: `frame = floor(t × 30)` — kabhi audio se
+   aage ka frame mat dikhao. Buffering par preview bhi rukega, kyunki
+   clock audio ka hai.
+5. Bina audio ke preview chalana pade toh woh sirf rough hai — use sync
+   proof mat samjho.
+- **Kya hoga:** jo sunai de raha hai, screen par wahi type ho raha hoga.
+
+### Step 12 — Export me bhi wahi sync (preview = export)
+
+1. Export se pehle fresh rebuild: project duration = chuna length,
+   project start = clipStart, audio start = clipStart — teeno match na
+   ho toh rebuild karo, purana project export mat karo.
+2. Har frame exact `t = frame / fps` par render karo (60s = 1800 frames
+   @30fps). Frame time guess/round-up mat karo.
+3. Audio wahi clipStart se kaato, exact chuni length ka. Duration
+   collapse (60s → 30s/5s) ya 2x speed kabhi nahi.
+4. Quality check pass ho tabhi export/preview dikhao: lyrics hain, text
+   match, words sequence me, timing-words hain, audio hai, frame blank
+   nahi. Fail ho toh khud fix karke recheck (3 baar tak) — atka rehna
+   bug hai.
+- **Kya hoga:** download hua MP4 bhi preview jaisa hi sync hoga.
+
+### Step 13 — Sync test aise karo (verify-before-done)
+
+1. Kai songs, kai languages chalao: Hindi (Tum Hi Ho, Kesariya),
+   Malayalam (Kalyani), Tamil (Kolaveri), Telugu (Butta Bomma),
+   English (Perfect — artist ke saath), obscure (The Fool — Velvet
+   Frequency), galat spelling ("tum hii ho").
+2. Har song me check karo: pehla word sahi pal par aaya? Selected part
+   (mid-song, jaise 1:28–1:58) se lyrics wahi se start hue? Chorus
+   repeat par sahi occurrence? Instrumental gap me lyrics ruke rahe?
+   30s aur 60s dono exact duration? Bina mp3 bhi part selection chala?
+3. `node tools/reel_style_1000_check.js` 1000/1000 pass hona chahiye.
+4. Jo verify nahi ho paya (asli phone par sun kar check), woh sach
+   batao — "sync perfect hai" bina sune mat bolo.
+
+### Sync ki aam galtiyaan (dusra AI yahi karta hai — mat karo)
+
+- ❌ Plain lyrics ko barabar baant kar (even timing) sync bolna
+- ❌ Whisper ke sune hue text ko lyrics bana dena (hallucination aa jayegi)
+- ❌ LRC ko bina offset check ke asal audio par chipka dena
+- ❌ Line ke poore gap (instrumental pause samet) me words phaila dena
+- ❌ Fixed typing pace har gaane par lagana (fast/slow dono galat)
+- ❌ Clip offset ghataana bhoolna — lyrics starting se aana isi se hota hai
+- ❌ Match ratio poore gaane par ginna, chune hisse par nahi
+- ❌ Purani (stale) timing naye clip/lyrics par reuse karna
+- ❌ Preview ko alag timer se chalana (audio se drift pakka hai)
+- ❌ Seek complete se pehle play shuru karna, playbackRate 1 na rakhna
+- ❌ Frame round-up karke audio se aage dikhana
+- ❌ Slice/chunk offset bhoolna (Whisper timing 15s/30s idhar-udhar)
+- ❌ Ek hi song test karke "sync ho gaya" bolna
 
 ## 5️⃣ Agents, API keys, Auto Improve (sab backend)
 
