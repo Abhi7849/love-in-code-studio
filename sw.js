@@ -1,20 +1,20 @@
-// Love in Code Studio service worker v64 (PWA app + offline).
-// v64: app band ho toh kuch nahi hoga — SW me koi push / periodic-sync /
+// Love in Code Studio service worker v65 (PWA app + offline).
+// v65: app band ho toh kuch nahi hoga — SW me koi push / periodic-sync /
 // background kaam nahi hai, woh sirf app open hone par cache se file deta
 // hai. Agents/skills page ke andar hain aur sirf app open par active hote hain.
 // NOTE: cache clear se localStorage ki saved API keys kabhi delete nahi
 // hoti — SW sirf Cache Storage saaf karta hai, keys waise ke waise rehte hain.
 // Install par app shell precache hota hai taaki app offline bhi khule;
 // online par network-first hai taaki naya version turant mile.
-const CACHE = 'love-in-code-cache-v64';
+const CACHE = 'love-in-code-cache-v65';
 const CORE = [
-  './', 'index.html', 'manifest.json?v=64', 'icon.svg?v=64',
+  './', 'index.html', 'manifest.json?v=65', 'icon.svg?v=65',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png',
-  'studio.css?v=64', 'engine.js?v=64', 'lcv-core.js?v=64', 'roman.js?v=64',
-  'synced.js?v=64', 'mp4mux.js?v=64', 'exporter.js?v=64', 'mood.js?v=64',
-  'app.js?v=64', 'agents-api.js?v=64', 'cipher-core.js?v=64',
-  'whisper-chain.js?v=64', 'transcript.js?v=64', 'bg-skills.js?v=64',
-  'bg-engine.js?v=64', 'keystore-fallback.js?v=64', 'agenttask-fallback.js?v=64',
+  'studio.css?v=65', 'engine.js?v=65', 'lcv-core.js?v=65', 'roman.js?v=65',
+  'synced.js?v=65', 'mp4mux.js?v=65', 'exporter.js?v=65', 'mood.js?v=65',
+  'app.js?v=65', 'agents-api.js?v=65', 'cipher-core.js?v=65',
+  'whisper-chain.js?v=65', 'transcript.js?v=65', 'bg-skills.js?v=65',
+  'bg-engine.js?v=65', 'keystore-fallback.js?v=65', 'agenttask-fallback.js?v=65',
   'presets.json'
 ];
 self.addEventListener('install', (e) => {

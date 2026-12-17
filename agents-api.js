@@ -1,6 +1,8 @@
 // Agent API connector — browser seedha provider ko call karta hai.
 // Key sirf chune hue provider ko jati hai, kahin aur nahi, log bhi nahi.
 //
+// v65 MODEL FALLBACK: purane model band ho jayen (404) toh wahi key par
+// current model khud try hoga; key full nahi maani jayegi.
 // v64 KEY FALLBACK: ek key full/galat/limit (403/401/429/402...) ho toh
 // rukna nahi hai — agli saved key khud try hogi, chahe dusra provider ho
 // ya usi provider ki dusri key. Full wali key yaad (cooldown) rahegi taaki
@@ -9,10 +11,10 @@
 (function (root) {
   'use strict';
   var PROVIDERS = {
-    gemini: { label: 'Google Gemini', model: 'gemini-2.0-flash', chat: true },
+    gemini: { label: 'Google Gemini', model: 'gemini-flash-latest', models: ['gemini-flash-latest','gemini-3.8-flash','gemini-3.6-flash','gemini-3.5-flash-lite','gemini-3.1-flash-lite'], chat: true },
     openai: { label: 'OpenAI', model: 'gpt-4o-mini', chat: true },
     claude: { label: 'Anthropic Claude', model: 'claude-3-5-haiku-latest', chat: true },
-    groq: { label: 'Groq', model: 'llama-3.3-70b-versatile', chat: true },
+    groq: { label: 'Groq', model: 'openai/gpt-oss-120b', models: ['openai/gpt-oss-120b','openai/gpt-oss-20b','qwen/qwen3.8-27b'], chat: true },
     openrouter: { label: 'OpenRouter', model: 'openai/gpt-4o-mini', chat: true },
     huggingface: { label: 'Hugging Face', model: 'meta-llama/Llama-3.1-8B-Instruct', chat: true },
     github: { label: 'GitHub Token', model: '', chat: false, why: 'GitHub token se agent chat yahan connect nahi hota — Gemini/OpenAI/Claude/Groq/OpenRouter key use karo.' },
@@ -51,6 +53,13 @@
       if (!PROVIDERS[provider] || !PROVIDERS[provider].chat) return;
       seen[e.key] = 1;
       out.push(Object.assign({}, e, { provider: provider }));
+    });
+    return out;
+  }
+  function modelList(provider, wanted) {
+    var p = PROVIDERS[provider] || {}, out = [], seen = {};
+    [wanted].concat(p.models || [p.model]).forEach(function (m) {
+      m = String(m || '').trim(); if (m && !seen[m]) { seen[m] = 1; out.push(m); }
     });
     return out;
   }
@@ -184,7 +193,7 @@
     }).map(function (x) { return x.e; });
   }
   // fetchFn injectable hai taaki mock test me asli key/network na lage.
-  function runAgent(opts, fetchFn) {
+  function runAgentModel(opts, fetchFn) {
     var provider = opts.provider, key = opts.key;
     var req;
     try { req = buildRequest(provider, key, opts.model, opts.system, opts.task); }
@@ -212,6 +221,23 @@
       throw makeError(redact(e && e.message || e, key), 'other', 0, provider);
     }).then(function (v) { if (timer) clearTimeout(timer); return v; },
             function (e) { if (timer) clearTimeout(timer); throw e; });
+  }
+
+  // 404/model-not-found par wahi key, agla current model. Dusri galti
+  // (limit/auth/rate) par model badalna bekaar hai — seedha key fallback.
+  function runAgent(opts, fetchFn) {
+    var models = modelList(opts.provider, opts.model), i = 0;
+    function next(lastErr) {
+      if (i >= models.length) return Promise.reject(lastErr);
+      var model = models[i++];
+      return runAgentModel(Object.assign({}, opts, { model: model }), fetchFn)
+        .catch(function (e) {
+          if (e && e.kind === 'model' && i < models.length) return next(e);
+          if (e) e.model = model;
+          throw e;
+        });
+    }
+    return next(null);
   }
   // ---- v64: ek key full ho toh dusri khud ----
   // entries: saved keys (usableEntries se saaf hongi), opts: {system,task,model,timeoutMs}
@@ -248,7 +274,7 @@
           tried.push({ provider: entry.provider,
             label: (PROVIDERS[entry.provider] || {}).label || entry.provider,
             kind: (e && e.kind) || 'other', status: (e && e.status) || 0 });
-          if (!e || e.kind !== 'bad-answer') markCooldown(entry, e); // jawab bura = key buri nahi
+          if (!e || (e.kind !== 'bad-answer' && e.kind !== 'model')) markCooldown(entry, e); // model 404 = key buri nahi // jawab bura = key buri nahi
           return attempt(i + 1, e); // rukna nahi — dusri key khud
         });
     }
@@ -257,7 +283,7 @@
   var api = { PROVIDERS: PROVIDERS, buildRequest: buildRequest, parseResponse: parseResponse,
     redact: redact, runAgent: runAgent, runWithFallback: runWithFallback,
     usableEntries: usableEntries, detectProvider: detectProvider, orderEntries: orderEntries,
-    classifyError: classifyError, COOLDOWN_STORE: COOLDOWN_STORE };
+    classifyError: classifyError, modelList: modelList, COOLDOWN_STORE: COOLDOWN_STORE };
   root.LCVAgentsApi = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

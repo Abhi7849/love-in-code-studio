@@ -1,3 +1,6 @@
+## v65
+- Gemini/Groq model 404 fix: current models (`gemini-flash-latest`, Groq `openai/gpt-oss-120b`), 404 par wahi key par agla model auto try.
+
 ## v64
 - 🔑 **Ek key full ho toh dusri khud lagegi:** koi API key limit full (403 Key limit exceeded), galat/revoke (401), rate-limit (429) ya server/network se fail ho toh rukna nahi hai — **agli saved key automatically try hogi**, chahe dusra provider ho (Gemini/Groq/OpenRouter...) ya **usi provider ki dusri key**. Jawab ke upar likha bhi aayega ki pehli key full thi, dusri khud lag gayi.
 - 🧠 **Full key yaad rahegi:** jo key full mili woh kuch der ke liye peeche chali jayegi taaki har baar wahi pehle try na ho; time pura hone par woh phir pehle try hogi. Key **delete kabhi nahi** hoti — sab keys cooldown me hon toh bhi sab try hongi, bas order badlega.
