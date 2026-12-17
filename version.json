@@ -1,1 +1,1 @@
-{"version": "74", "note": "v74: trending duration — video trending hook/chorus hisse ki asal lambai ka banega, fixed 30s nahi; manual duration hamesha jeetega; saved keys waise ke waise"}
+{"version": "75", "note": "v75: video hamesha 30s+ — trending hook ki asal lambai (37s hook toh 37s video), hook chhota ho toh aas-paas ki lines se 30s pura; manual duration hamesha jeetega; saved keys waise ke waise"}

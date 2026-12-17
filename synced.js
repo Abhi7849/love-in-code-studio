@@ -129,17 +129,17 @@
     return Math.round(best * 10) / 10;
   }
 
-  // v74: trending hissa kitna lamba hai, video utna hi — fixed 30s nahi.
+  // v75: trending hissa kitna lamba hai, video utna hi — par hamesha
+  // 30s+ (Abhishek: "video hamesha 30s+ hii hona chahiye"). Hook 37s ka
+  // toh video 37s, hook 21s ka toh aas-paas ki lines jod kar 30s pura.
   // Trending part = hook/chorus: jo lines gaane me baar-baar aati hain
-  // (exact ya halki variation), unka contiguous block. Block ki asal
-  // lambai hi duration hai (line boundaries par, 15–60s ke andar rakha
-  // jata hai taaki reel na bahut chhoti ho na bahut lambi). Repeat na
-  // mile toh sabse ghana phrase-section (instrumental gap se kata hua)
-  // usi ki asal lambai ke saath. Synced lines hi nahi toh null — caller
-  // purana best-clip fallback rakhega, jhootha trending duration nahi.
+  // (exact ya halki variation), unka contiguous block (30–60s). Repeat
+  // na mile toh sabse ghana phrase-section, woh bhi 30s+ karke. Gaana
+  // khud 30s se chhota ho toh pura gaana hi max hai. Synced lines hi
+  // nahi toh null — caller fallback me bhi 30s+ rakhega.
   function trendingSegment(lines, songDur, opts) {
     opts = opts || {};
-    const minLen = opts.minLen || 15, maxLen = opts.maxLen || 60;
+    const minLen = Math.max(30, opts.minLen || 30), maxLen = Math.max(minLen, opts.maxLen || 60); // v75 hamesha 30s+
     const rows = (lines || []).filter((l) => l && isFinite(l.t) && String(l.text || '').trim())
       .map((l) => ({ t: +l.t, text: String(l.text), end: l.end }))
       .sort((a, b) => a.t - b.t);
@@ -169,9 +169,17 @@
       r.hook = r.repeats >= 1 && r.wc >= 3;
     });
     const segOf = (a, b, reason) => { // a..b inclusive line index
-      const start = Math.max(0, rows[a].t - 0.3);
+      let start = Math.max(0, rows[a].t - 0.3);
       let end = Math.min(dur, rows[b].endEst + 0.2);
       if (end - start > maxLen) end = start + maxLen;
+      // v75 guarantee: 30s se kam kabhi nahi (gaana hi chhota ho toh pura gaana)
+      if (end - start < minLen) {
+        if (dur >= minLen) { // hook beech me rakho, dono taraf music jodo
+          const deficit = minLen - (end - start);
+          start = Math.max(0, start - deficit * 0.4); end = start + minLen;
+          if (end > dur) { end = dur; start = Math.max(0, end - minLen); }
+        } else { start = 0; end = dur; }
+      }
       const len = Math.round((end - start) * 2) / 2;
       const hookLines = rows.slice(a, b + 1).filter((r) => r.hook).length;
       return { start: Math.round(start * 10) / 10, end: Math.round((start + len) * 10) / 10,
@@ -184,12 +192,23 @@
         if (dropA > dropB) a++; else if (dropB > dropA) b--;
         else if (rows[a].wc <= rows[b].wc) a++; else b--;
       }
-      // Bahut chhota hook: aas-paas ki lines jodo (bade gap ke paar nahi)
-      while (rows[b].endEst - Math.max(0, rows[a].t - 0.3) < minLen) {
-        const canAfter = b + 1 < rows.length && rows[b + 1].t - rows[b].endEst <= 6;
-        const canBefore = a > 0 && rows[a].t - rows[a - 1].endEst <= 6;
-        if (!canAfter && !canBefore) break;
-        if (canAfter && (!canBefore || rows[b + 1].hook || !rows[a - 1].hook)) b++;
+      // Chhota hook: aas-paas ki lines jod kar 30s pura karo. Pehle bina
+      // bade gap wali lines, phir bhi kam ho toh gap ke paar bhi — 30s+
+      // rule gap se bada hai, hook hamesha segment ke andar rahega.
+      while (rows[b].endEst - Math.max(0, rows[a].t - 0.3) < minLen && (a > 0 || b + 1 < rows.length)) {
+        const gapAfter = b + 1 < rows.length ? rows[b + 1].t - rows[b].endEst : Infinity;
+        const gapBefore = a > 0 ? rows[a].t - rows[a - 1].endEst : Infinity;
+        const nearAfter = gapAfter <= 6, nearBefore = gapBefore <= 6;
+        // Door wali line jodne se video 34s+ ho jaye aur hook pehle hi
+        // 12s+ hai toh ruk jao — segOf window ko exact 30s karega,
+        // trending hisse ke bahar ka verse ghusana sahi nahi.
+        const curLen = rows[b].endEst - Math.max(0, rows[a].t - 0.3);
+        const lenAfter = b + 1 < rows.length ? rows[b + 1].endEst - Math.max(0, rows[a].t - 0.3) : Infinity;
+        const lenBefore = a > 0 ? rows[b].endEst - Math.max(0, rows[a - 1].t - 0.3) : Infinity;
+        if (curLen >= 12 && Math.min(lenAfter, lenBefore) > minLen + 4) break;
+        if (nearAfter && (!nearBefore || rows[b + 1].hook || !rows[a - 1].hook)) b++;
+        else if (nearBefore) a--;
+        else if (gapAfter <= gapBefore) b++;
         else a--;
       }
       return segOf(a, b, reason);
@@ -212,20 +231,20 @@
       let best = null, bestScore = -1;
       for (const [a, b] of clusters) {
         const seg = fit(a, b, 'chorus-repeat');
-        if (seg.len < 10) continue; // chhota akela hook jeet kar poora chorus reject na kare
+        if (dur >= minLen && seg.len < minLen) continue; // v75 30s se kam segment jeetega nahi
         const block = rows.slice(seg.lineStart, seg.lineEnd + 1);
         const hookWords = block.filter((r) => r.hook).reduce((s, r) => s + r.wc * (1 + Math.min(3, r.repeats) * 0.35), 0);
         const density = hookWords / Math.max(1, seg.len);
-        // Lambai ka score: 18–45s ideal, usse bahar halki penalty —
-        // par duration block ki asal lambai hi rahegi, 30 par force nahi.
-        const lenScore = seg.len >= 18 && seg.len <= 45 ? 10 : seg.len < 18 ? seg.len * 0.4 : Math.max(0, 10 - (seg.len - 45) * 0.4);
+        // Lambai ka score: 30–45s ideal, usse lamba halki penalty —
+        // duration hook ki asal lambai, bas 30s se neeche kabhi nahi.
+        const lenScore = seg.len >= 30 && seg.len <= 45 ? 10 : seg.len < 30 ? seg.len * 0.4 : Math.max(0, 10 - (seg.len - 45) * 0.4);
         const score = hookWords + density * 22 + lenScore + (seg.start >= 15 ? 3 : 0);
         if (score > bestScore) { bestScore = score; best = seg; }
       }
-      if (best && best.len >= 10) return best;
+      if (best && (best.len >= minLen || dur < minLen)) return best;
     }
     // Repeat nahi mila: instrumental gap se kate phrase-sections me sabse
-    // ghana section, usi ki asal lambai (fit se 15–60 ke andar).
+    // ghana section, fit se 30–60s ke andar (hamesha 30s+).
     const sections = []; let a = 0;
     for (let i = 1; i <= rows.length; i++) {
       if (i === rows.length || rows[i].t - rows[i - 1].endEst > 5.5) { sections.push([a, i - 1]); a = i; }
@@ -238,7 +257,7 @@
       const score = words / Math.max(1, seg.len) * 30 + Math.min(20, words * 0.3) + (seg.start >= 15 ? 3 : 0);
       if (score > bestScore) { bestScore = score; best = seg; }
     }
-    return best && best.len >= 10 ? best : null;
+    return best && (best.len >= minLen || dur < minLen) ? best : null;
   }
   function fullDuration(lines) {
     if (!lines || !lines.length) return 0;

@@ -2,6 +2,11 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v75
+- ⏱️ **Video hamesha 30s+:** trending video ab kabhi 30 second se kam nahi banega. Trending hook **37s ka hai toh video 37s** ka, hook **21s ka hai toh aas-paas ka music/lines jod kar 30s pura** hoga (hook beech me rahega). Zyada-se-zyada 60s. Gaana khud 30s se chhota ho toh pura gaana hi lagega.
+- ✋ Manual duration/hissa user khud badle toh wahi jeetega, trending auto band ho jayega.
+- Frontend same simple, desktop default same, sab backend. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v74
 - 🔥 **Trending duration hisaab se:** trending gaana select karne par video ab **fixed 30s ka nahi** banega — trending hook/chorus hissa **jitna lamba hai, video utna hi** hoga (jaise hook 21s ka toh 21s, 37s ka toh 37s; kam-se-kam 15s, zyada-se-zyada 60s, line boundary par). Kahan-se-kahan-tak status me dikhega.
 - 🎯 Hook pehchan backend me hai: jo lines gaane me baar-baar aati hain (chorus, halki variation ke saath bhi) unka block hi trending hissa hai; repeat na mile toh sabse ghana phrase-section apni asal lambai dega. Synced lyrics na hon toh purana best-clip fallback rahega.

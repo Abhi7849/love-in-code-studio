@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=74'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=75'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -453,17 +453,28 @@ function knownSongDur() {
   if (syncedTiming) return syncedTiming.duration || (window.SyncedLyrics ? SyncedLyrics.fullDuration(syncedTiming.lines) : 0) || lyricsSongDur;
   return lyricsSongDur || 0;
 }
-// v74: trending hissa jitna lamba, video utna hi — fixed 30s nahi.
-// Synced lines se hook/chorus block ki asal lambai nikaal kar wahi
-// start+len lagta hai. User khud duration/hissa badle toh trendingPart
-// band ho jata hai (manual hamesha jeetega, dobara auto nahi lagega).
+// v75: trending hissa jitna lamba, video utna hi — par hamesha 30s+.
+// Synced lines se hook/chorus block ki asal lambai (30–60s) nikaal kar
+// wahi start+len lagta hai; hook chhota ho toh 30s pura hoga. User khud
+// duration/hissa badle toh trendingPart band (manual hamesha jeetega).
 function applyTrendingSegment() {
   if (!S.trendingPart || !syncedTiming || !window.SyncedLyrics || !SyncedLyrics.trendingSegment) return null;
   const key = (syncedTiming.title || S.songTitle || '') + '|' + syncedTiming.lines.length + '|' + syncedOffset;
   if (S.trendingSeg && S.trendingSegKey === key &&
       Math.abs(S.start - S.trendingSeg.start) < 0.05 && Math.abs(S.len - S.trendingSeg.len) < 0.05) return S.trendingSeg;
   const seg = SyncedLyrics.trendingSegment(shiftedSyncedLines(), knownSongDur());
-  if (!seg) return null;
+  if (!seg) { // v75 fallback me bhi video 30s se kam nahi (gaana chhota ho toh pura)
+    const kd = knownSongDur();
+    const want = kd > 0 ? Math.min(kd, Math.max(30, S.len || 30)) : Math.max(30, S.len || 30);
+    if (Math.abs((S.len || 0) - want) > 0.05) {
+      S.len = want;
+      if (kd > S.len) S.start = Math.max(0, Math.min(S.start || 0, kd - S.len));
+      if ($('len')) $('len').value = S.len;
+      if ($('start')) $('start').value = S.start;
+      updateRanges();
+    }
+    return null;
+  }
   S.trendingSeg = seg; S.trendingSegKey = key;
   S.start = seg.start; S.len = seg.len; S.durMode = 'custom'; S.pickedStart = true;
   if ($('start')) $('start').value = S.start;
@@ -471,7 +482,7 @@ function applyTrendingSegment() {
   S.taps = []; clearAsrResult(); autoHash = '';
   updateRanges();
   const msg = $('trendingmsg');
-  if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending hissa ' + fmt(seg.start) + ' – ' + fmt(seg.start + seg.len) + ' (' + seg.len + 's) — video utna hi banega'; }
+  if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending hissa ' + fmt(seg.start) + ' – ' + fmt(seg.start + seg.len) + ' (' + seg.len + 's) — video utna hi banega, hamesha 30s+'; }
   return seg;
 }
 function clearTrendingPart() { S.trendingPart = false; S.trendingPending = false; S.trendingSeg = null; S.trendingSegKey = ''; }
@@ -2313,7 +2324,7 @@ async function autoSelectTrendingSong() {
     const pick = final[0] || ranked[0];
     if (!pick) throw new Error('no trending candidate');
     localStorageSet(TRENDING_LAST_KEY, T9.keyOf(pick));
-    // v74: is gaane ka video trending hisse ki lambai ka banega (30s fixed nahi)
+    // v75: is gaane ka video trending hisse ki lambai ka banega, hamesha 30s+
     S.trendingPart = true; S.trendingPending = true; S.trendingSeg = null; S.trendingSegKey = ''; S.pickedStart = false;
     const title = [pick.artistName, pick.trackName].filter(Boolean).join(' - ');
     if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select ho gaya: ' + title + ' — lyrics/link/audio automatic aa raha hai'; }
@@ -3375,8 +3386,8 @@ function localEditPlan(task) {
   if (has('720')) { plan.quality = 720; plan.qualityExplicit = true; }
   if (has('1080', 'top quality', 'best quality', 'hd', 'quality top')) plan.quality = 1080;
   if (has('480', 'chhota file', 'chota file', 'small file', 'data saver', 'kam data', 'low quality')) { plan.quality = 480; plan.qualityExplicit = true; }
-  // v74: 'trending' bola toh duration trending hisse ki lambai hogi —
-  // 'reel' shabd se 30s force nahi hoga. Explicit 30s/60s/range bole
+  // v75: 'trending' bola toh duration trending hisse ki lambai hogi,
+  // hamesha 30s+ — 'reel' shabd se exact 30s force nahi hoga. Explicit bole
   // toh wahi jeetega (neeche wale branches trendingPart band kar denge).
   if (has('trending')) plan.trendingPart = true;
   const range = t.match(/(\d{1,2}):(\d{2})\s*(?:se|to|-)\s*(\d{1,2}):(\d{2})/);
@@ -3472,7 +3483,7 @@ function editQualityCheck() {
     const { W, H } = aspectSize();
     add('quality-size', S.project.width === W && S.project.height === H, true, W + 'x' + H);
     add('duration', Math.abs(S.project.duration - S.len) < 0.6, true, S.project.duration + 's/' + S.len + 's');
-    if (S.trendingPart) add('trending-duration', !!(S.trendingSeg && Math.abs(S.len - S.trendingSeg.len) < 0.05 && Math.abs(S.project.duration - S.trendingSeg.len) < 0.6), false,
+    if (S.trendingPart) add('trending-duration', !!(S.trendingSeg && S.trendingSeg.len >= Math.min(30, knownSongDur() || 30) && Math.abs(S.len - S.trendingSeg.len) < 0.05 && Math.abs(S.project.duration - S.trendingSeg.len) < 0.6), false,
       S.trendingSeg ? fmt(S.trendingSeg.start) + '-' + fmt(S.trendingSeg.start + S.trendingSeg.len) + ' ' + S.trendingSeg.len + 's' : 'segment nahi mila');
   }
   // v66: timing-words project ke asal words se check karo. Pehle sirf
@@ -4052,7 +4063,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '74';
+  var APP_VERSION = '75';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -4143,7 +4154,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=74', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=75', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
