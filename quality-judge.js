@@ -1,9 +1,10 @@
 /* ============================================================
-   CIPHER QUALITY JUDGE (v98 projected preflight + final-file 92+ gate) — final export judge, download se pehle.
-   Creative Director + Final Export Judge: lyrics sync, audio, video,
-   visual, transitions, text, export integrity — 100 points.
-   Lyrics 25 / Audio 15 / Visual 15 / Smoothness 15 / Text 10 /
-   Transitions 10 / Export 10. 92+ READY FOR EXPORT (95+ Excellent),
+   CIPHER QUALITY JUDGE v100 — accurate/trustworthy rating engine — final export judge, download se pehle.
+   Overall (documented, no double-count): Audio sync 20 / Video
+   effects 15 / Beat sync 15 / Visual 15 / Emoji sync 10 / Lyrics
+   sync 10 / Transitions 10 / Rendering 5 = 100. Editing Quality
+   aur Audio-Video Sync alag diagnostic ratings hain — overall me
+   dobara add nahi hoti. 92+ READY (95+ Excellent),
    <92 QUALITY REPAIR REQUIRED, inspect adhoora = NOT FULLY VERIFIED,
    critical = download BLOCK. Score kabhi manipulate nahi hota.
    HONESTY: jo inspect nahi hua woh pass nahi — category
@@ -24,9 +25,21 @@
     return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1);
   }
 
-  var WEIGHTS = { lyrics: 25, audio: 15, visual: 15, smoothness: 15, text: 10, transitions: 10, export: 10 };
-  var LABELS = { lyrics: 'Lyrics synchronization', audio: 'Audio quality', visual: 'Visual design',
-    smoothness: 'Video smoothness', text: 'Text accuracy', transitions: 'Transitions', export: 'Export integrity' };
+  var WEIGHTS = { audioSync: 20, effects: 15, beat: 15, visual: 15, emoji: 10, lyrics: 10, transitions: 10, rendering: 5 };
+  var LABELS = { audioSync: 'Audio synchronization', effects: 'Video effects', beat: 'Beat synchronization',
+    visual: 'Visual quality', emoji: 'Emoji synchronization', lyrics: 'Lyrics synchronization',
+    transitions: 'Transitions', rendering: 'Rendering quality' };
+  var EDITING_WEIGHTS = { creativity: 15, cuts: 15, effects: 15, musicBeat: 15, composition: 10,
+    color: 10, textEmojiAnim: 10, storytelling: 5, rendering: 5 };
+  var EDITING_LABELS = { creativity: 'Editing creativity', cuts: 'Cuts and transitions',
+    effects: 'Effects execution', musicBeat: 'Music and beat synchronization', composition: 'Visual composition',
+    color: 'Color grading', textEmojiAnim: 'Text, emojis and animations', storytelling: 'Storytelling and flow',
+    rendering: 'Technical rendering quality' };
+  // Internal measured sub-judges apne raw scale par chalte hain; overall
+  // category me sirf ek baar documented weight se map hote hain.
+  var RAW_WEIGHTS = { lyrics: 25, audio: 15, visual: 15, smoothness: 15, text: 10, transitions: 10, export: 10 };
+  var RAW_LABELS = { lyrics: 'Lyrics timing (raw)', audio: 'Audio (raw)', visual: 'Visual quality',
+    smoothness: 'Smoothness (raw)', text: 'Text accuracy (raw)', transitions: 'Transitions', export: 'Export integrity (raw)' };
 
   function problem(cat, severity, at, what, fix, action) {
     return { category: cat, severity: severity, at: at == null ? null : round1(at),
@@ -34,10 +47,10 @@
       measured: true };
   }
   function catResult(key, score, inspected, evidence, problems, subjective) {
-    var max = WEIGHTS[key];
+    var max = RAW_WEIGHTS[key] || WEIGHTS[key] || EDITING_WEIGHTS[key];
     var s = clamp(score, 0, max);
     if (!inspected) s = Math.min(s, max * 0.5); // bina inspect aadhe se zyada kabhi nahi
-    return { key: key, label: LABELS[key], max: max, score: round1(s),
+    return { key: key, label: RAW_LABELS[key] || LABELS[key] || EDITING_LABELS[key], max: max, score: round1(s),
       inspected: !!inspected, evidence: evidence || 'inspect nahi hua',
       subjective: !!subjective, problems: problems || [] };
   }
@@ -408,15 +421,165 @@
     return fin;
   }
 
+
+  function scaledCat(raw, key, evidenceExtra) {
+    var max = WEIGHTS[key];
+    var ratio = raw.max ? clamp(raw.score / raw.max, 0, 1) : 0;
+    var out = { key: key, label: LABELS[key], max: max, score: round1(ratio * max),
+      inspected: !!raw.inspected, evidence: raw.evidence + (evidenceExtra ? '; ' + evidenceExtra : ''),
+      subjective: !!raw.subjective, problems: raw.problems || [], rawScore: raw.score, rawMax: raw.max };
+    if (!out.inspected) out.score = Math.min(out.score, max * 0.5);
+    return out;
+  }
+  function judgeEffects(input, probs) {
+    var frames = input.frames || [], ed = input.editing || {};
+    var hasEd = ed.effectsCount != null || ed.preset || ed.moodMatch != null;
+    if (!frames.length && !hasEd) {
+      probs.push(problem('effects', 'minor', null, 'Effects inspect nahi hue (frame/editing data nahi)', 'Judge re-run karo', 'rerun'));
+      return { key: 'effects', label: LABELS.effects, max: 15, score: 7.5, inspected: false,
+        evidence: 'effects data inspect nahi hua', subjective: true, problems: [] };
+    }
+    var score = 15, ev = [];
+    if (frames.length) {
+      var sat = frames.reduce(function (a, f) { return a + (f.sat || 0); }, 0) / frames.length;
+      var std = frames.reduce(function (a, f) { return a + (f.std || 0); }, 0) / frames.length;
+      var clip = frames.reduce(function (a, f) { return a + (f.clipHi || 0) + (f.clipLo || 0); }, 0) / frames.length;
+      ev.push(frames.length + ' frames: saturation ' + sat.toFixed(2) + ', contrast ' + std.toFixed(2) + ', clipped ' + Math.round(clip * 100) + '%');
+      if (sat < 0.05) { score -= 3; probs.push(problem('effects', 'minor', frames[0].t, 'Effects/colour bahut pheeke lage (saturation kam)', 'Mood ke hisaab se look/effect badlo', null)); }
+      if (sat > 0.75) { score -= 3; probs.push(problem('effects', 'minor', frames[0].t, 'Colour/effects zyada saturated lage', 'Effect intensity kam karo', null)); }
+      if (std < 0.05) score -= 3;
+      if (clip > 0.35) { score -= 3; probs.push(problem('effects', 'major', frames[0].t, 'Frame ke bade hisse clipped black/white hain — effect zyada hai', 'Filter/effect halka karo', null)); }
+    }
+    if (ed.effectsCount != null) {
+      ev.push(ed.effectsCount + ' active effect layer(s)' + (ed.preset ? ', preset ' + ed.preset : ''));
+      if (ed.effectsCount === 0) { score -= 2; probs.push(problem('effects', 'minor', null, 'Koi effect layer active nahi — editing plain hai', 'Mood-matched ek effect lagao', null)); }
+      if (ed.effectsCount > 6) { score -= Math.min(5, ed.effectsCount - 6); probs.push(problem('effects', 'major', null, ed.effectsCount + ' effect layers — excessive effects viewing kharab kar sakte hain', 'Sirf mood ke kaam ke effects rakho', null)); }
+    }
+    if (ed.moodMatch === false) { score -= 3; probs.push(problem('effects', 'minor', null, 'Effect/look gaane ke mood se match nahi lagta', 'Mood-matched look chuno (manual choice jeetegi)', null)); }
+    else if (ed.moodMatch === true) ev.push('look mood-matched hai');
+    return { key: 'effects', label: LABELS.effects, max: 15, score: round1(clamp(score, 0, 15)),
+      inspected: true, evidence: ev.join('; ') + ' — creativity subjective hai, measured proxies alag likhe hain',
+      subjective: true, problems: [] };
+  }
+  function judgeBeat(input, probs) {
+    var au = input.audio, words = input.words || [];
+    if (!au || !au.windows || !au.windows.length || !words.length) {
+      probs.push(problem('beat', 'minor', null, 'Beat alignment inspect nahi hua (audio windows/lyrics nahi)', 'Audio aane par Judge re-run karo', 'rerun'));
+      return { key: 'beat', label: LABELS.beat, max: 15, score: 7.5, inspected: false,
+        evidence: 'beat data inspect nahi hua', subjective: false, problems: [] };
+    }
+    // Measured onset proxy: 0.25s windows me energy ka achanak badhna.
+    var onsets = [];
+    for (var i = 1; i < au.windows.length; i++) {
+      var prev = au.windows[i - 1].rms, cur = au.windows[i].rms;
+      if (cur > 0.02 && cur > prev * 1.7 && cur - prev > 0.015) onsets.push(au.windows[i].t);
+    }
+    var starts = [], seenLine = {};
+    words.forEach(function (w) { var k = w.line == null ? w.start : w.line;
+      if (!seenLine[k]) { seenLine[k] = 1; starts.push(w.start); } });
+    if (!onsets.length) {
+      return { key: 'beat', label: LABELS.beat, max: 15, score: 11, inspected: true,
+        evidence: 'audio windows measured, tez onset nahi mila (slow/soft gaana ho sakta hai) — beat pass claim nahi, sirf partial credit',
+        subjective: false, problems: [] };
+    }
+    var aligned = 0;
+    starts.forEach(function (st) {
+      if (onsets.some(function (o) { return Math.abs(o - st) <= 0.4; })) aligned++;
+    });
+    var ratio = starts.length ? aligned / starts.length : 0;
+    var score = 6 + ratio * 9; // line-start alignment measured hissa; baaki audio continuity
+    if (ratio < 0.25) probs.push(problem('beat', 'major', starts[0], 'Sirf ' + Math.round(ratio * 100) + '% lyric lines beat/onset ke paas shuru hoti hain', 'Segment/timing dobara sync karo', 'rebuild'));
+    else if (ratio < 0.45) probs.push(problem('beat', 'minor', null, Math.round(ratio * 100) + '% lines beat ke paas hain — beat match aur behtar ho sakta hai', 'Preview sun ke timing confirm karo', null));
+    return { key: 'beat', label: LABELS.beat, max: 15, score: round1(clamp(score, 0, 15)), inspected: true,
+      evidence: onsets.length + ' measured energy onsets, ' + aligned + '/' + starts.length + ' line starts ±0.4s me aligned (' + Math.round(ratio * 100) + '%)',
+      subjective: false, problems: [] };
+  }
+  function judgeEmoji(input, probs) {
+    var ed = input.editing || {}, dur = input.duration || 0;
+    if (!ed.emojiOn) {
+      return { key: 'emoji', label: LABELS.emoji, max: 10, score: 10, inspected: true,
+        evidence: 'Bubble emoji user ne Off rakha hai — irrelevant emoji nahi hai, isliye koi deduction nahi (emoji quality ka claim bhi nahi)',
+        subjective: false, problems: [] };
+    }
+    var pops = ed.emojiPops;
+    if (!Array.isArray(pops)) {
+      probs.push(problem('emoji', 'minor', null, 'Emoji On hai par pop timing inspect nahi hua', 'Judge re-run karo', 'rerun'));
+      return { key: 'emoji', label: LABELS.emoji, max: 10, score: 5, inspected: false,
+        evidence: 'emoji timing inspect nahi hua', subjective: false, problems: [] };
+    }
+    var score = 10, ev = [pops.length + ' emoji pop(s)'];
+    if (!pops.length) { score -= 6; probs.push(problem('emoji', 'major', null, 'Emoji On hai par ek bhi pop schedule nahi hua', 'Gaana/lyrics dobara select karke rebuild karo', 'rebuild')); }
+    if (dur && pops.length > dur / 1.5) { score -= 3; probs.push(problem('emoji', 'minor', null, 'Emoji pops bahut zyada hain — screen bheed ho sakti hai', 'Bubble emoji band ya kam karo', null)); }
+    if (ed.emojiRelevant === false) { score -= 4; probs.push(problem('emoji', 'major', null, 'Emoji category gaane ke mood se match nahi', 'Mood dobara detect karke rebuild karo', 'rebuild')); }
+    else if (ed.emojiCategory) ev.push('category ' + ed.emojiCategory + ' (mood-matched)');
+    var words = input.words || [];
+    if (pops.length && words.length) {
+      var near = pops.filter(function (pop) { var t = pop.t != null ? pop.t : pop;
+        return words.some(function (w) { return Math.abs(w.start - t) <= 0.6; }); }).length;
+      ev.push(near + '/' + pops.length + ' pops lyric start ke ±0.6s me');
+      if (near / pops.length < 0.4) { score -= 3; probs.push(problem('emoji', 'minor', null, 'Zyada emoji pops lyrics se door aa rahe hain', 'Rebuild karke emoji timing dobara banao', 'rebuild')); }
+    }
+    return { key: 'emoji', label: LABELS.emoji, max: 10, score: round1(clamp(score, 0, 10)), inspected: true,
+      evidence: ev.join('; '), subjective: false, problems: [] };
+  }
+  function editingRatings(input, cats, raw) {
+    function ratio(c) { return c && c.max ? clamp(c.score / c.max, 0, 1) : 0; }
+    var by = {}; cats.forEach(function (c) { by[c.key] = c; });
+    var ed = input.editing || {}, frames = input.frames || [];
+    var colorRatio = null;
+    if (frames.length) {
+      var sat = frames.reduce(function (a, f) { return a + (f.sat || 0); }, 0) / frames.length;
+      var std = frames.reduce(function (a, f) { return a + (f.std || 0); }, 0) / frames.length;
+      var clip = frames.reduce(function (a, f) { return a + (f.clipHi || 0) + (f.clipLo || 0); }, 0) / frames.length;
+      colorRatio = clamp(1 - Math.max(0, 0.08 - sat) * 3 - Math.max(0, sat - 0.7) * 1.5 -
+        Math.max(0, 0.06 - std) * 4 - Math.max(0, clip - 0.3), 0, 1);
+    }
+    var creativityRatio = clamp(ratio(by.effects) * 0.65 +
+      (ed.moodMatch === true ? 0.2 : ed.moodMatch === false ? 0 : 0.1) +
+      (ed.effectsCount >= 1 && ed.effectsCount <= 4 ? 0.15 : ed.effectsCount > 6 ? 0 : 0.07), 0, 1);
+    var vals = {
+      creativity: { r: creativityRatio, inspected: by.effects.inspected, ev: 'effects execution + mood match + layer count par; originality subjective hai' },
+      cuts: { r: ratio(by.transitions) * 0.7 + ratio(by.lyrics) * 0.3, inspected: by.transitions.inspected, ev: 'transition jumps + lyric line timing par' },
+      effects: { r: ratio(by.effects), inspected: by.effects.inspected, ev: by.effects.evidence },
+      musicBeat: { r: (ratio(by.beat) + ratio(by.audioSync)) / 2, inspected: by.beat.inspected && by.audioSync.inspected, ev: 'beat onsets + audio sync par' },
+      composition: { r: ratio(by.visual), inspected: by.visual.inspected, ev: by.visual.evidence },
+      color: { r: colorRatio == null ? 0.5 : colorRatio, inspected: colorRatio != null, ev: colorRatio == null ? 'frame colour inspect nahi hua' : 'frame saturation/contrast/clipping measured' },
+      textEmojiAnim: { r: ratio(raw.text) * 0.7 + ratio(by.emoji) * 0.3, inspected: raw.text.inspected && by.emoji.inspected, ev: 'text rendered/uncertain + emoji timing par' },
+      storytelling: { r: ratio(by.lyrics) * 0.6 + ratio(raw.text) * 0.4, inspected: by.lyrics.inspected, ev: 'lyric coverage/order/gaps par; kahani subjective hai' },
+      rendering: { r: ratio(by.rendering), inspected: by.rendering.inspected, ev: by.rendering.evidence }
+    };
+    var list = Object.keys(EDITING_WEIGHTS).map(function (k) {
+      var max = EDITING_WEIGHTS[k], v = vals[k];
+      var sc = v.r * max; if (!v.inspected) sc = Math.min(sc, max * 0.5);
+      return { key: k, label: EDITING_LABELS[k], max: max, score: round1(clamp(sc, 0, max)),
+        inspected: !!v.inspected, evidence: v.ev, subjective: k === 'creativity' || k === 'storytelling' };
+    });
+    var total = round1(clamp(list.reduce(function (a, c) { return a + c.score; }, 0), 0, 100));
+    return { total: total, categories: list,
+      level: total >= 92 ? 'Professional' : total >= 85 ? 'Advanced' : total >= 70 ? 'Intermediate' : 'Beginner',
+      formula: 'Creativity15+Cuts15+Effects15+Music/Beat15+Composition10+Color10+Text/Emoji/Animation10+Storytelling5+Rendering5=100 (diagnostic, overall me dobara add nahi)' };
+  }
+  function isStale(report, signature) {
+    return !report || !signature || report.signature !== signature;
+  }
+
   /* ---------- main judge ---------- */
   function judge(input) {
     input = input || {};
     var probs = [];
-    var cats = [
-      judgeLyrics(input, probs), judgeAudio(input, probs), judgeVisual(input, probs),
-      judgeSmoothness(input, probs), judgeText(input, probs),
-      judgeTransitions(input, probs), judgeExport(input, probs)
-    ];
+    var raw = { lyrics: judgeLyrics(input, probs), audio: judgeAudio(input, probs),
+      visual: judgeVisual(input, probs), smoothness: judgeSmoothness(input, probs),
+      text: judgeText(input, probs), transitions: judgeTransitions(input, probs),
+      export: judgeExport(input, probs) };
+    var renderingRatio = (clamp(raw.smoothness.score / 15, 0, 1) + clamp(raw.export.score / 10, 0, 1)) / 2;
+    var rendering = { key: 'rendering', label: LABELS.rendering, max: 5,
+      score: round1(renderingRatio * 5), inspected: raw.smoothness.inspected && raw.export.inspected,
+      evidence: 'smoothness ' + raw.smoothness.score + '/15 + export ' + raw.export.score + '/10 measured; ' + raw.export.evidence,
+      subjective: false, problems: [], finalFile: !!raw.export.finalFile, preflight: !!raw.export.preflight };
+    if (!rendering.inspected) rendering.score = Math.min(rendering.score, 2.5);
+    var cats = [scaledCat(raw.audio, 'audioSync'), judgeEffects(input, probs), judgeBeat(input, probs),
+      scaledCat(raw.visual, 'visual'), judgeEmoji(input, probs), scaledCat(raw.lyrics, 'lyrics'),
+      scaledCat(raw.transitions, 'transitions'), rendering];
     var total = cats.reduce(function (s, c) { return s + c.score; }, 0);
     var notInspected = cats.filter(function (c) { return !c.inspected; }).map(function (c) { return c.key; });
     var capped = false;
@@ -424,8 +587,8 @@
     total = round1(clamp(total, 0, 100));
     var critical = probs.filter(function (p) { return p.severity === 'critical'; });
     var decision, canDownload, gateState;
-    var expCat = cats[6];
-    var finalFileVerified = !!(expCat && expCat.finalFile);
+    var expCat = cats[7];
+    var finalFileVerified = !!raw.export.finalFile;
     var projected = !finalFileVerified;
     // v98: pre-export projected score kitna bhi ho, READY/quality-
     // approved nahi — 92+ sirf asal final file check ke baad milega.
@@ -437,6 +600,11 @@
     else { decision = 'QUALITY REPAIR REQUIRED — ' + total + '/100, 92+ chahiye'; canDownload = false; gateState = 'QUALITY REPAIR REQUIRED'; }
     // Not-ready par bhi user override de sakta hai (critical par nahi) —
     // app warning ke saath poochhega, chupchaap download nahi hoga.
+    var editing = editingRatings(input, cats, raw);
+    var syncTotal = round1(clamp((cats[0].score + cats[2].score + cats[5].score) / 45 * 100, 0, 100));
+    var strengths = cats.filter(function (c) { return c.inspected && c.score / c.max >= 0.92; })
+      .map(function (c) { return { category: c.key, label: c.label, score: c.score, max: c.max }; });
+    var prev = input.previousRating && isFinite(input.previousRating.total) ? input.previousRating : null;
     var fixes = [];
     probs.forEach(function (p) {
       if (p.fix && !fixes.some(function (f) { return f.fix === p.fix; })) {
@@ -446,15 +614,20 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '98', at: new Date().toISOString(),
+      agent: 'CIPHER Quality Judge', version: '100', appVersion: input.appVersion || '100', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
+      ratings: { editing: editing.total, audioVideoSync: syncTotal, overall: total },
+      editing: editing, editingLevel: editing.level + (projected || notInspected.length ? ' (provisional)' : ''),
+      syncFormula: '(AudioSync20+Beat15+Lyrics10)/45*100 diagnostic — overall me dobara add nahi',
+      overallFormula: 'AudioSync20+Effects15+Beat15+Visual15+Emoji10+Lyrics10+Transitions10+Rendering5=100',
+      strengths: strengths, deductions: probs,
+      previousRating: prev, ratingChange: prev ? round1(total - prev.total) : null,
       critical: critical, decision: decision, canDownload: canDownload,
       gateState: gateState, qualityApproved: canDownload && total >= 92 && !critical.length,
       targetScore: 92,
       projected: projected, finalFileVerified: finalFileVerified,
-      projectedTotal: projected
-        ? round1(clamp(total - cats[6].score + Math.max(cats[6].score, expCat && expCat.preflight ? 8 : 10), 0, 100)) : null,
+      projectedTotal: projected ? round1(clamp(total - cats[7].score + 5, 0, 100)) : null,
       improvement: {
         needed: total < 92,
         weaknesses: cats.filter(function (c) { return c.max && c.score / c.max < 0.92; })
@@ -474,8 +647,9 @@
 
   // v96 auto-repair plan: problem -> agent + safe correction.
   // Score badhane ka jugaad nahi — asal fix, phir re-judge.
-  var REPAIR_AGENTS = { lyrics: 'Lyrics Agent', audio: 'Music Agent', visual: 'Design Agent',
-    smoothness: 'Video Agent', text: 'Lyrics Agent', transitions: 'Best Editing', export: 'Video Agent' };
+  var REPAIR_AGENTS = { lyrics: 'Lyrics Agent', audio: 'Music Agent', audioSync: 'Music Agent', beat: 'Music Agent',
+    visual: 'Design Agent', effects: 'Best Editing', emoji: 'Best Editing', smoothness: 'Video Agent',
+    text: 'Lyrics Agent', transitions: 'Best Editing', export: 'Video Agent', rendering: 'Video Agent' };
   function repairPlan(r) {
     if (!r || r.total == null || r.total >= 92) return [];
     var seen = {}, plan = [];
@@ -491,7 +665,10 @@
     return plan;
   }
   function reportText(r) {
-    var lines = ['⚖️ CIPHER Quality Judge: ' + r.total + '/100 — ' + r.decision];
+    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '100') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
+    if (r.ratings) lines.push('Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · Audio-Video Sync: ' + r.ratings.audioVideoSync + '/100 · Overall: ' + r.ratings.overall + '/100');
+    if (r.previousRating) lines.push('Previous ' + r.previousRating.total + '/100 → New ' + r.total + '/100 (' + (r.ratingChange >= 0 ? '+' : '') + r.ratingChange + ')');
+    if (r.strengths && r.strengths.length) lines.push('Strengths: ' + r.strengths.map(function (x) { return x.label + ' ' + x.score + '/' + x.max; }).join(' · '));
     r.categories.forEach(function (c) {
       lines.push('• ' + c.label + ': ' + c.score + '/' + c.max + (c.inspected ? '' : ' (inspect nahi hua)'));
     });
@@ -515,7 +692,7 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '98', at: new Date().toISOString(),
+    return { agent: 'CIPHER Quality Judge', version: '100', appVersion: '100', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
       phase: phase || 'pre-export', total: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
@@ -530,7 +707,7 @@
 
   var api = { WEIGHTS: WEIGHTS, LABELS: LABELS, judge: judge, reportText: reportText,
     analyzeAudioSamples: analyzeAudioSamples, analyzeFramePixels: analyzeFramePixels,
-    parseMp4: parseMp4, fmtT: fmtT, repairPlan: repairPlan, withDeadline: withDeadline, timeoutReport: timeoutReport };
+    parseMp4: parseMp4, fmtT: fmtT, repairPlan: repairPlan, isStale: isStale, EDITING_WEIGHTS: EDITING_WEIGHTS, EDITING_LABELS: EDITING_LABELS, withDeadline: withDeadline, timeoutReport: timeoutReport };
   root.LCVQualityJudge = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

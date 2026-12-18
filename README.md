@@ -649,3 +649,9 @@ Export complete hote hi MP4 khud device me download hota hai (dusra tap nahi; iO
   na hone par not-inspected aata tha).
 - Preview sticky pinned, left column apna scroll, right side
   khaali black scroll band. Saved keys waise ke waise.
+
+## v100 Quality ratings
+Overall = AudioSync20+Effects15+Beat15+Visual15+Emoji10+Lyrics10+
+Transitions10+Rendering5. Editing Quality aur Audio-Video Sync
+alag diagnostic ratings hain, overall me double-count nahi hoti.
+92+ READY sirf final file verified hone par; projected score par nahi.

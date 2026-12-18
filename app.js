@@ -306,7 +306,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=99'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=100'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3364,6 +3364,12 @@ function rebuild() {
   S.project = null;
   try { S.project = buildProjectFor(S.preset); } catch (e) { console.error(e); }
   S.projectStart = S.start; S.projectLen = S.len;
+  // v100: edit ke baad purani rating stale — override/reuse kabhi nahi.
+  if (S.judgeReport && typeof autoJudgeSignature === 'function' &&
+      window.LCVQualityJudge && LCVQualityJudge.isStale(S.judgeReport, autoJudgeSignature())) {
+    S.judgePreviousRating = { total: S.judgeReport.total, at: S.judgeReport.evaluatedAt || S.judgeReport.at, version: S.judgeReport.version };
+    S.judgeReport = null; S.judgeOverride = false; S.judgeAutoSig = null;
+  }
   mount(); updateTimeMsg(); updateStepStates(); updateFilePrev(); if (typeof renderLineTap === 'function') renderLineTap();
   $('durt').textContent = fmt(S.project ? S.project.duration : S.len);
   fillRange($('scrub')); if (typeof renderTimeline === 'function') renderTimeline();
@@ -3838,6 +3844,24 @@ function renderJudgeReport(r) {
     cats.appendChild(d);
   }
   box.appendChild(cats);
+  if (r.ratings) {
+    const rr = document.createElement('p'); rr.className = 'judge-honest judge-three-ratings';
+    rr.textContent = '🎬 Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · 🔊 Audio-Video Sync: ' +
+      r.ratings.audioVideoSync + '/100 · ⭐ Overall Video Quality: ' + r.ratings.overall + '/100' +
+      (r.previousRating ? ' · Previous ' + r.previousRating.total + ' → New ' + r.total + ' (' + (r.ratingChange >= 0 ? '+' : '') + r.ratingChange + ')' : '') +
+      ' · v' + (r.appVersion || r.version) + ' · ' + String(r.evaluatedAt || r.at || '').slice(0, 16).replace('T', ' ');
+    box.appendChild(rr);
+    if (r.strengths && r.strengths.length) {
+      const sp = document.createElement('p'); sp.className = 'judge-honest';
+      sp.textContent = '💪 Strengths: ' + r.strengths.map((x) => x.label + ' ' + x.score + '/' + x.max).join(' · ');
+      box.appendChild(sp);
+    }
+    if (r.editing && r.editing.categories) {
+      const ep = document.createElement('p'); ep.className = 'judge-honest judge-editing-cats';
+      ep.textContent = 'Editing: ' + r.editing.categories.map((c) => c.label + ' ' + c.score + '/' + c.max).join(' · ');
+      box.appendChild(ep);
+    }
+  }
   if (r.problems.length) {
     const ul = document.createElement('ul');
     for (const p of r.problems) {
@@ -4047,7 +4071,16 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     audio: judgeAudioInput(), audioRequired: $('inclaudio').checked && !editorState.muted && editorState.volume > 0,
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
-      mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() }
+      mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
+    appVersion: '100', signature: autoJudgeSignature(),
+    previousRating: S.judgeReport && S.judgeReport.total != null
+      ? { total: S.judgeReport.total, at: S.judgeReport.evaluatedAt || S.judgeReport.at, version: S.judgeReport.version }
+      : (S.judgePreviousRating || null),
+    editing: { preset: S.preset, moodMatch: S.styleManual ? null : true,
+      effectsCount: [S.preset, S.fxAuto, S.duetOn ? 'duet' : '', S.bubbleOn ? 'bubble' : ''].filter(Boolean).length,
+      emojiOn: !!S.bubbleOn,
+      emojiPops: S.bubbleOn && typeof updateOverlay !== 'undefined' ? (updateOverlay._pops || []) : [],
+      emojiCategory: S.mood || null, emojiRelevant: S.bubbleOn ? true : null }
   };
   const report = LCVQualityJudge.judge(input);
   if (gen != null && gen !== S.judgeGen) return report; // timeout ke baad orphan: UI nahi badlega
@@ -5291,7 +5324,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '99';
+  var APP_VERSION = '100';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5390,7 +5423,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=99', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=100', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

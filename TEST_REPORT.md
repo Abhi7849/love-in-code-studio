@@ -119,3 +119,13 @@ reel_style_1000 1000/1000, spelling, trending_duration,
 writing_visible v96. Saari JS `node --check` pass.
 Unverified: live v96 badge/look, asal browser frame sample score,
 auto-repair loop asal export par, mobile layout, heard sync.
+
+## v100 — final local verification
+`tools/v100_check.js` 16/16 PASS: exact overall/editing weights,
+three ratings, category-sum no double-count, strengths/deductions,
+previous-vs-new, stale invalidation, projected not READY, weak
+editing deductions, same-song repair plan, emoji relevance, UI wiring.
+Existing checks bhi final run me chalaye gaye (parent report me asal
+numbers). Unverified: live v100 badge/look, asal browser trending+
+Judge auto score, asal MP4 export final 92+, mobile device,
+heard-audio vocal sync.

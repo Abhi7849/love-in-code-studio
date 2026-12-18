@@ -819,3 +819,10 @@ Judge rating export button ke neeche above-fold, right column overflow-y auto vi
 ## v98 — Bada preview + improvement option + projected preflight
 Preview poori right column width (dominant, shrink calc hata), right patla dark 5px scrollbar, rating panel visible. Rating <92 par improvement option card: kamzoriyan + safe auto-fix button (same gaana, limit 3) + original→final score. Export integrity pre-export projected measured hai (encoder support/audio buffer/dimensions/duration, max 8/10, 2 points final file reserved); projected 92+ bhi READY/quality-approved nahi — final MP4 check ke baad hi 92+ gate pass hoga. Unmeasured par points nahi. Keys safe.
 Music Sync right column me timeline ke neeche, editor se pehle hai (IDs same). Judge video/project+lyrics+audio ready hote hi auto chalega (900ms debounce, signature guard, below-92 same-song repair max 3); manual re-run sirf option hai.
+
+## v100 rating engine
+Overall weights 20/15/15/15/10/10/10/5 aur editing weights
+15/15/15/15/10/10/10/5/5 kabhi score badhane ke liye mat badlo.
+Teen ratings (Editing, Audio-Video Sync, Overall) dikhao; diagnostic
+ratings overall me dobara add mat karo. Edit par purani rating stale
+invalid karo. Below 92 sirf same-song safe repair, max 3, phir re-judge.

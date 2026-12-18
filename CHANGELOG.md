@@ -121,3 +121,21 @@
   na hone par not-inspected aata tha).
 - Preview sticky pinned, left column apna scroll, right side
   khaali black scroll band. Saved keys waise ke waise.
+
+## v100 — Accurate rating + editing evaluation (local, publish baaki)
+- Overall formula: AudioSync20 + Effects15 + Beat15 + Visual15 +
+  Emoji10 + Lyrics10 + Transitions10 + Rendering5 = 100.
+- Editing Quality (Creativity15 Cuts15 Effects15 Music/Beat15
+  Composition10 Color10 Text/Emoji/Animation10 Storytelling5
+  Rendering5) aur Audio-Video Sync alag diagnostic ratings;
+  overall me dobara add nahi (no double-count).
+- Har score measured evidence/deduction reason ke saath; jo inspect
+  nahi hua pass nahi, total cap 84. Projected pre-export score READY
+  nahi; 92+ READY sirf final MP4 file check ke baad.
+- Strengths/weaknesses, previous vs new rating, version/date,
+  edit par purani rating stale invalid. Below 92 same-song safe
+  auto-repair max 3, original safe.
+- Known issues: heard vocal sync browser measure nahi kar sakta;
+  creativity/storytelling/visual sundarta subjective proxies par hai;
+  beat onset energy proxy hai, asal beat tracker nahi; live v100,
+  mobile asal device aur asal export 92+ publish ke baad verify hoga.
