@@ -378,7 +378,11 @@
     // v51 song-speed sync: typing word ki asal sung window me hi chale —
     // pehla char word start par, aakhri char word end se pehle, linear pace.
     // (Pehle 62% me complete ho jata tha = gaane se tez lagta tha.)
-    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; if (c.w==null && c.t1<=c.t0) { c.ct=Array.from({length:n},()=>+c.t0.toFixed(3)); continue; } const dur=Math.max(0,c.t1-c.t0); c.ct=Array.from({length:n},(_,i)=>+(c.t0+dur*i/n).toFixed(3)); } });
+    // v80 burst typing (video sync): lyric word gaate hi pura dikhe —
+    // chars poori sung window me phailane se readable word late aata tha
+    // (user: video me lyrics slow). Word start par tez type, karaoke glow
+    // uske baad sung window me sweep karega.
+    lines.forEach((l) => { if (l.blank) return; for (const c of l.chunks) { const n=c.text.length; if(!n||c.t0==null) continue; if (c.w==null && c.t1<=c.t0) { c.ct=Array.from({length:n},()=>+c.t0.toFixed(3)); continue; } const dur=Math.max(0,c.t1-c.t0); const burst=c.w==null?dur:Math.min(dur,Math.max(0.1,Math.min(0.3,dur*0.45))); c.ct=Array.from({length:n},(_,i)=>+(c.t0+burst*i/Math.max(1,n)).toFixed(3)); } });
     // v51: lyric chunk kabhi shift nahi hoga — uska t0 gaane ka exact time hai.
     // v68: structural chunk peeche dhakelne par uska end aage nahi badhega;
     // woh bachi hui window me compress hoga, warna exact pal par instant.
@@ -827,7 +831,9 @@
           const w = words[a + k], tok = toks[k];
           if (!w || !isFinite(w.start) || !isFinite(w.end)) { ok = false; break; }
           const len = tok.e - tok.s, d = Math.max(0.05, w.end - w.start);
-          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + d * j / len; // v78 pehla char word start par, aakhri end se pehle
+          // v80 burst: pura word sung time +0.15s ke andar visible
+          const burst = Math.min(d, Math.max(0.08, Math.min(0.15, d * 0.5)));
+          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + burst * j / Math.max(1, len);
         }
         if (!ok) continue;
         // spaces/punctuation between words appear together with the next word

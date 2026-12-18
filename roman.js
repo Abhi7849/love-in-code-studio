@@ -149,6 +149,124 @@
   var HANGUL_V = ['a','ae','ya','yae','eo','e','yeo','ye','o','wa','wae','oe','yo','u','wo','we','wi','yu','eu','ui','i'];
   var HANGUL_F = ['','k','k','ks','n','nj','nh','t','l','lk','lm','lb','ls','lt','lp','lh','m','p','ps','t','t','ng','t','t','k','t','p','t'];
 
+
+  // ---- v80 auto spelling correction (Roman Hindi, jaise log likhte hain) ----
+  // Root cause: transliteration long vowels ee/oo/aa, retroflex doubles
+  // tt/dd/nn/ll/rr aur schwa deta tha (zindagee, ttashan, sakate), aur
+  // LRCLIB ke already-Roman lyrics waise ke waise aa jate the. Ye layer
+  // backend me har Roman lyric ko readable spelling me badalta hai.
+  var ENGLISH_KEEP = {};
+  ('beautiful physics fool moon love baby girl heart night light feeling feelings ' +
+   'free freedom sweet dream dreams queen king star stars fire water earth wind ' +
+   'good mood cool school room soon noon spoon loop deep sleep keep street green ' +
+   'need needed see seen seem meet week weekend hello goodbye sorry happy party ' +
+   'dance dancing music rhythm melody harmony forever together tonight morning ' +
+   'evening summer winter rain rainbow sunshine moonlight starlight heartbeat ' +
+   'soulmate angel devil heaven hell magic magical wonder wonderful amazing ' +
+   'crazy lazy easy busy ready steady pretty lovely lonely only every never ' +
+   'ever over under after before again against between through about above ' +
+   'below because become believe belong beside better bitter bigger brother ' +
+   'mother father sister daughter summer butter letter little middle people ' +
+   'yellow follow hollow pillow window shadow tomorrow sorrow borrow narrow ' +
+   'coffee toffee cookie book look took shook cook hook wood stood blood flood ' +
+   'door floor poor four your yours ours hour hours power flower shower tower ' +
+   'chull beautiful physics').split(/\s+/).forEach(function (w) { ENGLISH_KEEP[w] = 1; });
+  var HINDI_KEEP = {}; // sahi spelling jisme double/aa hai — rule mat lagao
+  ('mohabbat chull baat saath raat yaad aaj aap aankh aankhein aashiqui aashiq ' +
+   'aawaz aadat aasman aaina aage aaya aayi aaye aana aane aao aasmaan baarish ' +
+   'baadal baad baaki baatein baaton chaand chaahat chaahiye chaahta chaahti ' +
+   'daastan jaan jaana jaane jaao jaata jaati jaate kaash khaas khaamosh khaali ' +
+   'laakh laaya laayi maana maane maango naach naache paagal paani paas paaya ' +
+   'pyaar pyaara pyaari pyaase raasta raaste raaton saaf saagar saal saara ' +
+   'saari saath saathi saawan shaam shaan taara taare taaron thaam thaama ' +
+   'waada waade waala waali waale waapas yaadein yaadon zaalim zamaana ' +
+   'gallan balliye kudiyan soniye heeriye raniye jatt jatti pind sadda sadi ' +
+   'sade tuhada mera tera hum tum dil hai hain tha thi the ho hoga hogi ' +
+   'kya kyun kab kahan kaun koi kuch bhi na nahi nahin mat kar karo kare ' +
+   'karke kiya kiye gaya gayi gaye raha rahi rahe raho rehna rehta rehti ' +
+   'mujhe tujhe use ise humein tumhein mujhko tujhko humko tumko').split(/\s+/)
+   .forEach(function (w) { HINDI_KEEP[w] = 1; });
+  var SPELL_FIX = {
+    // live garbled (v79) -> readable
+    daanyeebaanye:'daayein baayein', daanye:'daayein', baanye:'baayein',
+    daayen:'daayein', baayen:'baayein', lakee:'ladki', ladakee:'ladki',
+    mattakaamattak:'matka matka', mattakaa:'matka', mattaka:'matka',
+    ttashan:'tashan', banaatthan:'ban than', kuiyaan:'kudiyan',
+    chiiyaan:'chidiyan', bulabul:'bulbul', vilaitee:'vilayti',
+    vilayatee:'vilayti', rahatee:'rahti', chamaacham:'cham cham',
+    saanvalaa:'saanwala', saanvala:'saanwala', baavalaa:'baawla',
+    baavala:'baawla', dillee:'dilli', nahee:'nahi', sakate:'sakte',
+    kyoonkee:'kyunki', kyoonki:'kyunki', kyonki:'kyunki', kyonkee:'kyunki', dilagi:'dillagi', dillagee:'dillagi', zindagee:'zindagi',
+    aashiqee:'aashiqui', tujhase:'tujhse', hma:'hum', hamaa:'hum',
+    // common lyric words
+    mujhase:'mujhse', hamase:'humse', tumase:'tumse', aapase:'aapse',
+    kisase:'kisse', usase:'usse', isase:'isse', naheen:'nahin',
+    nahein:'nahin', naahin:'nahin', koee:'koi', hee:'hi', kee:'ki',
+    mujhako:'mujhko', tujhako:'tujhko', itanaa:'itna', kitanaa:'kitna',
+    dhadakan:'dhadkan', karataa:'karta', karatee:'karti', hotaa:'hota',
+    hotee:'hoti', jaataa:'jaata', jaatee:'jaati', aataa:'aata',
+    aatee:'aati', rakhataa:'rakhta', kahataa:'kahta', sunataa:'sunta',
+    dekhataa:'dekhta', sochataa:'sochta', chaahataa:'chahta',
+    pyaaraa:'pyaara', meraa:'mera', teraa:'tera', hamaaraa:'hamara',
+    tumhaaraa:'tumhara', apanaa:'apna', sapanaa:'sapna', kitana:'kitna',
+    itana:'itna', utana:'utna', jitana:'jitna', samajha:'samjha',
+    samajhata:'samajhta', nikala:'nikla', badala:'badla', chalaa:'chala',
+    chalee:'chali', gaye:'gaye', aayee:'aayi', laayee:'laayi',
+    bataae:'batae', lagaae:'lagae', rabbaa:'rabba', banaane:'banane',
+    too:'tu', mee:'mein', main:'mein', hain:'hain', hoon:'hoon',
+    kyoon:'kyun', kyo:'kyun', kaha:'kaha', kahaan:'kahan',
+    jaha:'jaha', jahaan:'jahan', waha:'waha', wahaan:'wahan',
+    zindage:'zindagi', mohabbata:'mohabbat', chaahata:'chahta',
+    chaahatee:'chahti', deewaanaa:'deewana', deewaanee:'deewani',
+    paravaanaa:'parwana', afasaanaa:'afsana', taraanaa:'tarana',
+    bechaina:'bechain', bechainaee:'bechaini', tanaha:'tanha',
+    tanahaee:'tanhai', judaee:'judai', khudaaee:'khudai',
+    rusavaee:'ruswai', bewafaee:'bewafai', wafa:'wafa',
+    ham:'hum', vajud:'wajood', chul:'chull', sanam:'sanam', jaaneman:'jaaneman', jaanemana:'jaaneman'
+  };
+  var HINDI_MARK = {};
+  ('hai hain tha thi the mera meri mere tera teri tere tum hum dil jaan ' +
+   'pyaar ishq mohabbat zindagi kyunki nahi nahin bhi toh to se mein me ' +
+   'ka ki ke ko ne na mat kar karo gaya gayi raha rahi aaya aayi ' +
+   'ladki ladka kamar kaise kya kyun kab kahan koi kuch sab tere bin ' +
+   'tere liye saath baat raat yaad aaj kal abhi kabhi jahan wahan').split(/\s+/)
+   .forEach(function (w) { HINDI_MARK[w] = 1; });
+  function looksHindiRoman(text) {
+    var ws = String(text || '').toLowerCase().match(/[a-z]+/g) || [];
+    if (!ws.length) return false;
+    var mark = 0, garble = 0;
+    for (var w of ws) {
+      if (HINDI_MARK[w] || SPELL_FIX[w]) mark++;
+      if (/(ee|oo|aa)$/.test(w) || /^(tt|dd|nn|ll)/.test(w) || /(tt|dd|nn|ll|rr)/.test(w)) garble++;
+    }
+    return mark >= 2 || (mark >= 1 && garble >= 1) || garble >= 3 ||
+           (ws.length <= 3 && mark >= 1);
+  }
+  function correctWord(w) {
+    var low = w.toLowerCase();
+    if (SPELL_FIX[low]) return SPELL_FIX[low];
+    if (ENGLISH_KEEP[low] || HINDI_KEEP[low]) return low;
+    var x = low;
+    x = x.replace(/^(tt|dd|nn|ll|rr)/, function (m) { return m[0]; }); // ttashan->tashan
+    x = x.replace(/tt/g, 't').replace(/dd/g, 'd').replace(/nn/g, 'n')
+         .replace(/ll/g, 'l').replace(/rr/g, 'r'); // retroflex doubles
+    x = x.replace(/ee/g, 'i').replace(/oo/g, 'u'); // zindagee->zindagi, kyoon->kyun
+    // aa: shuru wala rakho (aashiqui, aaj), beech/aakhir wala chhota karo
+    x = x.replace(/(.)aa/g, '$1a').replace(/aa$/, 'a');
+    x = x.replace(/([bcdfghjklmnpqrstvwxyz])ase$/, '$1se'); // tujhase->tujhse type
+    x = x.replace(/([bcdfghjklmnpqrstvwxyz])ako$/, '$1ko'); // mujhako->mujhko
+    if (SPELL_FIX[x]) return SPELL_FIX[x];
+    return x;
+  }
+  function correctRoman(text) {
+    return String(text || '').replace(/[A-Za-z]+/g, function (w) {
+      var fixed = correctWord(w);
+      if (w.length > 1 && w === w.toUpperCase()) return fixed.toUpperCase();
+      if (w[0] === w[0].toUpperCase()) return fixed[0].toUpperCase() + fixed.slice(1);
+      return fixed;
+    }).replace(/[ \t]{2,}/g, ' ');
+  }
+
   function scriptOf(text) {
     var counts = {};
     for (var ch of String(text || '')) {
@@ -209,17 +327,13 @@
     // v30 readability: no triple letters (kaalllani -> kaallani), and common
     // Hindi roman spellings jaise hum type karte hain (mujhko, koi, hi, na)
     res = res.replace(/([a-zA-Z])\1\1+/g, '$1$1');
-    if (/[\u0900-\u097F]/.test(String(text))) {
-      var fix = { mujhako:'mujhko', tujhako:'tujhko', itanaa:'itna', kitanaa:'kitna',
-        koee:'koi', hee:'hi', kee:'ki', naa:'na', bataae:'batae', lagaae:'lagae',
-        rabbaa:'rabba', banaane:'banane', dhadkan:'dhadkan' };
-      res = res.replace(/[A-Za-z]+/g, function (w) {
-        var f = fix[w.toLowerCase()];
-        return f ? (w[0] === w[0].toUpperCase() ? f[0].toUpperCase() + f.slice(1) : f) : w;
-      });
-    }
+    // v80 auto spelling: Devanagari se aaya ho ya already-Roman Hindi
+    // lyrics hon, dono par readable spelling. English gaana (Hindi marker
+    // nahi) untouched; Tamil/Malayalam/Punjabi script par Hindi rules nahi.
+    var src = String(text);
+    if (/[\u0900-\u097F]/.test(src) || looksHindiRoman(res)) res = correctRoman(res);
     return res;
   }
 
-  return { toRoman: toRoman, hasNonLatin: hasNonLatin, scriptOf: scriptOf };
+  return { toRoman: toRoman, hasNonLatin: hasNonLatin, scriptOf: scriptOf, correctRoman: correctRoman };
 });

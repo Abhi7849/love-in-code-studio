@@ -2,6 +2,11 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v80
+- 🔤 **Auto spelling correct lyrics:** Roman Hindi spelling khud theek hogi jaise log likhte hain — `daanyeebaanye` → **daayein baayein**, `lakee` → **ladki**, `zindagee` → **zindagi**, `kyoonkee` → **kyunki**, `nahee` → **nahi**, `ttashan` → **tashan**. Joined words khud split honge, English words (beautiful, physics, moon) aur Tamil/Malayalam/Punjabi lyrics kharab nahi honge.
+- ⚡ **Video sync burst typing:** ab pura word gaate hi turant dikhega (pehle chars poori window me phailte the, readable word late aata tha — video me lyrics slow lagte the). Karaoke glow uske baad sung time me sweep karega.
+- Frontend same simple, desktop default same, bubble emoji default **Off**. **Saved API keys waise ke waise**.
+
 ## v79
 - ⚡ **Accuracy fix 2 (song speed, lyrics slow):** fast gaane ki line ab pause wale gap me nahi phailegi — asal sung pace gaane ki dense lines se seekh kar words utne hi time me pure honge, phir completed line hold rahegi. Slow gaana slow hi rahega, jaldi khatm nahi hoga.
 - 🎵 **Naya gaana, naya hissa:** dusra gaana select karne par purane gaane ka clip (kahan-se-kahan-tak) carry nahi hoga — naye gaane ka best hissa khud lagega, preview blank nahi padega.

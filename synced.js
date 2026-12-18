@@ -59,8 +59,10 @@
     // pace dense lines se seekho — 25th percentile ratio (chhote gap wali
     // lines hi sach bolti hain). Slow gaane ki dense lines bhi slow hoti
     // hain, isliye slow line jaldi khatm nahi hogi.
+    // v80: fast/dense gaana = 25th percentile (pause wala ratio hatao),
+    // slow gaana = median (warna slow line jaldi khatm ho jati thi).
     const pace = ratios.length >= 3
-      ? Math.max(0.06, Math.min(0.55, ratios[Math.floor((ratios.length - 1) * 0.25)]))
+      ? Math.max(0.06, Math.min(0.55, ratios[Math.floor((ratios.length - 1) * (denseWps >= 1.7 ? 0.25 : 0.5))]))
       : 0.16;
     const clipEnd = clipStart + clipLen;
     for (let i = 0; i < lines.length; i++) {
@@ -80,15 +82,19 @@
         return Math.max(0.6, Math.min(4, syl) + Math.min(1.2, w.length * 0.12));
       });
       const gap = Math.max(0.6, lineEnd - t);
+      // v80: pace estimate me pause ghus jaye toh bhi fast gaana slow
+      // nahi padega — dense song (denseWps>=1.7) me syllable pace cap
+      // 0.14s/weight, slow gaane me 0.5 (slow line jaldi khatm nahi).
+      const paceCap = denseWps >= 1.7 ? 0.14 : 0.5;
       const natural = Math.min(
-        allWts.reduce((x, y) => x + y, 0) * pace, // v79 dense-line pace
-        ws.length / denseWps * 1.3); // v79 dense words/sec cap
+        allWts.reduce((x, y) => x + y, 0) * Math.min(pace, paceCap),
+        ws.length / denseWps * 1.15); // dense words/sec cap
       // v79 sung window: gap natural sung duration se kaafi bada hai toh
       // woh pause/instrumental hai — words natural window me pure karo,
       // phir completed line hold rahegi (pause me phailao mat, wahi
       // 2-3s lag tha). Gap natural ke paas hai toh line sach me utni
       // der gaayi ja rahi hai (slow gaana) — poora gap use karo.
-      const sung = gap > natural * 1.45 && gap - natural > 0.7
+      const sung = gap > natural * 1.3 && gap - natural > 0.6
         ? Math.min(gap, Math.max(0.5, natural * 1.02 + 0.08))
         : Math.max(0.5, gap - Math.min(0.18, gap * 0.06));
       const sungEnd = t + sung;
