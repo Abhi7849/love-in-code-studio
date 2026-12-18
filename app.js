@@ -242,7 +242,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=82'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=83'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -2238,6 +2238,11 @@ function rankSuggestions(hits, q) {
     if (h.plainLyrics) sc += 10;
     if (h._src === 'itunes') sc += 4;
     if (h.duration && h.duration < 45) sc -= 25;
+    // v83: search me bhi non-song (ASMR/horror/podcast) neeche —
+    // par user khud wahi shabd search kare toh uski marzi jeetegi.
+    if (window.TrendingSongs && TrendingSongs.isNonSong &&
+        TrendingSongs.isNonSong(h) && !TrendingSongs.isNonSong({ trackName: q })) sc -= 90;
+    if (h.duration > 480) sc -= 45; // 8min+ aam taur par gaana nahi
     return sc;
   };
   return [...seen.values()].map((h) => ({ h, sc: score(h) }))
@@ -2380,6 +2385,11 @@ function scoreYouTubeHit(v, song) {
   // Galat version (cover/remix/duet…) kabhi auto nahi lagega — aisa hi
   // mile toh search link rehta hai, user khud chun sakta hai.
   if (!asked && bad.some((w) => (' ' + vt + ' ').includes(' ' + w + ' '))) return -999;
+  // v83: gaane ke link ke naam par ASMR/horror/podcast video kabhi
+  // auto nahi lagega (gaane ke apne naam me woh shabd ho toh alag).
+  if (window.TrendingSongs && TrendingSongs.isNonSong &&
+      TrendingSongs.isNonSong({ trackName: v.title, artistName: v.author }) &&
+      !TrendingSongs.isNonSong({ trackName: song.trackName || song.title || '' })) return -999;
   if (/\blyrics?\b/.test(vt) || /\blyrical\b/.test(vt)) sc -= 8;
   const dur = +v.duration || 0, want = +song.duration || 0;
   if (dur && dur < 60) sc -= 45; // Shorts/clip nahi, pura gaana chahiye
@@ -4372,7 +4382,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '82';
+  var APP_VERSION = '83';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

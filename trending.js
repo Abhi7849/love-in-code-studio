@@ -1,4 +1,4 @@
-// Love in Code Studio — trending song auto-select (v69)
+// Love in Code Studio — trending song auto-select (v69, v83 non-song filter)
 // Pure logic only: koi network/background kaam nahi. App open + user
 // button dabaye tabhi app.js trending sources fetch karta hai, phir
 // yahan se best candidate chun kar existing pickSuggestion() chalata hai
@@ -31,6 +31,36 @@
     'tutorial', 'status', 'shorts', 'mashup', 'teaser', 'trailer', 'lofi',
     'lo fi', 'duet', 'reprise', 'ringtone', 'jukebox', 'nonstop', 'non stop'];
 
+  // v83: trending chart me ASMR/horror/podcast jaise non-song bhi
+  // ghus aate hain ("Kai ASMR - Daily Massage Practice 1 hour",
+  // "kG Empire - THIS HORROR BABY IS VERY SCARY" — Abhishek ke
+  // screenshots 2026-12-18). Pehla pick hi asli gaana hona chahiye,
+  // fallback par bharosa nahi. Title/artist/channel/genre — kahin
+  // bhi ye nishan mile toh candidate trending se bahar.
+  // Pakke non-song nishan (akela shabd hi kaafi). 'story/sleep/radio'
+  // jaise shabd asli gaano ke naam me bhi hote hain (Love Story) —
+  // woh neeche phrase ke roop me hain, akela shabd reject nahi karega.
+  const NON_SONG = [
+    'asmr', 'massage', 'horror', 'scary', 'satisfying', 'meditation',
+    'meditate', 'podcast', 'gameplay', 'vlog', 'tutorial', 'livestream',
+    'live stream', 'cartoon', 'nursery', 'rhyme', 'rhymes', 'compilation',
+    'playlist', 'jukebox', 'unboxing', 'documentary', 'white noise',
+    'rain sounds', 'nature sounds', 'study with me', '24 7',
+    'non stop', 'nonstop', 'all songs', 'best songs', 'top songs',
+    'hit songs', 'song collection', 'songs collection', 'audio jukebox',
+    'video jukebox', 'mashup', 'sleep music', 'sleep sounds',
+    'sleeping music', 'story time', 'horror story', 'scary story',
+    'kahani', 'reaction video', 'reacts to', 'gaming video',
+    'news bulletin', 'breaking news', 'kids song', 'kids songs',
+    'children song', 'baby songs', 'full movie', 'full episode',
+    'episode 1', 'interview with', 'comedy show', 'stand up comedy',
+    'prank video', 'motivational speech', 'how to', 'lofi radio',
+    'hip hop radio', 'live radio', 'radio station',
+  ];
+  // Title me lambi duration likhi ho ("1 hour", "10 hours",
+  // "60 minutes") toh metadata duration 0 ho tab bhi non-song/lamba.
+  const LONG_TITLE = /\b(\d+(?:\.\d+)?)\s*(hours?|hrs?|ghante)\b|\b([6-9]\d|\d{3,})\s*(minutes?|mins?)\b|\b(full|complete)\s+(movie|album|concert|show)\b/;
+
   function norm(s) {
     return String(s || '').toLowerCase().normalize('NFKD')
       .replace(/[\u0300-\u036f]/g, '')
@@ -50,6 +80,33 @@
   function hasBadWord(c) {
     const t = ' ' + norm((c && c.trackName) + ' ' + (c && c._ytTitle)) + ' ';
     return BAD_WORDS.some((w) => t.includes(' ' + w + ' '));
+  }
+  function candidateText(c) {
+    return ' ' + norm([c && c.trackName, c && c.artistName, c && c._ytTitle,
+      c && c._channel, c && c._genre, c && c.albumName].filter(Boolean).join(' ')) + ' ';
+  }
+  // Asli gaane ke nishan — score me bonus, aur kamzor non-song
+  // shabdon ke saath ho toh gaana bach sakta hai.
+  function musicSignal(c) {
+    const t = candidateText(c);
+    let n = 0;
+    if (/\b(official audio|official video|music video|full song|lyrical|lyrics|audio song|video song)\b/.test(t)) n += 2;
+    if (/\b(vevo|topic|records|music|t series|zee music|sony music|saregama|tips official)\b/.test(t)) n += 1;
+    if (c && c.syncedLyrics) n += 2;
+    else if (c && c.plainLyrics) n += 1;
+    if (c && /\s[-–—]\s/.test(String(c._ytTitle || ''))) n += 1; // Artist - Title format
+    if (String((c && c._src) || '').startsWith('trending-apple')) n += 1; // chart = gaana
+    return n;
+  }
+  function isNonSong(c) {
+    if (!c) return true;
+    const t = candidateText(c);
+    if (LONG_TITLE.test(t)) return true;
+    if (NON_SONG.some((w) => t.includes(' ' + w + ' ') || t.includes(' ' + w))) return true;
+    // Genre pakka non-music ho toh bahar (Apple chart par bhi kabhi
+    // comedy/spoken-word ghus aata hai).
+    if (/\b(comedy|spoken word|podcast|audiobook)\b/.test(norm(c._genre || ''))) return true;
+    return false;
   }
 
   // Spam/AI-jukebox uploads ("New Song 2026 | Top 10 Hindi Romantic
@@ -98,6 +155,7 @@
       duration: 0,
       artwork: String((r && r.artworkUrl100) || '').replace('100x100', '600x600'),
       plainLyrics: '', syncedLyrics: '',
+      _genre: ((r && r.genres) || []).map((g) => (g && g.name) || g).join(' '),
       _src: source || 'trending-apple', _ytId: '', _rank: i + 1,
     })).filter((c) => c.trackName);
   }
@@ -124,6 +182,7 @@
         duration: +(it && (it.lengthSeconds || it.duration)) || 0,
         artwork: id ? 'https://i.ytimg.com/vi/' + id + '/hqdefault.jpg' : '',
         plainLyrics: '', syncedLyrics: '',
+        _channel: String((it && (it.author || it.uploaderName)) || '').trim(),
         _src: source || 'trending-youtube', _ytId: id, _ytTitle: rawTitle,
         _rank: i + 1,
         _views: +(it && (it.views || it.viewCount)) || 0,
@@ -135,7 +194,8 @@
     opts = opts || {};
     if (!c || !cleanTitle(c.trackName)) return -9999;
     const dur = +c.duration || 0;
-    if (dur && (dur < 60 || dur > 600)) return -9999; // Shorts/clip ya lambi video nahi
+    if (dur && (dur < 60 || dur > 480)) return -9999; // v83 Shorts/clip ya 8min+ lambi video nahi
+    if (isNonSong(c)) return -9999; // v83 ASMR/horror/podcast/non-song kabhi trending nahi
     if (hasBadWord(c)) return -9999; // remix/cover/live auto nahi lagega
     if (isSpamCandidate(c)) return -9999; // generic/jukebox spam auto nahi lagega
     let sc = 120 - Math.min(60, ((+c._rank || 20) - 1) * 3); // upar ka rank = zyada trending
@@ -143,9 +203,11 @@
     if (c._src === 'trending-youtube') sc += 12;
     if (c._src === 'trending-fallback') sc += 4;
     if (c._ytId) sc += 8; // link pakka, audio turant try hoga
-    if (c.syncedLyrics) sc += 30;
-    else if (c.plainLyrics) sc += 16;
-    if (dur >= 120 && dur <= 360) sc += 10;
+    if (c.syncedLyrics) sc += 42; // v83 synced lyrics wala asli gaana sabse upar
+    else if (c.plainLyrics) sc += 20;
+    sc += musicSignal(c) * 6; // official audio/vevo/artist-title format
+    if (dur >= 120 && dur <= 360) sc += 14; // v83 2-6 min asli gaana
+    else if (dur > 360) sc -= 10; // 6-8 min chalega par peeche
     else if (dur) sc += 2;
     if (c._views > 0) sc += Math.min(18, Math.round(Math.log10(c._views + 1) * 2.5));
     const key = keyOf(c);
@@ -168,6 +230,9 @@
       const keep = rich(c) > rich(prev) ? { ...c } : prev;
       const other = keep === prev ? c : prev;
       keep._ytId = keep._ytId || other._ytId || '';
+      keep._ytTitle = keep._ytTitle || other._ytTitle || '';
+      keep._channel = keep._channel || other._channel || '';
+      keep._genre = keep._genre || other._genre || '';
       keep.duration = keep.duration || other.duration || 0;
       keep.artwork = keep.artwork || other.artwork || '';
       keep.plainLyrics = keep.plainLyrics || other.plainLyrics || '';
@@ -183,7 +248,7 @@
       .map((x) => ({ ...x.c, _trendScore: x.sc }));
   }
 
-  return { FALLBACK, BAD_WORDS, norm, keyOf, cleanTitle, hasBadWord,
-    isSpamCandidate, sameSong,
+  return { FALLBACK, BAD_WORDS, NON_SONG, norm, keyOf, cleanTitle, hasBadWord,
+    isSpamCandidate, isNonSong, musicSignal, sameSong,
     parseAppleRss, parseVideoItems, scoreCandidate, choose };
 });

@@ -2,6 +2,11 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v83
+- 🔥 **Trending = sirf asli gaana:** ASMR, massage, horror/scary, satisfying, meditation, podcast, gameplay, vlog, news, cartoon/nursery rhyme, compilation/jukebox aur 1-hour/8-minute se lambi video trending me kabhi select nahi hogi — pehla pick hi gaana hoga, fallback ka wait nahi.
+- 🎯 Synced lyrics wale, 2–6 minute ke, official audio/video wale gaane trending me sabse upar rahenge. Search suggestions me bhi non-song neeche jayenge (tum khud wahi search karo toh tumhari marzi).
+- Frontend same simple, desktop default same, bubble emoji default **Off**. **Saved API keys waise ke waise**.
+
 ## v82
 - 🔥 **Trending select = wahi gaana har jagah:** trending ya search se naya gaana select karte hi purana audio/waveform/lyrics/clip/preview **turant saaf** ho jayega aur naye gaane ka naam + "audio aa raha hai" dikhega — purana gaana (jaise Tum Hi Ho ka waveform) naye naam ke neeche kabhi nahi atkege.
 - 🛡️ **Race protection:** purane gaane ka late aaya lyrics/link/audio naye gaane ko overwrite nahi karega.
