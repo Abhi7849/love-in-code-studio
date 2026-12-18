@@ -1,1 +1,1 @@
-{"version": "81", "note": "v81: waveform hissa badalte hi lyrics segment khud select/rebuild (drag live, highlight, manual edit protection) + extra options hata/collapse karke frontend aur simple; saved keys waise ke waise"}
+{"version": "82", "note": "v82: trending/search naya gaana select karte hi purana audio/waveform/lyrics/preview turant saaf, naya gaana loading dikhega; songGen token se purane gaane ka late result naye ko overwrite nahi karega; trending timeout par agla candidate khud try; saved keys waise ke waise"}

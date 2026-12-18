@@ -159,6 +159,55 @@ function toast(msg) {
   el.textContent = msg; el.classList.add('on');
   clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3200);
 }
+// v82: naya gaana select = purana gaana turant saaf. Screenshot bug:
+// trending/search me naya naam+link aa gaya par waveform purane gaane
+// (Tum Hi Ho 2:16-2:46) ka dikhta raha, kyunki select par buf/peaks/
+// lyrics clear hi nahi hote the aur audio fetch minutes atak sakta tha.
+// songGen token: purane gaane ka koi bhi late async result (lyrics/
+// link/audio/decode) naye gaane ko overwrite nahi karega.
+let songGen = 0;
+const isCurrentSong = (gen) => gen == null || gen === songGen;
+function withTimeout(promise, ms, fallback) {
+  return Promise.race([Promise.resolve(promise),
+    new Promise((r) => setTimeout(() => r(fallback), ms))]);
+}
+function beginNewSong(title) {
+  const gen = ++songGen;
+  if (S.exporting && S.abort) { try { S.abort.abort(); } catch (e) {} }
+  try { stopPreview(); } catch (e) {}
+  try { aud.pause(); aud.removeAttribute('src'); if (aud.load) aud.load(); } catch (e) {}
+  S.buf = null; S.peaks = null; S.fileName = ''; S.songDur = 0;
+  S.autoAudio = false; S.streamUrl = ''; S.audioLoading = true; S.cipher = null;
+  S.project = null; S.segLines = []; S.taps = []; S.songKey = '';
+  S.songTitle = ''; S.songArtist = ''; S.artwork = '';
+  S.start = 0; S.pickedStart = false; S.clipResetPending = true;
+  if (S.durMode !== 'full' && S.durMode !== 'custom') S.len = +(S.durMode || 30) || 30;
+  S.lyricsManual = false; S.lyricsAutoText = '';
+  syncedTiming = null; syncedOffset = 0; lyricsSongDur = 0; lyrOriginal = '';
+  autoAudioSeq++; autoAudioFor = ''; autoAudioInflight = null;
+  ytAutoSeq++; ytLastId = ''; ytSelectedSong = null; autoHash = '';
+  clearAsrResult();
+  const lyr = $('lyrics'); if (lyr) lyr.value = '';
+  if ($('yturl')) $('yturl').value = '';
+  if ($('ytmsg')) $('ytmsg').textContent = '';
+  if ($('result')) $('result').hidden = true;
+  updateLyrNums(); updateLyrInfo();
+  if ($('wavecard')) $('wavecard').hidden = false;
+  if ($('partbox')) $('partbox').hidden = false;
+  if ($('wavename')) $('wavename').textContent = (title || 'Naya gaana') + ' — audio aa raha hai…';
+  if ($('wavedur')) $('wavedur').textContent = '…';
+  const cv = $('wave');
+  if (cv) { try { const c = cv.getContext('2d'); c && c.clearRect(0, 0, cv.width, cv.height); } catch (e) {} }
+  const info = $('songinfo');
+  if (info) { info.className = 'hint'; info.textContent = '🎵 ' + (title || 'Naya gaana') + ' — audio + lyrics la raha hu…'; }
+  updateRanges(); rebuild();
+  if ($('wavename')) $('wavename').textContent = (title || 'Naya gaana') + ' — audio aa raha hai…';
+  if ($('wavedur')) $('wavedur').textContent = '…';
+  return gen;
+}
+window.__lcvSongGen = () => songGen;
+window.__lcvBeginNewSong = beginNewSong;
+window.__lcvIsCurrentSong = isCurrentSong;
 
 // ------------------------------------------------------------------ i18n
 function setLabel(id, text) {
@@ -193,7 +242,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=81'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=82'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -421,7 +470,7 @@ function parseAudioTags(bytes) {
   } catch (e) { /* tag na mile toh filename hi sahi */ }
   return null;
 }
-async function loadAudioFile(f) {
+async function loadAudioFile(f, gen) {
   if (!f) return;
   $('songinfo').className = 'hint'; $('songinfo').textContent = '…';
   let tags = null;
@@ -429,8 +478,11 @@ async function loadAudioFile(f) {
     const bytes = await f.arrayBuffer();
     tags = parseAudioTags(bytes.slice(0, 512 * 1024));
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    S.buf = await ctx.decodeAudioData(bytes); ctx.close && ctx.close();
+    const decoded = await ctx.decodeAudioData(bytes); ctx.close && ctx.close();
+    if (!isCurrentSong(gen)) return false; // v82 purane gaane ka decode naye par nahi
+    S.buf = decoded;
   } catch (err) {
+    if (!isCurrentSong(gen)) return false;
     S.buf = null; S.peaks = null;
     $('wavecard').hidden = true; $('partbox').hidden = false; // v32 selector bina mp3 bhi
     $('songinfo').textContent = T('noaudio'); $('songinfo').className = 'hint err';
@@ -474,13 +526,14 @@ async function loadAudioFile(f) {
       ? [tags.artist, tags.title].filter(Boolean).join(' - ') : base;
     if (q) autoGenerateLyrics(q); // na mile toh autoWhisperLyrics khud chalega
   }
+  return true;
 }
 $('pick').addEventListener('click', () => $('file').click());
-$('file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) { S.autoAudio = false; autoAudioFor = ''; loadAudioFile(f); } });
+$('file').addEventListener('change', (e) => { const f = e.target.files[0]; e.target.value = ''; if (f) { const gen = ++songGen; autoAudioSeq++; autoAudioInflight = null; S.autoAudio = false; autoAudioFor = ''; loadAudioFile(f, gen); } });
 const dz = $('dropzone');
 ['dragenter', 'dragover'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.add('dragover'); }));
 ['dragleave', 'drop'].forEach((ev) => dz.addEventListener(ev, (e) => { e.preventDefault(); dz.classList.remove('dragover'); }));
-dz.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) loadAudioFile(f); });
+dz.addEventListener('drop', (e) => { const f = e.dataTransfer && e.dataTransfer.files && e.dataTransfer.files[0]; if (f) { const gen = ++songGen; autoAudioSeq++; autoAudioInflight = null; S.autoAudio = false; autoAudioFor = ''; loadAudioFile(f, gen); } });
 
 function updateSongInfo() {
   if (!S.buf) return;
@@ -1882,8 +1935,9 @@ async function raceAudioDownload(urls, timeoutMs) {
   if (!uniq.length) return null;
   // Ek saath saare nahi — 3-3 ke batch, warna companion rate-limit
   // se sab 403 ho sakte hain. Pehla batch jeeta toh baaki try hi nahi.
-  for (let b = 0; b < uniq.length; b += 3) {
-    const blob = await raceAudioBatch(uniq.slice(b, b + 3), timeoutMs);
+  const dlDeadline = Date.now() + (timeoutMs || 45000); // v82 total budget, per-batch nahi
+  for (let b = 0; b < uniq.length && Date.now() < dlDeadline; b += 3) {
+    const blob = await raceAudioBatch(uniq.slice(b, b + 3), Math.max(1000, dlDeadline - Date.now()));
     if (blob) return blob;
   }
   return null;
@@ -1914,46 +1968,48 @@ function raceAudioBatch(uniq, timeoutMs) {
   });
 }
 let autoAudioInflight = null; // {id, promise} — same gaana dobara manga toh wahi chal raha kaam milega, seq se cancel nahi hoga
-async function autoFetchAudio(song, videoId) {
+async function autoFetchAudio(song, videoId, gen, timeoutMs) {
   if (!videoId) return false;
-  if (S.buf && !S.autoAudio) return false; // user ka apna mp3 jeetega
+  if (!isCurrentSong(gen)) return false;
   if (S.buf && autoAudioFor === videoId) return true;
-  if (autoAudioInflight && autoAudioInflight.id === videoId) return autoAudioInflight.promise;
+  if (autoAudioInflight && autoAudioInflight.id === videoId && isCurrentSong(autoAudioInflight.gen)) return autoAudioInflight.promise;
   const promise = (async () => {
     const my = ++autoAudioSeq;
+    const deadline = Date.now() + (timeoutMs || 60000); // v82 atakna band
     S.audioLoading = true; updateCaps();
     const info = $('songinfo');
     if (info && !S.buf) { info.className = 'hint'; info.textContent = '🎵 Gaana audio la raha hu…'; }
     try {
-      // 3 attempts, har baar fresh URLs (expire ho sakte hain)
-      for (let attempt = 1; attempt <= 3; attempt++) {
-        if (my !== autoAudioSeq) return false;
+      for (let attempt = 1; attempt <= 3 && Date.now() < deadline; attempt++) {
+        if (my !== autoAudioSeq || !isCurrentSong(gen)) return false;
         if (info && !S.buf) info.textContent = '🎵 Gaana audio la raha hu… (try ' + attempt + '/3)';
-        const [invUrls, pipUrls] = await Promise.all([
+        const left1 = Math.max(1000, deadline - Date.now());
+        const [invUrls, pipUrls] = await withTimeout(Promise.all([
           autoAudioUrls(videoId).catch(() => []),
           pipedAudioUrls(videoId).catch(() => []),
-        ]);
-        if (my !== autoAudioSeq) return false;
+        ]), left1, [[], []]);
+        if (my !== autoAudioSeq || !isCurrentSong(gen)) return false;
         const urls = [...invUrls, ...pipUrls];
         if (urls[0] && !S.buf) { try { aud.src = urls[0]; S.streamUrl = urls[0]; } catch (e) {} }
-        const blob = await raceAudioDownload(urls, 45000);
-        if (my !== autoAudioSeq) return false;
+        const blob = await raceAudioDownload(urls, Math.max(5000, Math.min(30000, deadline - Date.now())));
+        if (my !== autoAudioSeq || !isCurrentSong(gen)) return false;
         if (blob) {
           const ext = /webm|opus/.test(blob.type) ? 'webm' : 'm4a';
           const name = String((song && (song.title || song.trackName)) || 'song')
             .replace(/[^\p{L}\p{N} -]+/gu, '').trim().slice(0, 60) || 'song';
           S.autoAudio = true; autoAudioFor = videoId;
-          await loadAudioFile(new File([blob], name + '.' + ext, { type: blob.type || 'audio/mp4' }));
+          await loadAudioFile(new File([blob], name + '.' + ext, { type: blob.type || 'audio/mp4' }), gen);
+          if (!isCurrentSong(gen)) return false;
           if (S.buf) {
             if (info) { info.className = 'hint ok'; info.textContent = '🎵 Gaana audio aa gaya — video ready banega'; }
             return true;
           }
           S.autoAudio = false; autoAudioFor = ''; // decode fail — agla attempt fresh source se
         }
-        if (attempt < 3) await new Promise((r) => setTimeout(r, 1500 * attempt));
+        if (attempt < 3 && Date.now() < deadline) await new Promise((r) => setTimeout(r, Math.min(1500 * attempt, Math.max(0, deadline - Date.now()))));
       }
     } catch (e) { /* neeche sach wala message aayega */ }
-    if (my === autoAudioSeq) {
+    if (my === autoAudioSeq && isCurrentSong(gen)) {
       if (info && !S.buf) {
         info.className = 'hint err';
         info.textContent = '🎵 Audio nahi aaya — gaana dobara select karo ya mp3 chuno, phir video banao';
@@ -1961,13 +2017,13 @@ async function autoFetchAudio(song, videoId) {
     }
     return false;
   })();
-  autoAudioInflight = { id: videoId, promise, seq: autoAudioSeq };
+  autoAudioInflight = { id: videoId, promise, seq: autoAudioSeq, gen };
   try { return await promise; }
   finally {
     const mine = autoAudioInflight && autoAudioInflight.promise === promise;
     const seq = mine ? autoAudioInflight.seq : null;
     if (mine) autoAudioInflight = null;
-    if (seq == null || seq === autoAudioSeq) S.audioLoading = false;
+    if ((seq == null || seq === autoAudioSeq) && isCurrentSong(gen)) S.audioLoading = false;
     updateCaps();
   }
 }
@@ -2006,8 +2062,10 @@ async function autoGenerateLyrics(nameHint) {
   const msg = $('lyrmsg');
   if (!name || name === 'song') { $('songname').focus(); msg.className = 'hint'; msg.textContent = T('h_lyrauto'); return; }
   lyrAutoBusy = true; msg.className = 'hint'; msg.textContent = T('lyr_searching');
+  const gen = songGen;
   try {
     const got = await fetchLyricsSmart(name);
+    if (!isCurrentSong(gen)) return;
     if (!got) { if (!autoWhisperLyrics()) { msg.className = 'hint'; msg.textContent = T('lyr_notfound'); } return; }
     setLyrics(got.plain, got.title, got.synced, got.duration);
     $('title').value = (got.track || name).slice(0, 28);
@@ -2025,7 +2083,7 @@ async function autoGenerateLyrics(nameHint) {
       artistName,
       duration: got.duration || 0, title: got.title,
     };
-    autoFillYouTubeLink(songObj).then(async (url) => { let id = ytVideoId(url || ''); if (!id) { const u2 = await autoFillYouTubeLink(songObj).catch(()=>null); id = ytVideoId(u2 || ''); } let ok = id && await autoFetchAudio(songObj, id); if (!ok && id) { await new Promise(r=>setTimeout(r,2500)); ok = await autoFetchAudio(songObj, id); } return ok; });
+    autoFillYouTubeLink(songObj, gen).then(async (url) => { if (!isCurrentSong(gen)) return false; let id = ytVideoId(url || ''); if (!id) { const u2 = await autoFillYouTubeLink(songObj, gen).catch(()=>null); id = ytVideoId(u2 || ''); } let ok = id && await autoFetchAudio(songObj, id, gen); if (!ok && id && isCurrentSong(gen)) { await new Promise(r=>setTimeout(r,2500)); ok = await autoFetchAudio(songObj, id, gen); } return ok; });
   } finally { lyrAutoBusy = false; }
 }
 $('lyrauto').addEventListener('click', () => {
@@ -2373,7 +2431,7 @@ async function searchYouTubeLink(song) {
   if (url) { ytLinkCache.set(key, url); fastCacheSet('ytlink', key, url, 30 * 864e5); }
   return url;
 }
-async function autoFillYouTubeLink(song) {
+async function autoFillYouTubeLink(song, gen) {
   if (!song || !(song.trackName || song.title)) return null;
   ytSelectedSong = song;
   const my = ++ytAutoSeq;
@@ -2381,8 +2439,8 @@ async function autoFillYouTubeLink(song) {
   // Select karte hi link box me aa jaye (search link), watch link peeche se.
   if (box) box.value = ytSearchUrl(song);
   if (msg) { msg.className = 'hint'; msg.textContent = '🔎 YouTube link dhoondh raha hai…'; }
-  const url = await searchYouTubeLink(song).catch(() => null);
-  if (my !== ytAutoSeq) return url; // beech me dusra gaana select ho gaya
+  const url = await withTimeout(searchYouTubeLink(song).catch(() => null), 20000, null);
+  if (my !== ytAutoSeq || !isCurrentSong(gen)) return null; // beech me dusra gaana select ho gaya
   if (url) {
     if (box) box.value = url;
     ytLastId = ytVideoId(url) || ytLastId; // lyrics pehle se lage hain, dobara fetch nahi
@@ -2462,19 +2520,20 @@ async function autoSelectTrendingSong() {
   const btn = $('trendingbtn'), msg = $('trendingmsg');
   if (!T9) { if (msg) msg.textContent = '🔥 Trending abhi load nahi hua — page refresh karke try karo'; return false; }
   trendingBusy = true;
+  beginNewSong('Trending gaana'); // v82 dhoondhte waqt bhi purana gaana nahi dikhega
   if (btn) { btn.disabled = true; btn.textContent = '🔥 Trending gaana dhoondh raha hai…'; }
   if (msg) { msg.className = 'hint'; msg.textContent = '🔥 Aaj ka trending gaana khud select ho raha hai…'; }
   try {
     const recentKeys = recentSongs().map((h) => T9.keyOf(h));
     const lastKey = localStorageGet(TRENDING_LAST_KEY) || '';
     let pool = [];
-    try { pool = await fetchTrendingCandidates(); } catch (e) { pool = []; }
+    try { pool = await withTimeout(fetchTrendingCandidates(), 12000, []); } catch (e) { pool = []; }
     let ranked = T9.choose(pool.concat(T9.FALLBACK), { recentKeys, lastKey });
     if (!ranked.length) ranked = T9.choose(T9.FALLBACK, {});
     // Upar ke candidates ko lyrics se enrich karo (synced wala jeetega) —
     // sirf top 4, parallel, taaki select turant ho, wait lamba na ho.
     const top = ranked.slice(0, 4);
-    const enriched = await Promise.all(top.map(async (c) => {
+    const enriched = await withTimeout(Promise.all(top.map(async (c) => {
       try {
         const q = [c.trackName, c.artistName].filter(Boolean).join(' ');
         const hits = await fetchSuggestions(q, null, { fast: true });
@@ -2498,25 +2557,36 @@ async function autoSelectTrendingSong() {
           syncedLyrics: hit.syncedLyrics || c.syncedLyrics || '',
           _ytId: hit._ytId || c._ytId || '' };
       } catch (e) { return c; }
-    }));
-    const final = T9.choose(enriched.concat(ranked.slice(4)), { recentKeys, lastKey });
-    const pick = final[0] || ranked[0];
-    if (!pick) throw new Error('no trending candidate');
-    localStorageSet(TRENDING_LAST_KEY, T9.keyOf(pick));
-    // v75: is gaane ka video trending hisse ki lambai ka banega, hamesha 30s+
-    S.trendingPart = true; S.trendingPending = true; S.trendingSeg = null; S.trendingSegKey = ''; S.pickedStart = false;
-    const title = [pick.artistName, pick.trackName].filter(Boolean).join(' - ');
-    if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select ho gaya: ' + title + ' — lyrics/link/audio automatic aa raha hai'; }
-    toast('🔥 Trending: ' + title);
-    await pickSuggestion(pick);
-    const seg = applyTrendingSegment();
-    if (seg) { if (!trySyncedTiming()) rebuild(); scrollLyricsToClip(); }
-    return true;
+    })), 15000, top);
+    const final = T9.choose((enriched || top).concat(ranked.slice(4)), { recentKeys, lastKey });
+    const candidates = (final.length ? final : ranked).slice(0, 3);
+    if (!candidates.length) throw new Error('no trending candidate');
+    // v82: ek candidate ka audio atke/na aaye toh agla trending khud try —
+    // purana gaana screen par kabhi nahi, dead-end bhi nahi.
+    for (let ci = 0; ci < candidates.length; ci++) {
+      const pick = candidates[ci];
+      localStorageSet(TRENDING_LAST_KEY, T9.keyOf(pick));
+      S.trendingPart = true; S.trendingPending = true; S.trendingSeg = null; S.trendingSegKey = ''; S.pickedStart = false;
+      const title = [pick.artistName, pick.trackName].filter(Boolean).join(' - ');
+      if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select ho gaya: ' + title + ' — lyrics/link/audio automatic aa raha hai'; }
+      toast('🔥 Trending: ' + title);
+      const audioOk = await pickSuggestion(pick, { audioTimeout: 30000 });
+      const seg = applyTrendingSegment();
+      if (seg) { if (!trySyncedTiming()) rebuild(); scrollLyricsToClip(); }
+      if (audioOk || S.buf) return true;
+      if (ci < candidates.length - 1 && msg) {
+        msg.className = 'hint';
+        msg.textContent = '🔥 Is gaane ka audio nahi aaya — agla trending gaana try kar raha hu…';
+      }
+    }
+    if (msg) { msg.className = 'hint err'; msg.textContent = '🔥 Trending gaano ka audio nahi aaya — phir dabao ya gaana search kar lo (purana gaana hata diya hai)'; }
+    return false;
   } catch (e) {
     if (msg) { msg.className = 'hint'; msg.textContent = '🔥 Trending nahi mila — net check karke phir dabao, ya gaana search kar lo'; }
     return false;
   } finally {
     trendingBusy = false;
+    if (!S.buf) S.audioLoading = false;
     if (btn) { btn.disabled = false; btn.textContent = '🔥 Trending gaana auto select'; }
   }
 }
@@ -2570,13 +2640,15 @@ function resetClipForNewSong(hit) {
   return true;
 }
 window.__lcvResetClip = resetClipForNewSong;
-function pickSuggestion(hit) {
+function pickSuggestion(hit, opts) {
   // v74: trending button se aaya pick hi trending-duration rakhega;
   // khud search/recent se chuna gaana purana trending mode nahi lega.
   if (S.trendingPending) S.trendingPending = false; else clearTrendingPart();
-  resetClipForNewSong(hit); // v79 purana clip naye gaane par nahi
   const cleanTrack = cleanTrackName(hit.trackName) || hit.trackName || '';
   const title = [hit.artistName, cleanTrack].filter(Boolean).join(' - ');
+  const gen = beginNewSong(title); // v82 purana audio/waveform/lyrics/preview turant saaf
+  resetClipForNewSong(hit); // v79 purana clip naye gaane par nahi
+  const audioTimeout = (opts && opts.audioTimeout) || 60000;
   const plain = hit.plainLyrics || String(hit.syncedLyrics || '').replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
   if ($('songsearch')) $('songsearch').value = title;
   if ($('title')) $('title').value = String(cleanTrack || title).slice(0, 28);
@@ -2591,13 +2663,15 @@ function pickSuggestion(hit) {
   S.artwork = hit.artwork || (hit._ytId ? 'https://i.ytimg.com/vi/' + hit._ytId + '/hqdefault.jpg' : '');
   saveRecentSong(hit); autoDuet(hit.artistName, plain);
   const finishAudio = async (url) => {
+    if (!isCurrentSong(gen)) return false;
     let id = hit._ytId || ytVideoId(url || '');
-    if (!id) { const u2 = await autoFillYouTubeLink(songObj).catch(() => null); id = ytVideoId(u2 || ''); }
-    let ok = id && await autoFetchAudio(songObj, id);
-    if (!ok && id) { await new Promise((r) => setTimeout(r, 2500)); ok = await autoFetchAudio(songObj, id); }
-    // lyrics kahin na mile hon toh audio aate hi Whisper khud chal jaye
-    if (ok && !$('lyrics').value.trim()) autoWhisperLyrics();
-    return ok;
+    if (!id) { const u2 = await autoFillYouTubeLink(songObj, gen).catch(() => null); id = ytVideoId(u2 || ''); }
+    if (!isCurrentSong(gen)) return false;
+    let ok = id && await autoFetchAudio(songObj, id, gen, audioTimeout);
+    if (!ok && id && isCurrentSong(gen) && audioTimeout > 30000) { await new Promise((r) => setTimeout(r, 2500)); ok = await autoFetchAudio(songObj, id, gen, audioTimeout); }
+    if (ok && isCurrentSong(gen) && !$('lyrics').value.trim()) autoWhisperLyrics();
+    if (isCurrentSong(gen)) S.audioLoading = false;
+    return !!ok;
   };
   if (plain.trim()) {
     setLyrics(plain, title, hit.syncedLyrics || '', hit.duration || 0);
@@ -2608,7 +2682,7 @@ function pickSuggestion(hit) {
       if ($('yturl')) $('yturl').value = 'https://www.youtube.com/watch?v=' + hit._ytId;
       return finishAudio('');
     }
-    return autoFillYouTubeLink(songObj).then(finishAudio);
+    return autoFillYouTubeLink(songObj, gen).then(finishAudio);
   }
   // v56: gaana mila par lyrics LRCLIB par nahi (obscure) — pehle link/audio
   // automatic, saath me lyrics chain (LRCLIB variants -> lyrics.ovh ->
@@ -2618,15 +2692,16 @@ function pickSuggestion(hit) {
   toast('🎵 ' + title);
   const linkP = hit._ytId
     ? Promise.resolve('https://www.youtube.com/watch?v=' + hit._ytId)
-    : autoFillYouTubeLink(songObj).catch(() => null);
+    : autoFillYouTubeLink(songObj, gen).catch(() => null);
   if (hit._ytId) {
     ytSelectedSong = songObj; ytLastId = hit._ytId;
     if ($('yturl')) $('yturl').value = 'https://www.youtube.com/watch?v=' + hit._ytId;
     const ym = $('ytmsg');
     if (ym) { ym.className = 'hint ok'; ym.textContent = '✅ YouTube link aa gaya'; }
   }
-  const lyricsP = fetchLyricsSmart(title, hit.artistName || '').catch(() => null)
+  const lyricsP = withTimeout(fetchLyricsSmart(title, hit.artistName || '').catch(() => null), 30000, null)
     .then((got) => {
+      if (!isCurrentSong(gen)) return false; // purane gaane ke lyrics naye par nahi
       if (got && got.plain && got.plain.trim()) {
         setLyrics(got.plain, got.title || title, got.synced || '', got.duration || hit.duration || 0);
         if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title || title); }
@@ -2636,7 +2711,7 @@ function pickSuggestion(hit) {
     });
   return Promise.all([linkP.then(finishAudio), lyricsP])
     .then(([audioOk, lyrOk]) => {
-      if (!lyrOk && audioOk && !$('lyrics').value.trim()) autoWhisperLyrics();
+      if (isCurrentSong(gen) && !lyrOk && audioOk && !$('lyrics').value.trim()) autoWhisperLyrics();
       return audioOk;
     });
 }
@@ -2984,19 +3059,23 @@ async function ytFetchLyrics() {
     if ($('lyrics').value.trim()) { msg.className = 'hint ok'; msg.textContent = '✅ YouTube link ready hai'; }
     return;
   }
-  if (ytBusy) return; ytBusy = true; ytLastId = id;
+  if (ytBusy) return; ytBusy = true;
+  const gen = beginNewSong('YouTube gaana'); // v82 naya link = purana gaana saaf
+  ytLastId = id; $('yturl').value = url;
   msg.className = 'hint'; msg.textContent = '🚀 Auto start: gaana pehchan raha hu → lyrics (Roman) → timing → reel template → preview…';
   try {
     const oe = await (await fetch('https://www.youtube.com/oembed?url=' + encodeURIComponent('https://www.youtube.com/watch?v=' + id) + '&format=json')).json();
-    autoFetchAudio({ title: oe.title }, id); // v47 audio bhi automatic, lyrics ke saath parallel
+    if (!isCurrentSong(gen)) return;
+    autoFetchAudio({ title: oe.title }, id, gen); // v47 audio bhi automatic, lyrics ke saath parallel
     const got = await fetchLyricsSmart(oe.title, oe.author_name || '');
+    if (!isCurrentSong(gen)) return;
     if (!got) {
       // No dead end: remember the song name so Whisper/paste still work,
       // and point at the mp3 -> Whisper auto-generate path.
       const parsed = parseSongQuery(oe.title, oe.author_name || '');
       if (parsed.tracks[0]) { $('songname').value = parsed.tracks[0]; $('title').value = parsed.tracks[0].slice(0, 28); }
-      ytLastId=''; autoFetchAudio({ title: oe.title, trackName: parsed.tracks[0] }, id)
-        .then((ok) => { if (ok) autoWhisperLyrics(); });
+      ytLastId=''; autoFetchAudio({ title: oe.title, trackName: parsed.tracks[0] }, id, gen)
+        .then((ok) => { if (ok && isCurrentSong(gen)) autoWhisperLyrics(); });
       msg.className = 'hint'; msg.textContent = T('ytnolyrics'); return;
     }
     $('title').value = (got.track || 'song').slice(0, 28);
@@ -4293,7 +4372,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '81';
+  var APP_VERSION = '82';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

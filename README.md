@@ -2,6 +2,12 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v82
+- 🔥 **Trending select = wahi gaana har jagah:** trending ya search se naya gaana select karte hi purana audio/waveform/lyrics/clip/preview **turant saaf** ho jayega aur naye gaane ka naam + "audio aa raha hai" dikhega — purana gaana (jaise Tum Hi Ho ka waveform) naye naam ke neeche kabhi nahi atkege.
+- 🛡️ **Race protection:** purane gaane ka late aaya lyrics/link/audio naye gaane ko overwrite nahi karega.
+- ⏱️ **Timeout + agla trending:** ek trending gaane ka audio atke/na aaye toh agla trending candidate khud try hoga; sab fail hon toh saaf message milega, purana gaana wapas nahi dikhega.
+- Frontend same simple, desktop default same, bubble emoji default **Off**. **Saved API keys waise ke waise**.
+
 ## v81
 - 🎚️ **Waveform hissa = lyrics hissa:** gaana select karte hi clip ke saath usi hisse ke lyrics khud select honge. Waveform par hissa drag/scroll karoge toh lyrics bhi **usi hisse ke hisaab se live badlenge** — synced lines select + highlight hongi, typing wahi line se shuru hogi, manual Whisper ki zaroorat nahi. Duration/slider/time badalne par bhi yahi hoga.
 - ✋ **Manual edit safe:** tumne lyrics khud badle hon toh auto unhe overwrite nahi karega.
