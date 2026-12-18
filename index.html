@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=80">
-<link rel="icon" href="icon.svg?v=80" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=80">
-<link rel="preload" as="script" href="engine.js?v=80">
-<link rel="preload" as="script" href="app.js?v=80">
+<link rel="manifest" href="manifest.json?v=81">
+<link rel="icon" href="icon.svg?v=81" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=81">
+<link rel="preload" as="script" href="engine.js?v=81">
+<link rel="preload" as="script" href="app.js?v=81">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,13 +32,13 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v80</span>
+      <span class="local-badge" id="appversion" title="App version">v81</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
       <div class="lang" role="group" aria-label="Language">
         <button data-l="hi" type="button">Hinglish</button>
         <button data-l="en" type="button">EN</button>
-        <button data-l="id" type="button">ID</button>
+        <button data-l="id" type="button" hidden>ID</button>
       </div>
       <a class="icon-btn" href="https://github.com/Abhi7849/love-in-code-studio" target="_blank" rel="noopener" aria-label="GitHub repository">
         <svg viewBox="0 0 16 16" fill="currentColor" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.013 8.013 0 0016 8c0-4.42-3.58-8-8-8z"/></svg>
@@ -65,12 +65,13 @@
           <h2><i data-t="h_lyrics"></i></h2>
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
-        <div class="row lyr-modes" role="group" aria-label="Lyrics mode">
+        <div class="row lyr-modes" role="group" aria-label="Lyrics mode" hidden><!-- v81 extra: auto hi default, paste lyrics box me direct -->
           <button class="btn primary" id="lyrauto" type="button">✨ <span data-t="lyr_auto"></span></button>
           <button class="btn ghost" id="lyrpaste" type="button">📋 <span data-t="lyr_paste"></span></button>
           <button class="btn ghost" id="lyrtranscript" type="button">📜 Transcript</button>
         </div>
         <div id="lyrautobox" style="margin-top:10px">
+          <details class="simple-more"><summary>Manual lyrics / Whisper</summary>
           <label class="l" for="songname"><span data-t="l_songname"></span></label>
           <div class="row">
             <input id="songname" type="text" autocomplete="off" placeholder="Tum Hi Ho / gaana ka naam" style="flex:2 1 160px">
@@ -89,6 +90,7 @@
             <button class="btn pink wide" id="whispergo" type="button" style="margin-top:8px">🎙 Isi hisse par Whisper chalao</button>
             <div id="wmsg" class="hint" aria-live="polite"></div>
           </div>
+          </details>
           <div id="lyreditbox" style="margin-top:12px">
             <div class="dropzone" id="dropzone">
               <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
@@ -103,12 +105,14 @@
               <div id="trendingmsg" class="hint" aria-live="polite"></div>
               <div id="recentbox" hidden style="margin-top:8px"><span class="hint">🕘 Recent:</span> <span id="recentlist"></span></div>
             </div>
+            <details class="simple-more"><summary>YouTube link manually</summary>
             <div style="margin-top:12px">
               <label class="l" for="yturl"><span data-t="l_yt"></span></label>
               <input id="yturl" type="url" inputmode="url" placeholder="https://youtube.com/watch?v=..." style="width:100%">
               <button class="btn ghost wide" id="ytgo" type="button" style="margin-top:8px"><span class="lbl"></span></button>
               <div id="ytmsg" class="hint" aria-live="polite"></div>
             </div>
+            </details>
             <div id="partbox">
               <div class="wave-card" id="wavecard" hidden>
                 <div class="wave-top"><b id="wavename">song.mp3</b><span id="wavedur">0:00</span></div>
@@ -122,6 +126,7 @@
               <button class="btn ghost" type="button" data-dur="60">60s</button>
               <button class="btn ghost" type="button" data-dur="full"><span data-t="dur_full"></span></button>
             </div>
+            <details class="simple-more"><summary>Hissa manually</summary>
             <label class="l" for="start"><span data-t="l_start"></span><b id="startv">0:00</b></label>
             <input type="range" id="start" min="0" max="100" step="0.1" value="0">
             <label class="l" for="len"><span data-t="l_len"></span><b id="lenv">30 s</b></label>
@@ -137,6 +142,7 @@
               <button class="btn ghost" id="listen" type="button"><span class="lbl"></span></button>
               <span class="hint" id="lyreditinfo" aria-live="polite"></span>
             </div>
+            </details>
             <div id="tmsg" class="hint" aria-live="polite"></div>
           </div>
         </div>
@@ -160,7 +166,7 @@
             <div class="editor-map" id="lyrmap" aria-hidden="true"></div>
           </div>
         </div>
-        <label class="check"><input type="checkbox" id="romanize" checked><span data-t="l_roman"></span></label>
+        <label class="check" hidden><input type="checkbox" id="romanize" checked><span data-t="l_roman"></span></label>
         <p class="hint" id="lyrinfo" aria-live="polite"></p>
       </section>
 
@@ -194,8 +200,8 @@
         </div>
         <p id="fileprev"></p>
         </details>
-        <label class="l"><span data-t="l_templates"></span></label>
-        <div class="row" id="templates" role="group" aria-label="Templates">
+        <label class="l" hidden><span data-t="l_templates"></span></label>
+        <div class="row" id="templates" hidden role="group" aria-label="Templates">
           <button class="btn ghost" type="button" data-tpl="romantic">❤️ Romantic</button>
           <button class="btn ghost" type="button" data-tpl="sad">🥺 Sad</button>
           <button class="btn ghost" type="button" data-tpl="attitude">🖤 Attitude</button>
@@ -211,7 +217,7 @@
           <button class="btn ghost" type="button" data-codelang="java">Java</button>
           <button class="btn ghost" type="button" data-codelang="html">HTML</button>
         </div>
-        <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" id="duetbtn" type="button">👥 Duet colour: Off</button><button class="btn ghost" id="bubblebtn" type="button">🫧 Bubble emoji: Off</button></div>
+        <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" id="duetbtn" type="button" hidden>👥 Duet colour: Off</button><button class="btn ghost" id="bubblebtn" type="button">🫧 Bubble emoji: Off</button></div>
         <label class="l" for="layoutmode" style="margin-top:12px">Layout</label>
         <div class="row" id="layoutbtns" role="group" aria-label="Layout">
           <button class="btn ghost" type="button" data-layout="phone">📱 Phone</button>
@@ -245,6 +251,7 @@
           <h2><i data-t="h_timing"></i></h2>
           <span class="step-check" aria-hidden="true">✓</span>
         </div>
+        <details class="simple-more"><summary>Timing manually</summary>
         <div class="methods" id="seg">
           <button class="method" type="button" data-m="tap"><span class="m-ico">◎</span><b data-t="m_tap"></b><small data-t="m_tap2"></small></button>
           <button class="method" type="button" data-m="auto"><span class="m-ico">✦</span><b data-t="m_auto"></b><small data-t="m_auto2"></small></button>
@@ -255,6 +262,7 @@
           <label class="l" for="shift"><span data-t="l_shift"></span><b id="shiftv">0.00 s</b></label>
           <input type="range" id="shift" min="-0.6" max="0.6" step="0.05" value="0">
         </div>
+        </details>
         <div class="panel" id="autobox" hidden>
           <input type="hidden" id="asrmodel" value="Xenova/whisper-tiny">
           <input type="hidden" id="asrdev" value="wasm">
@@ -263,11 +271,13 @@
           <div class="bar"><div id="asrbar"></div></div>
           <div class="hint" id="asrmsg" aria-live="polite"></div>
         </div>
+        <details class="simple-more"><summary>Line timing manually</summary>
         <button class="btn ghost wide" id="linetapbtn" type="button" style="margin-top:10px">👆 Line tap karke timing theek karo</button>
         <div id="linetapbox" hidden style="margin-top:8px">
           <p class="hint">Gaana chalao, phir jis line par tap karoge uski timing wahi pal ho jayegi. Line tap karne se gaana wahi se chalega bhi. −/+ se 0.1s aage-peeche.</p>
           <div id="linetaplist"></div>
         </div>
+        </details>
         <div id="timemsg" class="hint" aria-live="polite"></div>
       </section>
 
@@ -283,7 +293,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v80</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v81</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -310,7 +320,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v80</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v81</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -376,9 +386,10 @@
           <button class="btn ghost" id="q480" type="button">480p</button>
           <button class="btn ghost" id="q720" type="button">720p</button>
           <button class="btn ghost" id="q1080" type="button">1080p ✨</button>
-          <button class="btn ghost" id="coverbtn" type="button" disabled>🖼️ Cover</button>
+          <button class="btn ghost" id="coverbtn" type="button" disabled hidden>🖼️ Cover</button>
         </div>
         <button class="btn wide" id="make" type="button" disabled><span class="lbl"></span></button>
+        <details class="simple-more"><summary>5 style variants</summary>
         <div class="variant-box" aria-label="Style variants">
           
           <div class="row">
@@ -388,7 +399,8 @@
           <p class="hint" id="variantmsg" aria-live="polite"></p>
           <div id="variantgrid" class="variant-grid" aria-label="5 style variants"></div>
         </div>
-        <label class="check"><input type="checkbox" id="inclaudio" checked><span data-t="l_audio"></span></label>
+        </details>
+        <label class="check" hidden><input type="checkbox" id="inclaudio" checked><span data-t="l_audio"></span></label>
         <p class="hint" id="capmsg" aria-live="polite"></p>
         <div id="expbox" hidden>
           <div class="exp-top"><b id="exppct">0%</b><span data-t="exp_note"></span></div>
@@ -457,22 +469,22 @@
   document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
 })();
 </script>
-<script defer src="engine.js?v=80"></script>
-<script defer src="lcv-core.js?v=80"></script>
-<script defer src="roman.js?v=80"></script>
-<script defer src="synced.js?v=80"></script>
-<script defer src="mp4mux.js?v=80"></script>
-<script defer src="exporter.js?v=80"></script>
-<script defer src="mood.js?v=80"></script>
-<script defer src="trending.js?v=80"></script>
-<script defer src="app.js?v=80"></script>
+<script defer src="engine.js?v=81"></script>
+<script defer src="lcv-core.js?v=81"></script>
+<script defer src="roman.js?v=81"></script>
+<script defer src="synced.js?v=81"></script>
+<script defer src="mp4mux.js?v=81"></script>
+<script defer src="exporter.js?v=81"></script>
+<script defer src="mood.js?v=81"></script>
+<script defer src="trending.js?v=81"></script>
+<script defer src="app.js?v=81"></script>
 <script>
 /* v26 speed + v65 gate: agents/skills scripts sirf app OPEN hone par load
    honge. App band/background me khula ho toh kuch load/run nahi hoga. */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
 function load(){if(started)return;
   if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(load);return;}
-  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=80';sc.async=false;document.body.appendChild(sc);});}
+  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=81';sc.async=false;document.body.appendChild(sc);});}
 function idle(){if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(idle);return;}
   ('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});

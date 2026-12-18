@@ -2,6 +2,12 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v81
+- 🎚️ **Waveform hissa = lyrics hissa:** gaana select karte hi clip ke saath usi hisse ke lyrics khud select honge. Waveform par hissa drag/scroll karoge toh lyrics bhi **usi hisse ke hisaab se live badlenge** — synced lines select + highlight hongi, typing wahi line se shuru hogi, manual Whisper ki zaroorat nahi. Duration/slider/time badalne par bhi yahi hoga.
+- ✋ **Manual edit safe:** tumne lyrics khud badle hon toh auto unhe overwrite nahi karega.
+- 🧹 **Extra options hataye:** duplicate/manual options (templates, duet, romanize, cover, audio checkbox, timing methods, slider/time, YouTube manual link, Whisper manual) hide ya collapse kar diye — sirf simple flow dikhega: gaana search/trending, waveform, duration, style, language, bubble, quality, preview, MP4/cancel. Advanced me API keys wahi hain.
+- Frontend aur simple, desktop default same, bubble emoji default **Off**. **Saved API keys waise ke waise**.
+
 ## v80
 - 🔤 **Auto spelling correct lyrics:** Roman Hindi spelling khud theek hogi jaise log likhte hain — `daanyeebaanye` → **daayein baayein**, `lakee` → **ladki**, `zindagee` → **zindagi**, `kyoonkee` → **kyunki**, `nahee` → **nahi**, `ttashan` → **tashan**. Joined words khud split honge, English words (beautiful, physics, moon) aur Tamil/Malayalam/Punjabi lyrics kharab nahi honge.
 - ⚡ **Video sync burst typing:** ab pura word gaate hi turant dikhega (pehle chars poori window me phailte the, readable word late aata tha — video me lyrics slow lagte the). Karaoke glow uske baad sung time me sweep karega.

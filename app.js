@@ -149,7 +149,7 @@ function localStorageGet(k) { try { return localStorage.getItem(k); } catch (e) 
 function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
-const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, styleManual: false, songKey: '', clipResetPending: false, exporting: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
+const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, styleManual: false, songKey: '', clipResetPending: false, exporting: false, lyricsManual: false, lyricsAutoText: '', segLines: [], mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
             start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, codeLang: 'python', bubbleOn: localStorageGet('lcv_bubble_emoji') === '1', bubbleManual: localStorageGet('lcv_bubble_emoji') !== null, fxManual: false, fxAuto: '', pickedStart: false, trendingPart: false, trendingPending: false, trendingSeg: null, trendingSegKey: '', projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=80'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=81'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -586,6 +586,80 @@ function clipFirstBoxLine() {
   }
   return Math.max(0, raw.length - 1);
 }
+
+// v81: waveform hissa badalte hi lyrics segment khud select/rebuild —
+// song select par bhi clip+lyrics saath, drag/scroll par bhi wahi hissa.
+// Manual edit protection: user ne lyrics khud badle hon toh auto kabhi
+// box overwrite nahi karega; usi manual text ka hissa proportional lagega.
+function segmentBoxIndices() {
+  const box = $('lyrics'); if (!box || !box.value.trim()) return null;
+  const raw = box.value.split('\n');
+  if (syncedTiming && syncedTiming.lines.length && window.SyncedLyrics && SyncedLyrics.segmentLines) {
+    const seg = SyncedLyrics.segmentLines(shiftedSyncedLines(), S.start, S.len);
+    S.segLines = seg;
+    if (!seg.length) return null;
+    // auto box = synced lines hi hain (order same) toh index seedha sach hai
+    if (!S.lyricsManual && raw.filter((x) => x.trim()).length === syncedTiming.lines.length) {
+      const idx = seg.map((x) => x.index).filter((i) => i >= 0 && i < raw.length);
+      if (idx.length) return { first: Math.min(...idx), last: Math.max(...idx), count: seg.length };
+    }
+    const first = clipFirstBoxLine();
+    return { first, last: Math.min(raw.length - 1, first + seg.length - 1), count: seg.length };
+  }
+  S.segLines = [];
+  const dur = knownSongDur();
+  if (!(dur > 0)) return { first: 0, last: raw.length - 1, count: raw.filter((x) => x.trim()).length };
+  const wts = raw.map((l) => l.length + 1), tot = wts.reduce((a, b) => a + b, 0) || 1;
+  let cur = 0, first = -1, last = -1, count = 0;
+  raw.forEach((l, i) => {
+    const a = cur / tot * dur; cur += wts[i];
+    const b = cur / tot * dur;
+    if (b > S.start && a < S.start + S.len && l.trim()) { if (first < 0) first = i; last = i; count++; }
+  });
+  return first < 0 ? null : { first, last, count };
+}
+function highlightSegmentLines() {
+  const box = $('lyrics'); if (!box) return null;
+  const seg = segmentBoxIndices();
+  // line numbers + minimap par segment highlight (box text kabhi nahi badalta)
+  const raw = box.value.split('\n');
+  const nums = $('lyrnums');
+  if (nums) {
+    nums.innerHTML = raw.map((_, i) =>
+      seg && i >= seg.first && i <= seg.last ? '<span class="seg">' + (i + 1) + '</span>' : String(i + 1)).join('\n');
+    nums.scrollTop = box.scrollTop;
+  }
+  const map = $('lyrmap');
+  if (map) [...map.children].forEach((el, i) => el.classList.toggle('seg', !!(seg && i >= seg.first && i <= seg.last)));
+  if (seg && window.SyncedLyrics && SyncedLyrics.segmentTextRange && document.activeElement !== box) {
+    const r = SyncedLyrics.segmentTextRange(box.value, seg.first, seg.last);
+    try { box.setSelectionRange(r.start, r.end); } catch (e) {}
+  }
+  if (seg && $('lyreditinfo')) $('lyreditinfo').textContent = `${fmt(S.start)} – ${fmt(S.start + S.len)} · ${S.len} s · ${seg.count} lines select`;
+  return seg;
+}
+let rangeLyricsTimer = null, lastRangeApplied = '';
+function applyRangeLyrics(reason) {
+  // ek hi jagah se: synced segment / plain proportional segment / manual
+  if (S.lyricsManual) { rebuild(); scrollLyricsToClip(); highlightSegmentLines(); return true; }
+  const ok = trySyncedTiming();
+  if (!ok) { rebuild(); scrollLyricsToClip(); }
+  highlightSegmentLines();
+  if (reason !== 'noschedule') scheduleAuto();
+  return ok;
+}
+function scheduleRangeLyrics(ms) {
+  const key = Math.round(S.start * 2) + '|' + Math.round(S.len * 2);
+  if (key === lastRangeApplied && !rangeLyricsTimer) return;
+  clearTimeout(rangeLyricsTimer);
+  rangeLyricsTimer = setTimeout(() => {
+    rangeLyricsTimer = null;
+    lastRangeApplied = Math.round(S.start * 2) + '|' + Math.round(S.len * 2);
+    applyRangeLyrics('range');
+  }, ms == null ? 180 : ms);
+}
+window.__lcvApplyRangeLyrics = applyRangeLyrics;
+window.__lcvSegmentBoxIndices = segmentBoxIndices;
 function scrollLyricsToClip() {
   const box = $('lyrics');
   if (!box || !box.value.trim()) return;
@@ -648,7 +722,7 @@ let rbTimer = null;
     else { S.len = +$('len').value; S.durMode = 'custom'; }
   }
   updateRanges(); S.taps = []; clearAsrResult(); autoHash = '';
-  clearTimeout(rbTimer); rbTimer = setTimeout(() => { if (!trySyncedTiming()) rebuild(); scrollLyricsToClip(); scheduleAuto(); }, 600);
+  scheduleRangeLyrics(220);
 }); });
 // ---- waveform drag: chuna hua hissa move/resize + auto play loop ----
 let waveDrag=null, waveLoopOn=false, waveSeekAt=0;
@@ -701,6 +775,7 @@ function waveTime(e){ const cv=$('wave'),r=cv.getBoundingClientRect(); return Ma
     else if(d.mode==='left'){ const end=d.start0+d.len0; waveSync(Math.min(t,end-5),end-Math.min(t,end-5)); }
     else if(d.mode==='right') waveSync(d.start0,t-d.start0);
     else if(d.moved) waveSync(Math.min(d.anchor,t),Math.abs(t-d.anchor));
+    scheduleRangeLyrics(180); // v81 drag ke saath lyrics segment bhi live badle
     // drag ke saath awaaz bhi naye hisse se, par har move par restart nahi
     const now=Date.now();
     if(now-waveSeekAt>350){ waveSeekAt=now; wavePlayLoop(true); } else wavePlayLoop(false);
@@ -710,16 +785,16 @@ function waveTime(e){ const cv=$('wave'),r=cv.getBoundingClientRect(); return Ma
     if(d.mode==='new'&&!d.moved) waveSync(d.anchor,d.len0); // sirf click: hissa wahan move
     S.pickedStart=true; S.taps=[]; clearAsrResult(); autoHash=''; updateRanges();
     wavePlayLoop(true); // chhoda toh wahi hissa automatic loop play
-    clearTimeout(rbTimer); rbTimer=setTimeout(()=>{if(!trySyncedTiming())rebuild();scrollLyricsToClip();scheduleAuto();},250);
+    scheduleRangeLyrics(60);
   };
   cv.addEventListener('pointerup',finish);
   cv.addEventListener('pointercancel',finish);
   cv.addEventListener('keydown',(e)=>{ if(!S.buf)return; const step=e.shiftKey?5:1;
     if(e.key==='ArrowLeft'||e.key==='ArrowRight'){e.preventDefault();S.pickedStart=true;waveSync(S.start+(e.key==='ArrowLeft'?-step:step),S.len);wavePlayLoop(true);
-      S.taps=[];clearAsrResult();autoHash='';clearTimeout(rbTimer);rbTimer=setTimeout(()=>{if(!trySyncedTiming())rebuild();scrollLyricsToClip();scheduleAuto();},350);} });
+      S.taps=[];clearAsrResult();autoHash='';scheduleRangeLyrics(180);} });
 })();
 
-$('lyrics').addEventListener('input', () => { lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); scheduleMood(); }, 400); });
+$('lyrics').addEventListener('input', () => { S.lyricsManual = $('lyrics').value !== S.lyricsAutoText; lyrOriginal = $('lyrics').value; updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); clearTimeout(rbTimer); rbTimer = setTimeout(() => { rebuild(); scheduleAuto(); scheduleMood(); }, 400); });
 $('title').addEventListener('input', () => { scheduleMood(); clearTimeout(rbTimer); rbTimer = setTimeout(rebuild, 400); });
 if($('songname')) $('songname').addEventListener('input', scheduleMood);
 $('res').addEventListener('change', () => { S.presetPicked = true; localStorageSet('lcv_res', $('res').value); markQuality(); rebuild(); });
@@ -862,6 +937,7 @@ function refineSyncedInBackground(words) {
   }).catch(() => {});
 }
 function trySyncedTiming() {
+  if (S.lyricsManual) return false; // v81 manual lyrics auto se overwrite nahi
   if (!syncedTiming || !window.SyncedLyrics) return false;
   const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
   // v29: synced LRCLIB lyrics are the source of truth. If the box holds
@@ -872,6 +948,7 @@ function trySyncedTiming() {
     const plain = syncedTiming.lines.map((l) => l.text).join('\n');
     lyrOriginal = plain;
     $('lyrics').value = tr ? tr(plain) : plain;
+    S.lyricsAutoText = $('lyrics').value; S.lyricsManual = false;
     updateLyrNums(); updateLyrInfo();
   }
   // v27: auto offset-correct LRC stamps against this mp3's onsets
@@ -912,7 +989,7 @@ function trySyncedTiming() {
   const bar = $('asrbar'), msg = $('asrmsg');
   if (bar) bar.style.width = '100%';
   if (msg) { msg.className = 'hint ok'; msg.textContent = S.asrInfo; }
-  updateTimeMsg(); rebuild(); scrollLyricsToClip();
+  updateTimeMsg(); rebuild(); scrollLyricsToClip(); highlightSegmentLines();
   if (!refinedNow) refineSyncedInBackground(built.words); // fallback only
   return true;
 }
@@ -1181,6 +1258,7 @@ $('asrgo').addEventListener('click', async () => {
       const heard = lineTexts.map((ws) => ws.join(' ')).join('\n');
       lyrOriginal = heard;
       $('lyrics').value = romanOn() && window.RomanLyrics ? RomanLyrics.toRoman(heard) : heard;
+      S.lyricsAutoText = $('lyrics').value; S.lyricsManual = false;
       updateLyrNums(); updateLyrInfo();
       autoHash = S.fileName + '|' + S.start + '|' + S.len + '|' + $('lyrics').value.trim();
     }
@@ -1225,7 +1303,7 @@ function setDuration(mode) {
   clearTrendingPart(); // v74 user/director ne duration bola toh wahi, trending auto nahi
   S.durMode = String(mode); // v26: gaana load hone se pehle chuna 60s bhi yaad rahega
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
-  if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (!S.pickedStart && syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); else if (S.pickedStart && kd > S.len) S.start = Math.max(0, Math.min(S.start, kd - S.len)); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); rebuild(); scheduleAuto(); return; }
+  if (!S.buf) { const kd = knownSongDur(); S.len = mode === 'full' ? Math.max(10, kd || S.len || 30) : +mode; if (mode === 'full') S.start = 0; else if (!S.pickedStart && syncedTiming && window.SyncedLyrics) S.start = SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, kd); else if (S.pickedStart && kd > S.len) S.start = Math.max(0, Math.min(S.start, kd - S.len)); $('len').value = S.len; $('start').value = S.start; S.taps = []; clearAsrResult(); autoHash = ''; updateRanges(); applyRangeLyrics('duration'); return; }
   const len = mode === 'full' ? S.songDur : +mode; // v76 floor hata diya, clamp updateRanges karega
   S.len = Math.max(10, len);
   // v40: user ne hissa chuna hai toh 30/60 badalne par wahi start rahega
@@ -1233,7 +1311,7 @@ function setDuration(mode) {
   $('len').value = S.len; $('start').value = S.start;
   document.querySelectorAll('#durbtns button').forEach((b) => b.classList.toggle('on', b.dataset.dur === String(mode)));
   S.taps = []; clearAsrResult(); autoHash = '';
-  updateRanges(); rebuild(); scheduleAuto();
+  updateRanges(); applyRangeLyrics('duration');
 }
 document.querySelectorAll('#durbtns button').forEach((b) => b.addEventListener('click', () => setDuration(b.dataset.dur)));
 
@@ -1261,9 +1339,7 @@ function applyTimeRange() {
   S.taps = []; clearAsrResult(); autoHash = '';
   msg.className = 'hint ok'; msg.textContent = T('tok', fmt(S.start), fmt(S.start + S.len));
   updateRanges();
-  if (!trySyncedTiming()) rebuild(); // lyrics wahi hisse se, starting se nahi
-  scrollLyricsToClip();
-  scheduleAuto();
+  applyRangeLyrics('timerange'); // lyrics wahi hisse se, starting se nahi
 }
 $('tapply').addEventListener('click', () => applyTimeRange());
 
@@ -1279,6 +1355,7 @@ function setLyrics(text, sourceName, syncedText, songDuration) {
   lyrOriginal = String(text || '').trim();
   const shown = romanOn() && window.RomanLyrics ? RomanLyrics.toRoman(lyrOriginal) : lyrOriginal;
   $('lyrics').value = shown;
+  S.lyricsAutoText = shown; S.lyricsManual = false; // v81 auto-sourced lyrics
   if (sourceName) $('songname').value = sourceName;
   updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult();
   if (S.clipResetPending && !S.trendingPart && S.durMode !== 'full') {
@@ -1291,7 +1368,7 @@ function setLyrics(text, sourceName, syncedText, songDuration) {
     updateRanges();
   }
   if (S.trendingPart) { applyTrendingSegment(); S.clipResetPending = false; } // v74 lyrics aate hi trending lambai
-  rebuild(); scheduleAuto();
+  applyRangeLyrics('songselect'); // v81 gaana select = clip + lyrics segment saath
 }
 function updateLyrNums() {
   const lines = $('lyrics').value.split('\n');
@@ -1304,6 +1381,7 @@ function updateLyrNums() {
     i.style.opacity = l.trim() ? '0.85' : '0.18';
     map.appendChild(i);
   });
+  if (typeof highlightSegmentLines === 'function' && S.segLines && S.segLines.length) highlightSegmentLines();
 }
 // ---- Smart lyrics search: messy YouTube titles -> clean track + artists ----
 // e.g. "KALYANI (with Shreya Ghoshal) OFFICIAL MUSIC VIDEO | ARJN | KDS | ..."
@@ -1986,7 +2064,7 @@ if ($('whispergo')) $('whispergo').addEventListener('click', async () => {
   if ($('tstart')) $('tstart').value = fmt(S.start);
   if ($('tend')) $('tend').value = fmt(S.start + S.len);
   S.taps = []; clearAsrResult(); autoHash = '';
-  updateRanges(); if (!trySyncedTiming()) rebuild(); scrollLyricsToClip();
+  updateRanges(); applyRangeLyrics('whisperrange');
   if (msg) { msg.className = 'hint'; msg.textContent = '🎙 ' + fmt(S.start) + ' se ' + fmt(S.start + S.len) + ' tak whisper kar raha hu…'; }
   if (!S.buf) {
     // audio nahi hai toh pehle automatic laao, phir usi hisse par whisper
@@ -2000,7 +2078,7 @@ if ($('whispergo')) $('whispergo').addEventListener('click', async () => {
     S.pickedStart = true; S.durMode = 'custom';
     S.start = Math.min(Math.round(a * 2) / 2, Math.max(0, S.songDur - S.len));
     $('start').value = S.start; $('len').value = S.len;
-    updateRanges(); if (!trySyncedTiming()) rebuild(); scrollLyricsToClip();
+    updateRanges(); applyRangeLyrics('whisperrange');
   }
   $('autobox').hidden = false;
   if (!asrBusy) $('asrgo').click();
@@ -2707,6 +2785,7 @@ $('romanize').addEventListener('change', () => {
   if (!romanOn()) { if (lyrOriginal) $('lyrics').value = lyrOriginal; }
   else { lyrOriginal = lyrOriginal && RomanLyrics.toRoman(lyrOriginal) === cur ? lyrOriginal : cur;
          $('lyrics').value = RomanLyrics.toRoman(lyrOriginal); }
+  if (!S.lyricsManual) S.lyricsAutoText = $('lyrics').value;
   updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult(); rebuild(); scheduleAuto();
 });
 
@@ -2947,6 +3026,7 @@ let ytTimer = null; $('yturl').addEventListener('input', () => { clearTimeout(yt
 // User ko sirf MP4 download karna padta hai.
 let autoTimer = null, autoHash = '', autoRunning = false;
 function scheduleAuto() {
+  if (S.lyricsManual) return; // v81 manual edit par Whisper/auto overwrite nahi
   const lyr = $('lyrics').value.trim();
   if (!LCVCore.linesOf(lyr, true).length) return;
   if (!S.buf) { // v42: bina mp3 synced timing hi match hai — turant lagao
@@ -2992,7 +3072,7 @@ function relWords() {
 }
 function buildProjectFor(preset) {
   let rel = relWords();
-  if ((!rel || !rel.length) && syncedTiming && window.SyncedLyrics) {
+  if ((!rel || !rel.length) && !S.lyricsManual && syncedTiming && window.SyncedLyrics) { // v81 manual text hi chalega
     // v52: timing ready hone se pehle bhi preview selected hisse se hi —
     // synced words seedha clip par, proportion/even first-lines par nahi.
     const tr = romanOn() && window.RomanLyrics ? (x) => RomanLyrics.toRoman(x) : null;
@@ -4213,7 +4293,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '80';
+  var APP_VERSION = '81';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

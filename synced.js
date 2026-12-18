@@ -335,7 +335,44 @@
     const l = lines[lines.length - 1];
     return Math.ceil((l.end && l.end > l.t ? l.end : l.t + 4));
   }
-  const api = { parseSyncedLyrics, cleanSyncedLines, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, trendingSegment, clampClip, fullDuration };
+
+  // v81: chune hisse [clipStart, clipStart+clipLen] me padne wali synced
+  // lines — waveform drag/scroll par lyrics segment khud select hota hai.
+  // Line ka interval [t, agli line) hai; edge par partial line bhi aayegi
+  // (typing buildSyncedWords usi hisse se shuru karta hai). Timing clip
+  // ke hisaab se rebased (pehli line 0 ke paas), absT asal song time.
+  function segmentLines(lines, clipStart, clipLen) {
+    const rows = (lines || []).filter((l) => l && isFinite(l.t) && String(l.text || '').trim())
+      .map((l, i) => ({ t: +l.t, text: String(l.text), end: l.end, index: i }))
+      .sort((a, b) => a.t - b.t);
+    const a = Math.max(0, +clipStart || 0), len = Math.max(0, +clipLen || 0), b = a + len;
+    const out = [];
+    rows.forEach((r, i) => {
+      const next = i + 1 < rows.length ? rows[i + 1].t : r.t + 4;
+      const lineEnd = r.end && r.end > r.t ? r.end : next;
+      if (lineEnd <= a || r.t >= b) return;
+      out.push({
+        index: r.index, text: r.text, absT: r.t,
+        t: Math.round(Math.max(0, r.t - a) * 1000) / 1000,
+        end: Math.round(Math.min(len, Math.max(0, lineEnd - a)) * 1000) / 1000,
+        partialStart: r.t < a, partialEnd: lineEnd > b,
+      });
+    });
+    return out;
+  }
+  // v81: lyrics box me segment lines ka char range (highlight/select ke liye)
+  function segmentTextRange(boxText, firstIdx, lastIdx) {
+    const raw = String(boxText || '').split('\n');
+    if (!raw.length || firstIdx == null || lastIdx == null) return null;
+    const f = Math.max(0, Math.min(raw.length - 1, firstIdx));
+    const l = Math.max(f, Math.min(raw.length - 1, lastIdx));
+    let start = 0;
+    for (let i = 0; i < f; i++) start += raw[i].length + 1;
+    let end = start;
+    for (let i = f; i <= l; i++) end += raw[i].length + (i < l ? 1 : 0);
+    return { start, end, first: f, last: l };
+  }
+  const api = { parseSyncedLyrics, segmentLines, segmentTextRange, cleanSyncedLines, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, trendingSegment, clampClip, fullDuration };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SyncedLyrics = api;
 })(typeof window !== 'undefined' ? window : globalThis);
