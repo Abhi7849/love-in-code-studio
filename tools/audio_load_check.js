@@ -74,7 +74,7 @@ function staticTests() {
     qc_audio_honest: app.includes("add('audio', !!S.buf, false,"),
     keys_store: app.includes("'lcv_api_keys_v1'"),
     no_key_delete: !/localStorage\.(removeItem|clear)\([^)]*lcv_api_keys/.test(app),
-    version72: app.includes("APP_VERSION = '72'"),
+    version77: /APP_VERSION = '(7[7-9]|[8-9]\d)'/.test(app),
   };
   const ok = Object.values(checks).every(Boolean);
   console.log('AUDIO_STATIC', ok ? 'PASS' : 'FAIL', JSON.stringify(checks));

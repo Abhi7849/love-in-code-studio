@@ -4,7 +4,7 @@
  *
  * Logosi love_me_not.py reel style ko 1000 deterministic song cases par
  * check karta hai: exact lyric words/order, snake_case typing,
- * indentation, for/comment/AssertionError/autocomplete, structural
+ * indentation, comment/squiggle/autocomplete, lyrics-only words (koi filler word nahi), structural
  * typing overlap, exact duration/size, line length aur warnings.
  *
  * Run: node tools/reel_style_1000_check.js
@@ -80,14 +80,14 @@ for (let iter = 0; iter < 1000; iter++) {
     if (p.width !== size[0] || p.height !== size[1]) fail(iter, 'size', [p.width, p.height]);
     if (!/\.py$/.test(p.file || '')) fail(iter, 'file', p.file);
     if (p.codeStyle !== 'python' || !p.slowMo) fail(iter, 'style', [p.codeStyle, p.slowMo]);
-    if (!p.wrapper || !/^def .+\(you\):$/.test(p.wrapper.headLines[0] || '')) fail(iter, 'wrapper-head', p.wrapper);
+    if (!p.wrapper || (p.wrapper.headLines||[]).some((h)=>/[A-Za-z]/.test(typeof h==='string'?h:h.text||''))) fail(iter, 'wrapper-filler', p.wrapper);
     const seen = [];
     for (const line of p.lines) {
       if (line.blank) continue;
       stats.lines++;
       const lyric = line.chunks.filter((c) => c.w != null);
       stats.words += lyric.length;
-      if (lyric.length > 4) fail(iter, 'max-words', lyric.length);
+      if (lyric.length > 3) fail(iter, 'max-words', lyric.length);
       if (![1, 2].includes(line.indent)) fail(iter, 'indent', line.indent);
       if (line.indent === 2) stats.indent2++;
       const text = line.chunks.map((c) => c.text).join('');
@@ -98,8 +98,9 @@ for (let iter = 0; iter < 1000; iter++) {
         else fail(iter, 'line-too-long', [rendered, text]);
       }
       // 'for for' tabhi aayega jab lyric me hi do baar for ho (exact words).
-      if (/^(i\.i\.|return return\b|assert assert\b)/.test(text)) fail(iter, 'duplicate-structural', text);
-      if (text.startsWith('for ')) stats.for++;
+      // v77 lyrics-only: structural chunk me koi letter nahi hoga
+      for (const c of line.chunks) if (c.w == null && /[A-Za-z]/.test(c.text)) fail(iter, 'filler-word', text);
+      if (line.error) fail(iter, 'error-pill', line.error);
       if (text.startsWith('#')) stats.comment++;
       if (line.error) stats.assert++;
       for (const c of lyric) {
@@ -142,6 +143,8 @@ const staticChecks = {
   bubbleDefaultOff: /bubbleOn: localStorageGet\('lcv_bubble_emoji'\) === '1'/.test(app),
   particlesOffTrend: /trend:\s*\{ preset: 'trend', particles: false/.test(app),
   keysStorageKept: app.includes('lcv_api_keys_v1'),
+  newStyles: ['rosewave','oceanrain','neonmass','sunsetlofi'].every((n)=>presets.order.includes(n)&&presets.presets[n].fx.beatRing),
+  moodStyles: /romantic:\s*\{ template: 'romantic', preset: 'rosewave'/.test(app),
   noKeyClear: !/localStorage\.(removeItem|clear)\s*\(/.test(app + engine),
 };
 for (const [k, v] of Object.entries(staticChecks)) if (!v) fail('static', k, false);

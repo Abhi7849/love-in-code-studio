@@ -98,7 +98,7 @@ function runCase(label, W2, H2, desktop) {
     const rowsEl = registry['lcv-rows'];
     const rowEls = rowsEl ? rowsEl.children : [];
     const actEl = rowEls.find((r) => r.style.display === 'block' && /\bact\b/.test(r.className));
-    if (t >= 0.35) {
+    if (t >= 0.45) { // pehla lyric word 0.4s par aata hai, usse pehle khaali editor sahi hai
       if (!actEl) { emptyActive++; continue; }
       const txt = stripTags(actEl.children[2] && actEl.children[2].innerHTML);
       if (!txt) { emptyActive++; if (emptyAt.length < 8) emptyAt.push(+t.toFixed(3)+':'+(actEl.className)+'|'+String(actEl.children[2]&&actEl.children[2].innerHTML).slice(0,80)); }
