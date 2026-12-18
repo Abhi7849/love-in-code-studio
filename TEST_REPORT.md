@@ -69,3 +69,20 @@ heard-audio sync — publish ke baad browser me verify hoga.
 - Existing sab checks dobara (neeche final report me asal numbers).
 - Unverified: live visual/mobile asal device, heard sync, asal export
   judge re-run — publish ke baad browser me verify hoga.
+
+## v96 — Compact agents + lyrics compress + rating ON + 92+ gate (local)
+`tools/v96_check.js` **43/43 PASS**: version/badge/assets/SW v96,
+13 compact icon agents + detail popup hidden default, lyrics.txt
+compressed default + toggle + tabs/IDs preserved, rating placeholder
+always visible + never hidden, scaled DOM frame sampling wiring,
+92+ gate (good READY, not-inspected NOT FULLY VERIFIED cap 84,
+below-92 bypass-only NOT QUALITY APPROVED), repair plan agent
+assign, projected pre-export score, auto-repair limit 3 + history,
+same-song snapshot/rollback/original→improved display, sticky
+preview + left own scroll + overflow guard, keys untouched.
+Existing sab PASS: audio_load, consolidation 32/32, editor_design
+45/45, filters 32, music_sync 46/46, quality_judge 36/36,
+reel_style_1000 1000/1000, spelling, trending_duration,
+writing_visible v96. Saari JS `node --check` pass.
+Unverified: live v96 badge/look, asal browser frame sample score,
+auto-repair loop asal export par, mobile layout, heard sync.

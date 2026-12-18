@@ -1,10 +1,11 @@
 /* ============================================================
-   CIPHER QUALITY JUDGE (v93, v95 hard-deadline) — final export judge, download se pehle.
+   CIPHER QUALITY JUDGE (v96 92+ gate, v95 hard-deadline) — final export judge, download se pehle.
    Creative Director + Final Export Judge: lyrics sync, audio, video,
    visual, transitions, text, export integrity — 100 points.
    Lyrics 25 / Audio 15 / Visual 15 / Smoothness 15 / Text 10 /
-   Transitions 10 / Export 10. 95+ Excellent, 85+ Ready,
-   70+ Improvements, <70 Not ready, critical = download BLOCK.
+   Transitions 10 / Export 10. 92+ READY FOR EXPORT (95+ Excellent),
+   <92 QUALITY REPAIR REQUIRED, inspect adhoora = NOT FULLY VERIFIED,
+   critical = download BLOCK. Score kabhi manipulate nahi hota.
    HONESTY: jo inspect nahi hua woh pass nahi — category
    'not-inspected' rahegi, points aadhe se zyada nahi milenge aur
    total 84 se upar nahi jayega jab tak sab measured na ho.
@@ -381,12 +382,14 @@
     if (notInspected.length && total > 84) { total = 84; capped = true; } // bina inspect Excellent/Ready claim nahi
     total = round1(clamp(total, 0, 100));
     var critical = probs.filter(function (p) { return p.severity === 'critical'; });
-    var decision, canDownload;
-    if (critical.length) { decision = 'BLOCKED — critical technical failure'; canDownload = false; }
-    else if (total >= 95) { decision = 'Excellent'; canDownload = true; }
-    else if (total >= 85) { decision = 'Ready to download'; canDownload = true; }
-    else if (total >= 70) { decision = 'Improvements recommended'; canDownload = true; }
-    else { decision = 'Not ready'; canDownload = false; }
+    var decision, canDownload, gateState;
+    // v96 92+ gate: 92 se kam quality-approved kabhi nahi. Bypass sirf
+    // user override se, aur woh export NOT QUALITY APPROVED label hoga.
+    if (critical.length) { decision = 'BLOCKED — critical technical failure'; canDownload = false; gateState = 'BLOCKED'; }
+    else if (total >= 95) { decision = 'Excellent — READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
+    else if (total >= 92) { decision = 'READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
+    else if (notInspected.length) { decision = 'NOT FULLY VERIFIED — ' + total + '/100, 92+ chahiye'; canDownload = false; gateState = 'NOT FULLY VERIFIED'; }
+    else { decision = 'QUALITY REPAIR REQUIRED — ' + total + '/100, 92+ chahiye'; canDownload = false; gateState = 'QUALITY REPAIR REQUIRED'; }
     // Not-ready par bhi user override de sakta hai (critical par nahi) —
     // app warning ke saath poochhega, chupchaap download nahi hoga.
     var fixes = [];
@@ -398,10 +401,14 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '95', at: new Date().toISOString(),
+      agent: 'CIPHER Quality Judge', version: '96', at: new Date().toISOString(),
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       critical: critical, decision: decision, canDownload: canDownload,
+      gateState: gateState, qualityApproved: canDownload && total >= 92 && !critical.length,
+      targetScore: 92,
+      projectedTotal: notInspected.indexOf('export') >= 0 && notInspected.length === 1
+        ? round1(clamp(total - cats[6].score + 10, 0, 100)) : null,
       overrideAllowed: !critical.length && !canDownload,
       notInspected: notInspected, cappedForUninspected: capped,
       honesty: 'Score measured checks par hai; visual sundarta subjective hai. Jo inspect nahi hua (' +
@@ -411,6 +418,24 @@
     };
   }
 
+  // v96 auto-repair plan: problem -> agent + safe correction.
+  // Score badhane ka jugaad nahi — asal fix, phir re-judge.
+  var REPAIR_AGENTS = { lyrics: 'Lyrics Agent', audio: 'Music Agent', visual: 'Design Agent',
+    smoothness: 'Video Agent', text: 'Lyrics Agent', transitions: 'Best Editing', export: 'Video Agent' };
+  function repairPlan(r) {
+    if (!r || r.total == null || r.total >= 92) return [];
+    var seen = {}, plan = [];
+    (r.problems || []).forEach(function (p) {
+      var action = p.action;
+      if (!action || action === 'rerun') return;
+      if (seen[action]) return; seen[action] = 1;
+      plan.push({ action: action, category: p.category,
+        agent: REPAIR_AGENTS[p.category] || 'Checker/Verify',
+        fix: p.fix, severity: p.severity,
+        safeAuto: ['gain-down', 'gain-up', 'rebuild', 'reexport'].indexOf(action) >= 0 });
+    });
+    return plan;
+  }
   function reportText(r) {
     var lines = ['⚖️ CIPHER Quality Judge: ' + r.total + '/100 — ' + r.decision];
     r.categories.forEach(function (c) {
@@ -436,7 +461,7 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '95', at: new Date().toISOString(),
+    return { agent: 'CIPHER Quality Judge', version: '96', at: new Date().toISOString(),
       phase: phase || 'pre-export', total: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
@@ -451,7 +476,7 @@
 
   var api = { WEIGHTS: WEIGHTS, LABELS: LABELS, judge: judge, reportText: reportText,
     analyzeAudioSamples: analyzeAudioSamples, analyzeFramePixels: analyzeFramePixels,
-    parseMp4: parseMp4, fmtT: fmtT, withDeadline: withDeadline, timeoutReport: timeoutReport };
+    parseMp4: parseMp4, fmtT: fmtT, repairPlan: repairPlan, withDeadline: withDeadline, timeoutReport: timeoutReport };
   root.LCVQualityJudge = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -774,3 +774,42 @@ textarea{min-height:150px;font-size:14.5px;line-height:1.65}
   .card3d,.btn,.tl-lyr{transition:none!important}
   html{scroll-behavior:auto}
 }
+
+/* ===== v96 compact agents + lyrics compress + rating ON + sticky no-empty-scroll ===== */
+html,body{overflow-x:clip}
+.agent-grid{grid-template-columns:repeat(auto-fill,minmax(74px,1fr));gap:8px}
+.agent-icon-btn{align-items:center;text-align:center;justify-content:center;gap:4px;
+  min-height:72px;padding:9px 4px;border-radius:16px;
+  background:linear-gradient(160deg,rgba(139,92,255,.14),rgba(56,232,255,.06));
+  border:1px solid rgba(155,123,255,.35);transition:transform .18s,border-color .18s,box-shadow .18s}
+.agent-icon-btn:hover{transform:translateY(-2px);border-color:rgba(56,232,255,.7);
+  box-shadow:0 10px 24px -14px rgba(56,232,255,.8)}
+.agent-icon-btn.sel{border-color:#ff5cd6;box-shadow:0 0 0 1px #ff5cd6 inset,0 10px 24px -14px rgba(255,92,214,.8)}
+.agent-icon-btn .agent-ico{font-size:23px;line-height:1}
+.agent-icon-btn b{font-size:10.5px;line-height:1.2;word-break:break-word}
+.agent-popup{position:relative}
+.agent-popup-close{position:absolute;top:8px;right:8px;min-height:32px;padding:4px 10px}
+.agent-use-btn{margin-top:8px;min-height:38px}
+.editor.lyrics-compressed .editor-body{display:none}
+.lyrics-toggle{margin-left:auto;min-height:34px;padding:5px 11px;font-size:12px;white-space:nowrap}
+#judgereport{display:block;max-height:300px;overflow-y:auto;overscroll-behavior:contain}
+#judgereport[hidden]{display:block!important} /* rating hamesha ON */
+@media(min-width:901px){
+  /* preview pinned, page height workspace jitni, right empty scroll nahi:
+     left column apna scroll, right studio sticky + fit-content */
+  .layout{align-items:start}
+  .col-controls{max-height:calc(100dvh - 78px);overflow-y:auto;overscroll-behavior:contain;
+    scrollbar-width:thin;padding-right:4px;padding-bottom:6px}
+  .studio{position:sticky;top:64px;height:fit-content;max-height:calc(100dvh - 78px);
+    overflow:hidden;padding:1px}
+  .studio-card{display:flex;flex-direction:column;max-height:calc(100dvh - 80px);overflow:hidden}
+  .phone.desktop{width:min(100%,calc((100dvh - 430px)*16/9));min-width:min(100%,420px);margin:0 auto}
+  .app{padding-bottom:18px}
+  .foot{margin-top:14px}
+}
+@media(max-width:900px){
+  .studio{position:static;max-height:none;overflow:visible}
+  .col-controls{max-height:none;overflow:visible}
+  .agent-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
+}
+@media(prefers-reduced-motion:reduce){.agent-icon-btn{transition:none}.agent-icon-btn:hover{transform:none}}

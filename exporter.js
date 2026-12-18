@@ -17,7 +17,8 @@
   }
 
   // ---- DOM stage -> canvas (SVG foreignObject). The engine itself is not modified.
-  function snapshotURL(stage, W, H) {
+  function snapshotURL(stage, W, H, scale) {
+    scale = scale && scale > 0 && scale < 1 ? scale : 1;
     const clone = stage.cloneNode(true);
     const src = stage.querySelectorAll('canvas'), dst = clone.querySelectorAll('canvas');
     src.forEach((c, i) => {            // cloned canvases are empty: swap in a picture of them
@@ -37,15 +38,17 @@
     clone.querySelectorAll('svg').forEach((el) => el.remove());
     let bg = '#10131c';
     try { const cs = getComputedStyle(stage); if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') bg = cs.backgroundColor; } catch (e) {}
-    clone.setAttribute('style', `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:${bg};margin:0;`);
+    clone.setAttribute('style', `position:absolute;left:0;top:0;width:${W}px;height:${H}px;overflow:hidden;background:${bg};margin:0;transform-origin:0 0;${scale < 1 ? `transform:scale(${scale});` : ''}`);
     clone.dataset.lcvBg = bg;
     const xml = new XMLSerializer().serializeToString(clone)
       .replace(/&nbsp;/g, '&#160;').replace(/\u00a0/g, '&#160;');
-    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
+    const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W * scale)}" height="${Math.round(H * scale)}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
-  async function drawStage(ctx, stage, W, H, filter, t) {
-    const url = snapshotURL(stage, W, H);
+  async function drawStage(ctx, stage, W, H, filter, t, scale) {
+    // v96: scale<1 par clone poora layout rakh ke chhota render hota hai
+    // (judge frame sample ke liye; crop nahi, poora frame).
+    const url = snapshotURL(stage, W, H, scale);
     const img = new Image();
     const loaded = new Promise((resolve, reject) => {
       img.onload = () => resolve();
@@ -61,7 +64,7 @@
     // CIPHER CORE visual filter (export canvas only, original stage safe)
     const vf = (typeof root !== 'undefined' && root.LCVFilters) ? root.LCVFilters.getCurrent() : null; // v85 auto filter, preview jaisa hi export me
     try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)' + (vf && vf.css !== 'none' ? ' ' + vf.css : '') + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {}
-    ctx.drawImage(img, 0, 0, W, H);
+    ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
     try { ctx.filter = 'none'; } catch (e) {}
     if (vf && root.LCVFilters) root.LCVFilters.drawOverlay(ctx, W, H, vf, t || 0, img);
   }

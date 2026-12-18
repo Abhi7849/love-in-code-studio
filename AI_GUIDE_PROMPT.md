@@ -783,3 +783,26 @@ purana score pass claim nahi hoga. Frame sampling canvas-only hai
 badalta hai; volume/mute/fade/text overlay export me bhi lagta hai;
 speed sirf preview ki hai. Design: preview bada, controls compact,
 toast corner me. Keys/sync/trending rules waise hi.
+
+## v96 — Compact agents + lyrics compress + rating ON + 92+ gate
+- Advanced Agents: 13 bade cards ki jagah compact icon buttons
+  (Solver/Checker/Research/Coding/Best Editing/Memory/Planner/
+  Browser/Design/Data/Voice/Auto Improve/Reel-Social). Click par
+  ek hi detail popup (status/kaam/skill/example), dusra click
+  update karega. Default bada Best Editing panel band.
+- lyrics.txt compress default hai; button click karte hi tabs
+  (main.c/love.c/lyrics.txt) + line numbers ke saath khulta hai,
+  dobara click band. Editor IDs waise ke waise.
+- Quality Judge rating hamesha ON: gaana select se pehle
+  placeholder, phir score — timeout/reload/gaana badalne par
+  gayab nahi, honest reset hota hai.
+- 92+ gate: 92-100 READY FOR EXPORT (95+ Excellent), below 92
+  QUALITY REPAIR REQUIRED / NOT FULLY VERIFIED, critical BLOCK.
+  Auto-repair max 3 (clipping gain, rebuild, re-export), agent
+  assign + repair history, original safe. Bypass sirf user
+  marzi se aur label NOT QUALITY APPROVED. Score manipulate nahi.
+- Frame sampling asal DOM scaled render se hota hai, isliye
+  visual/smoothness/transitions inspect hote hain (pehle canvas
+  na hone par not-inspected aata tha).
+- Preview sticky pinned, left column apna scroll, right side
+  khaali black scroll band. Saved keys waise ke waise.

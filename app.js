@@ -181,7 +181,7 @@ function beginNewSong(title) {
   try { aud.pause(); aud.removeAttribute('src'); if (aud.load) aud.load(); } catch (e) {}
   S.buf = null; S.peaks = null; S.fileName = ''; S.songDur = 0;
   S.autoAudio = false; S.streamUrl = ''; S.audioLoading = true; S.cipher = null;
-  S.project = null; S.segLines = []; S.taps = []; S.songKey = ''; S.syncIdentity = null; S.syncSource = ''; S.syncErrors = []; S.judgeReport = null; S.judgeOverride = false; S.judgeGainFactor = 1; if ($('judgereport')) $('judgereport').hidden = true;
+  S.project = null; S.segLines = []; S.taps = []; S.songKey = ''; S.syncIdentity = null; S.syncSource = ''; S.syncErrors = []; S.judgeReport = null; S.judgeOverride = false; S.judgeGainFactor = 1; S.judgeRepairHistory = []; S.judgeRepairAttempts = 0; S.judgeSnapshot = null; if (typeof renderJudgePlaceholder === 'function') renderJudgePlaceholder('Judge rating: gaana select karo, phir rating yahin dikhegi (92+ = READY FOR EXPORT).');
   S.songTitle = ''; S.songArtist = ''; S.artwork = '';
   S.start = 0; S.pickedStart = false; S.clipResetPending = true;
   if (S.durMode !== 'full' && S.durMode !== 'custom') S.len = +(S.durMode || 30) || 30;
@@ -306,7 +306,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=95'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=96'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3360,7 +3360,7 @@ function rebuild() {
   if (typeof scheduleMood==='function') scheduleMood();
   stopPreview();
   $('result').hidden = true;
-  if ($('judgereport') && !S.exporting) $('judgereport').hidden = true;
+  if (!S.exporting && typeof renderJudgePlaceholder === 'function') renderJudgePlaceholder(S.project ? 'Judge rating: project badla hai — MP4 dabao ya Judge re-run karo, rating yahin aayegi.' : 'Judge rating: gaana select karo, phir rating yahin dikhegi (92+ = READY FOR EXPORT).');
   S.project = null;
   try { S.project = buildProjectFor(S.preset); } catch (e) { console.error(e); }
   S.projectStart = S.start; S.projectLen = S.len;
@@ -3669,9 +3669,11 @@ function judgeAudioInput() {
     const chans = [];
     for (let i = 0; i < Math.min(2, S.buf.numberOfChannels); i++) chans.push(S.buf.getChannelData(i));
     const au = LCVQualityJudge.analyzeAudioSamples(chans, S.buf.sampleRate, S.start, S.len);
-    if (au) { const g = editorState.muted ? 0 : editorState.volume;
-      au.rms *= g; au.peak *= g; au.clipRatio = g >= 1 ? au.clipRatio : 0;
-      if (g < 1) au.clipRanges = []; }
+    if (au) { // v96: export wala asal gain (cipher + judge repair + editor)
+      const g = ((S.cipher && S.cipher.needed) ? S.cipher.gain : 1) * (S.judgeGainFactor || 1) * (editorState.muted ? 0 : editorState.volume);
+      au.rms *= g; au.peak *= g;
+      if (au.peak < 0.999) { au.clipRatio = 0; au.clipRanges = []; }
+      au.effectiveGain = g; }
     return au;
   } catch (e) { return null; }
 }
@@ -3702,33 +3704,48 @@ function judgeTextLayoutInput() {
 }
 async function judgeSampleStageFrames(gen) {
   if (!S.project || !S.lcv || !S.stage || !window.LCVQualityJudge) return [];
-  const dur = S.project.duration, times = [dur * 0.2, dur * 0.5, dur * 0.8];
+  const dur = S.project.duration, times = [0.12, 0.35, 0.55, 0.75, 0.92].map((f) => dur * f);
   const frames = [];
-  // v95 hang root fix: pehle har frame par drawStage -> snapshotURL
-  // poori stage DOM clone + canvas toDataURL + XML serialize karta tha;
-  // ye synchronous bhaari kaam main thread rok deta tha, isliye
-  // timeout/toast timer bhi nahi chal paate the (toast >2.5min atka).
-  // Ab judge canvas-only hai: sirf stage ke maujooda canvases se halke pixels,
-  // kul 3.5s deadline, har frame ke baad UI ko saans. Canvas na mile
-  // toh frames khaali = judge honest not-inspected bolega, fake nahi.
-  const deadline = Date.now() + 3500;
+  // v96 frame inspect asal fix: stage DOM hai, canvas sirf rain wala
+  // hota hai — isliye canvas-only sampling par frames khaali rehte the
+  // aur visual/smoothness/transitions "inspect nahi" aata tha.
+  // Ab exporter wala drawStage scaled (320px) se poora frame sample
+  // hota hai, har frame 2.5s timeout, kul 6s deadline, beech me yield.
+  // Fail ho toh canvas-only fallback; dono fail = honest not-inspected.
+  const deadline = Date.now() + 6000;
   for (const t of times) {
     if (Date.now() > deadline || (gen != null && gen !== S.judgeGen)) break;
     try {
       const ct = Math.min(t, Math.max(0, dur - 0.05));
       S.lcv.renderFrame(ct); updateOverlay(ct);
       await new Promise((r) => setTimeout(r, 0));
-      const c = document.createElement('canvas'); c.width = 160;
-      c.height = Math.max(2, Math.round(160 * S.project.height / S.project.width));
+      const W = S.project.width, H = S.project.height;
+      const c = document.createElement('canvas'); c.width = 320;
+      c.height = Math.max(2, Math.round(320 * H / W));
       const x = c.getContext('2d', { willReadFrequently: true });
       x.fillStyle = '#10131c'; x.fillRect(0, 0, c.width, c.height);
       let drew = false;
-      S.stage.querySelectorAll('canvas').forEach((cv) => {
-        try { if (cv.width > 2 && cv.height > 2) { x.drawImage(cv, 0, 0, c.width, c.height); drew = true; } } catch (e) {}
-      });
+      if (window.LCVExport && LCVExport.drawStage) {
+        try {
+          await LCVQualityJudge.withDeadline(
+            LCVExport.drawStage(x, S.stage, W, H, 'none', ct, 320 / W), 2500, '__frame_timeout__')
+            .then((v) => { drew = v !== '__frame_timeout__'; });
+        } catch (e) { drew = false; }
+      }
+      if (!drew) { // fallback: maujooda canvases (rain/fx)
+        S.stage.querySelectorAll('canvas').forEach((cv) => {
+          try { if (cv.width > 2 && cv.height > 2) { x.drawImage(cv, 0, 0, c.width, c.height); drew = true; } } catch (e) {}
+        });
+      }
       if (!drew) continue;
       const f = LCVQualityJudge.analyzeFramePixels(x.getImageData(0, 0, c.width, c.height).data, ct);
-      if (f) frames.push(f);
+      if (f) {
+        // typing video me text badalna hi motion hai: active text hash me
+        const txt = (S.stage.textContent || '').replace(/\s+/g, ' ').trim();
+        let th = 0; for (let i = 0; i < txt.length; i++) th = ((th * 33) + txt.charCodeAt(i)) >>> 0;
+        f.hash = ((f.hash * 31) + th) >>> 0; f.textChars = txt.length;
+        frames.push(f);
+      }
     } catch (e) { /* ek frame fail, baaki chalenge */ }
     await new Promise((r) => setTimeout(r, 0));
   }
@@ -3769,9 +3786,19 @@ async function judgeProbeExport(url, dur) {
   try { v.removeAttribute('src'); v.load(); } catch (e) {}
   return out;
 }
+function renderJudgePlaceholder(msg) {
+  const box = $('judgereport'); if (!box) return;
+  box.hidden = false; box.textContent = ''; box.classList.remove('judge-timeout');
+  const head = document.createElement('div'); head.className = 'judge-head';
+  const title = document.createElement('b'); title.textContent = '⚖️ Quality Judge rating';
+  const score = document.createElement('span'); score.className = 'judge-score'; score.textContent = '—/100';
+  head.append(title, score); box.appendChild(head);
+  const p = document.createElement('p'); p.className = 'judge-honest'; p.textContent = msg;
+  box.appendChild(p);
+}
 function renderJudgeReport(r) {
   const box = $('judgereport'); if (!box || !r) return;
-  box.hidden = false; box.textContent = ''; box.classList.toggle('judge-timeout', !!r.timeout);
+  box.hidden = false; // v96 rating hamesha ON, kabhi gayab nahi box.textContent = ''; box.classList.toggle('judge-timeout', !!r.timeout);
   const head = document.createElement('div'); head.className = 'judge-head';
   const title = document.createElement('b');
   title.textContent = '⚖️ Quality Judge (' + (r.phase === 'post-export' ? 'final file' : 'export se pehle') + ') — ' + r.decision;
@@ -3809,13 +3836,76 @@ function renderJudgeReport(r) {
   if (r.overrideAllowed) {
     const b = document.createElement('button');
     b.type = 'button'; b.className = 'btn pink'; b.dataset.judgeAction = 'override';
-    b.textContent = '⚠️ Phir bhi download karo (meri marzi)';
+    b.textContent = '⚠️ Bypass download — NOT QUALITY APPROVED';
     actions.appendChild(b);
   }
   box.appendChild(actions);
   const honest = document.createElement('p'); honest.className = 'judge-honest';
-  honest.textContent = r.honesty + ' Fix approve kiye bina original/project change nahi hoga.';
+  honest.textContent = r.honesty + ' Original/project safe hai — repair sirf export copy par hota hai, undo/rollback ke saath.';
+  if (S.judgeRepairHistory && S.judgeRepairHistory.length) {
+    const rh = document.createElement('p'); rh.className = 'judge-honest judge-repair-history';
+    rh.textContent = '🔧 Same gaana repair' + (S.judgeSnapshot && S.judgeSnapshot.score != null ? ' — original ' + S.judgeSnapshot.score + '/100 → improved ' + (r.total == null ? '…' : r.total + '/100') + ' (target 92+, preferred 95+)' : '') + ' · History: ' + S.judgeRepairHistory.map((h) =>
+      '#' + h.attempt + ' ' + h.agent + ' → ' + h.action + ' (' + h.before + '→' + (h.after == null ? '…' : h.after) + ')').join(' · ');
+    box.appendChild(rh);
+  }
   box.appendChild(honest);
+}
+// v96 auto-repair: below-92 par safe fix khud lagao (export copy par,
+// original safe), phir re-judge. Limit 3, failed fix repeat nahi.
+function judgeSongSnapshot(score) {
+  const lyr = $('lyrics') ? $('lyrics').value : '';
+  let h = 0; for (let i = 0; i < lyr.length; i++) h = ((h * 33) + lyr.charCodeAt(i)) >>> 0;
+  return { songKey: S.songKey || '', title: S.songTitle || '', artist: S.songArtist || '',
+    start: S.start, len: S.len, lyricsHash: h, preset: S.preset,
+    gain: S.judgeGainFactor || 1, score: score == null ? null : score };
+}
+function judgeSameSong(snap) {
+  if (!snap) return true;
+  const now = judgeSongSnapshot(null);
+  return now.songKey === snap.songKey && now.title === snap.title &&
+    now.artist === snap.artist && now.start === snap.start && now.len === snap.len &&
+    now.lyricsHash === snap.lyricsHash;
+}
+function judgeAutoRepair(report) {
+  if (!report || report.total == null || report.total >= 92 || !window.LCVQualityJudge) return null;
+  // v96 same-song guarantee: repair sirf ISI gaane/project par.
+  // Snapshot pehle, gaana/audio/lyrics/duration badla toh rollback.
+  if (!S.judgeSnapshot) S.judgeSnapshot = judgeSongSnapshot(report.total);
+  if (!judgeSameSong(S.judgeSnapshot)) {
+    S.judgeGainFactor = S.judgeSnapshot.gain; // rollback
+    toast('⛔ Gaana/project badal gaya — auto-repair rollback, doosre gaane par fix nahi lagega', 3200);
+    S.judgeSnapshot = null; S.judgeRepairAttempts = 0;
+    return null;
+  }
+  if ((S.judgeRepairAttempts || 0) >= 3) return null;
+  const plan = LCVQualityJudge.repairPlan(report).filter((p) => p.safeAuto &&
+    !(S.judgeRepairHistory || []).some((h) => h.action === p.action && h.failed));
+  if (!plan.length) return null;
+  const step = plan[0];
+  S.judgeRepairAttempts = (S.judgeRepairAttempts || 0) + 1;
+  const entry = { attempt: S.judgeRepairAttempts, agent: step.agent, action: step.action,
+    before: report.total, after: null, failed: false, at: new Date().toISOString() };
+  S.judgeRepairHistory = (S.judgeRepairHistory || []).concat([entry]);
+  if (step.action === 'gain-down') {
+    const peak = report.problems.find((p) => p.category === 'audio');
+    S.judgeGainFactor = Math.max(0.3, (S.judgeGainFactor || 1) * 0.72);
+  } else if (step.action === 'gain-up') {
+    S.judgeGainFactor = Math.min(1.6, (S.judgeGainFactor || 1) * 1.25);
+  } else if (step.action === 'rebuild') { try { rebuild(); } catch (e) {} }
+  // reexport: kuch badalna nahi, dobara render hi repair hai
+  toast('🔧 Auto-repair #' + entry.attempt + ': ' + step.agent + ' → ' + step.action + ' (92+ target)', 2600);
+  return entry;
+}
+function judgeRepairNote(report) {
+  if (S.judgeSnapshot && !judgeSameSong(S.judgeSnapshot)) {
+    S.judgeGainFactor = S.judgeSnapshot.gain; S.judgeSnapshot = null;
+    toast('⛔ Repair ke beech gaana badla — rollback ho gaya, original safe hai', 3200);
+  }
+  const h = S.judgeRepairHistory || [];
+  if (h.length && report && report.total != null) {
+    const last = h[h.length - 1];
+    if (last.after == null) { last.after = report.total; last.failed = report.total <= last.before; }
+  }
 }
 async function runQualityJudge(phase, exportInfo) {
   if (!window.LCVQualityJudge || !S.project) return null;
@@ -3863,7 +3953,8 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
   };
   const report = LCVQualityJudge.judge(input);
   if (gen != null && gen !== S.judgeGen) return report; // timeout ke baad orphan: UI nahi badlega
-  S.judgeReport = report; S.judgeOverride = false;
+  S.judgeReport = report; S.judgeOverride = false; judgeRepairNote(report);
+  if (report.total >= 92) S.judgeRepairAttempts = 0;
   renderJudgeReport(report);
   // CIPHER task manager me evidence record (duplicate manager nahi)
   try {
@@ -3896,7 +3987,7 @@ if ($('judgereport')) $('judgereport').addEventListener('click', async (e) => {
     if (!S.judgeReport || S.judgeReport.critical.length) { toast('⛔ Critical failure hai — download block rahega'); return; }
     S.judgeOverride = true;
     const a = $('dl'); if (S.outUrl) { a.href = S.outUrl; }
-    toast('⚠️ Tumhari marzi par download khul gaya');
+    toast('⚠️ Bypass download — ye export NOT QUALITY APPROVED hai'); $('resmsg').textContent = '⚠️ NOT QUALITY APPROVED — Quality Judge ' + (S.judgeReport ? S.judgeReport.total : '?') + '/100 (92+ nahi hua), tumne bypass kiya.';
     if (a.href) autoDownload(a);
     return;
   }
@@ -3984,7 +4075,16 @@ $('make').addEventListener('click', async () => {
   $('result').hidden = true; $('expbox').hidden = false; $('make').disabled = true;
   // v93 pre-export Quality Judge: critical ho toh export/download rukega
   $('expmsg').className = 'hint'; $('expmsg').textContent = '⚖️ Quality Judge check kar raha hai…';
-  const preJudge = await runQualityJudge('pre-export', null).catch(() => null);
+  let preJudge = await runQualityJudge('pre-export', null).catch(() => null);
+  // v96: pre-export auto-repair loop (max 3) — projected score par,
+  // kyunki export integrity final file par hi measure hogi.
+  for (let i = 0; i < 3 && preJudge && !preJudge.timeout && !preJudge.critical.length &&
+       (preJudge.projectedTotal != null ? preJudge.projectedTotal : preJudge.total) < 92; i++) {
+    if (S.abort.signal.aborted) break;
+    const step = judgeAutoRepair(preJudge); if (!step) break;
+    if (step.action === 'reexport') break; // render ke baad hi pata chalega
+    preJudge = await runQualityJudge('pre-export', null).catch(() => preJudge);
+  }
   if (S.abort.signal.aborted) { exportCanceledUi(); doneExport(); return; }
   if (preJudge && !preJudge.timeout && preJudge.critical.length) {
     $('expmsg').className = 'hint err';
@@ -3993,7 +4093,7 @@ $('make').addEventListener('click', async () => {
     $('expbox').hidden = true; // v94 report dikh raha hai, PROCESSING atka nahi rahega
     doneExport(); return;
   }
-  if (preJudge && !preJudge.timeout && preJudge.total < 70) toast('⚠️ Quality Judge ' + preJudge.total + '/100 — improvements recommended, final check download se pehle hoga');
+  if (preJudge && !preJudge.timeout && preJudge.total < 92) toast('⚖️ Quality Judge ' + preJudge.total + '/100 — ' + preJudge.gateState + ', final 92+ gate download se pehle lagega');
   $('expmsg').className = 'hint'; $('expmsg').textContent = '⏳ Video ban raha hai…'; $('expbar').style.width = '1%'; $('exppct').textContent = '1%'; $('expbox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   let lock = null; try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ }
   const t0 = performance.now();
@@ -4029,6 +4129,17 @@ $('make').addEventListener('click', async () => {
     const finalJudge = await runQualityJudge('post-export', S.judgeExportInfo).catch(() => null);
     $('result').hidden = false; $('expbox').hidden = true; $('result').scrollIntoView({ behavior: 'smooth', block: 'center' });
     const judgeOk = !finalJudge || finalJudge.canDownload;
+    if (finalJudge && !finalJudge.timeout && !judgeOk && !S.judgeOverride) {
+      const step = judgeAutoRepair(finalJudge);
+      if (step) {
+        $('result').hidden = false; $('expbox').hidden = true;
+        $('resmsg').textContent = '🔧 Quality ' + finalJudge.total + '/100 (92+ chahiye) — auto-repair #' + step.attempt +
+          ' (' + step.agent + ' → ' + step.action + ') karke dobara export ho raha hai…';
+        doneExport();
+        setTimeout(() => { if (!S.exporting && S.project) $('make').click(); }, 350);
+        return;
+      }
+    }
     if (!judgeOk) {
       a.removeAttribute('href'); $('share').hidden = true;
       $('resmsg').textContent = finalJudge.timeout
@@ -4722,11 +4833,12 @@ function renderAgents() {
   grid.innerHTML = '';
   AGENTS.forEach((ag) => { const { name, ico, role } = ag;
     const d = document.createElement('button');
-    d.type = 'button'; d.className = 'agent-card' + (name === 'Best Editing' ? ' star' : '');
-    d.innerHTML = '<span class="agent-ico"></span><b></b><small></small>';
+    d.type = 'button'; d.className = 'agent-card agent-icon-btn' + (name === 'Best Editing' ? ' star' : '');
+    d.dataset.agent = name; d.setAttribute('aria-pressed', 'false');
+    d.title = name + ' — ' + role;
+    d.innerHTML = '<span class="agent-ico"></span><b></b>';
     d.querySelector('.agent-ico').textContent = ico;
     d.querySelector('b').textContent = name;
-    d.querySelector('small').textContent = role;
     d.addEventListener('click', () => showAgent(ag, d));
     grid.appendChild(d);
   });
@@ -4808,23 +4920,47 @@ function maskApiKeyInput() {
   if (btn) { btn.textContent = '👁 Dikhao'; btn.setAttribute('aria-pressed', 'false'); }
 }
 function showAgent(ag, card) {
-  document.querySelectorAll('.agent-card').forEach((x) => x.classList.toggle('sel', x === card));
+  document.querySelectorAll('.agent-card').forEach((x) => {
+    x.classList.toggle('sel', x === card);
+    x.setAttribute('aria-pressed', String(x === card));
+  });
   const active = agentKeySaved();
   const det = $('agentdetail');
   if (det) {
-    det.innerHTML = '';
+    det.hidden = false; det.innerHTML = '';
     const h = document.createElement('b'); h.textContent = ag.ico + ' ' + ag.name;
-    const rows = [['Kaam', ag.role], ['Skill', ag.skill], ['Kab use karein', ag.when], ['Example task', ag.ex]];
-    det.appendChild(h);
+    const close = document.createElement('button');
+    close.type = 'button'; close.className = 'btn ghost agent-popup-close'; close.textContent = '✕';
+    close.setAttribute('aria-label', 'Agent details band karo');
+    close.addEventListener('click', () => { det.hidden = true;
+      document.querySelectorAll('.agent-card').forEach((x) => { x.classList.remove('sel'); x.setAttribute('aria-pressed', 'false'); }); });
+    const status = active ? 'Ready — API key saved hai, task chal sakta hai'
+      : (ag.name === 'Best Editing' || ag.name === 'Auto Improve'
+        ? 'Local controls ready hain; chat ke liye API key chahiye'
+        : 'API key chahiye task chalane ke liye');
+    const rows = [['Status', status], ['Kaam', ag.role], ['Skill', ag.skill], ['Kab use karein', ag.when], ['Example task', ag.ex]];
+    det.append(h, close);
     rows.forEach(([k, v]) => { const p = document.createElement('p'); const b = document.createElement('b'); b.textContent = k + ': '; p.append(b, document.createTextNode(v)); det.appendChild(p); });
+    const use = document.createElement('button');
+    use.type = 'button'; use.className = 'btn primary agent-use-btn'; use.textContent = '▶️ Example task box me daalo';
+    use.addEventListener('click', () => { const t = $('tasktext'); if (t) { t.value = ag.ex.replace(/^"|"$/g, ''); t.focus(); } });
+    det.appendChild(use);
   }
   refreshTaskBox();
 }
+// v96 lyrics compress: default band, button click par screenshot jaisa khule
+if ($('lyricstoggle')) $('lyricstoggle').addEventListener('click', () => {
+  const body = $('lyricsbody'), ed = $('lyricseditor'), btn = $('lyricstoggle');
+  const open = body.hidden;
+  body.hidden = !open;
+  if (ed) ed.classList.toggle('lyrics-compressed', !open);
+  btn.setAttribute('aria-expanded', String(open));
+  btn.textContent = open ? '📄 lyrics.txt band karo' : '📄 lyrics.txt kholo';
+  if (open && $('lyrics')) $('lyrics').focus();
+});
 if ($('agentgrid')) {
   renderAgents();
-  const star = AGENTS.find((a) => a.name === 'Best Editing');
-  const starCard = document.querySelector('.agent-card.star');
-  if (star && starCard) showAgent(star, starCard);
+  // v96: default koi bada detail panel nahi — agent button click par hi khulega
   let remaskTimer = null;
   $('apikeytoggle').addEventListener('click', () => {
     const inp = $('apikey'), btn = $('apikeytoggle');
@@ -5044,7 +5180,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '95';
+  var APP_VERSION = '96';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5143,7 +5279,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=95', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=96', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
