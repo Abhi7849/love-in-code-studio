@@ -118,8 +118,8 @@ ok('calibration UI wired', /adjustSyncOffset/.test(app) && /lcv_sync_offsets_v1/
 ok('keys storage untouched by sync', !/lcv_sync_offsets_v1[\s\S]{0,80}lcv_api_keys/.test(app));
 
 /* judge hang guards */
-ok('judge frame deadline', /deadline = Date\.now\(\) \+ 3500/.test(app) &&
-  /canvas-only/.test(app));
+ok('judge frame deadline', /deadline = Date\.now\(\) \+ 6000/.test(app) &&
+  /drawStage/.test(app));
 ok('judge probe deadline', /probeDeadline = Date\.now\(\) \+ 5000/.test(app));
 ok('judge reentrancy + overall timeout', /S\.judgeRunning/.test(app) &&
   /JUDGE_MS = 8000/.test(app) && /withDeadline\(inner, JUDGE_MS/.test(app));

@@ -1,4 +1,4 @@
-/* v95 Judge hang + premium design + mini editor regression.
+/* v96 Judge hang + premium design + mini editor regression.
    node tools/editor_design_check.js */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -22,7 +22,7 @@ const app = read('app.js'), index = read('index.html'), css = read('studio.css')
   t('timeout report no prev', J.timeoutReport(null, 'pre-export', 8000).total === null);
 
   // Judge hang wiring: snapshot band, generation guard, toast clear
-  t('judge canvas-only sampling', /canvas-only/.test(app) && !/LCVExport\.drawStage/.test(app.split('judgeSampleStageFrames')[1].split('judgeProbeExport')[0]));
+  t('judge scaled DOM sampling', /LCVExport\.drawStage/.test(app.split('judgeSampleStageFrames')[1].split('judgeProbeExport')[0]));
   t('judge hard 8s deadline', /JUDGE_MS = 8000/.test(app) && /withDeadline\(inner, JUDGE_MS/.test(app));
   t('judge orphan guard', /gen !== S\.judgeGen/.test(app) && /S\.judgeGen\+\+/.test(app));
   t('toast always clears capped', /function clearToast/.test(app) && /Math\.min\(6000/.test(app));
@@ -53,8 +53,8 @@ const app = read('app.js'), index = read('index.html'), css = read('studio.css')
   t('fullscreen real', /requestFullscreen/.test(app));
 
   // Preserve + version
-  t('version 95', /"version": ?"95"/.test(ver) && /APP_VERSION = '95'/.test(app) && /cache-v95/.test(sw));
-  t('index v95 refs', (index.match(/\?v=95/g) || []).length >= 15 && !/\?v=94/.test(index));
+  t('version 96', /"version": ?"96"/.test(ver) && /APP_VERSION = '96'/.test(app) && /cache-v96/.test(sw));
+  t('index v96 refs', (index.match(/\?v=96/g) || []).length >= 15 && !/\?v=94/.test(index));
   t('keys store untouched name', /lcv_api_keys_v1/.test(app));
   t('desktop default preserved', /data-layout="desktop"/.test(index));
   t('bubble off default preserved', /Bubble emoji: Off/.test(index));

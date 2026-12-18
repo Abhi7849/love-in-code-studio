@@ -1,4 +1,4 @@
-/* v95 Quality Judge regression check — node tools/quality_judge_check.js */
+/* v96 Quality Judge regression check — node tools/quality_judge_check.js */
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
@@ -61,7 +61,7 @@ function goodInput() {
 
 // excellent / ready
 const good = J.judge(goodInput());
-t('good score >=95 excellent', good.total >= 95 && good.decision === 'Excellent' && good.canDownload);
+t('good score >=95 excellent', good.total >= 95 && /Excellent/.test(good.decision) && good.gateState === 'READY FOR EXPORT' && good.canDownload);
 t('good categories 7', good.categories.length === 7);
 t('good no critical', good.critical.length === 0);
 t('report text score', /Quality Judge: \d/.test(J.reportText(good)));
@@ -145,10 +145,10 @@ t('app critical block download', /judgeOk/.test(app) && /removeAttribute\('href'
 t('app dl guard', /Quality Judge: critical failure, download block/.test(app));
 t('app fix approval click only', /Approve fix:/.test(app) && /judgeGainFactor/.test(app));
 t('app task manager record', /quality-judge-/.test(app) && /__lcvCipher\.tasks/.test(app));
-t('index judge script+report', /quality-judge\.js\?v=95/.test(index) && /id="judgereport"/.test(index));
-t('sw precache judge v95', /quality-judge\.js\?v=95/.test(sw) && /cache-v95/.test(sw));
+t('index judge script+report', /quality-judge\.js\?v=96/.test(index) && /id="judgereport"/.test(index));
+t('sw precache judge v96', /quality-judge\.js\?v=96/.test(sw) && /cache-v96/.test(sw));
 t('architecture judge mapped', /quality-judge\.js/.test(arch) && /Quality Judge/.test(arch));
-t('badge v95', /APP_VERSION = '95'/.test(app));
+t('badge v96', /APP_VERSION = '96'/.test(app));
 t('keys storage untouched by judge', !/lcv_api_keys/.test(read('quality-judge.js')));
 
 console.log(`quality_judge_check ${pass}/${pass + fail} PASS`);
