@@ -243,7 +243,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=87'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=88'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3221,6 +3221,9 @@ function buildProjectFor(preset) {
   }
   if (!rel || !rel.length) rel = evenClipWords();
   if (!rel || !rel.length || !S.presets) return null;
+  // v88: lyrics ~1s late the (song pehle, lyrics baad me) — calibrated
+  // lead se poora schedule aage, preview+export dono isi project se.
+  rel = LCVCore.applyLyricLead ? LCVCore.applyLyricLead(rel, S.len) : rel;
   const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
   const { W, H } = aspectSize();
   const mp = LCVCore.makeProject({ words: abs, presets: S.presets, preset, start: S.start, dur: S.len, title: $('title').value || 'song', width: W, height: H, fps: 30, codeStyle: S.codeLang });
@@ -4441,7 +4444,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '87';
+  var APP_VERSION = '88';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

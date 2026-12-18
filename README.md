@@ -2,6 +2,10 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v88
+- ⏩ **Lyrics sync exact:** lyrics kabhi 1 second late, kabhi 1 second aage lag rahe the — ab schedule sirf **0.3 second** aage hai taaki pura word gaate pal par hi dikhe, na pehle na baad me. Preview aur export dono me ek jaisa lagega, segment ke pehle word 0 se pehle nahi jayega, video duration exact wahi rahegi.
+- Frontend same simple, koi naya option nahi — sab backend me hai. **Saved API keys waise ke waise**.
+
 ## v87
 - 🎵 **Trending = only songs, aur sakht:** faltu audio trending me nahi aayega — spoken/audiobook, ambient/nature/rain sounds, beat-only/lofi beats, dialogue/movie scene, meme/sound effect, WhatsApp status, ringtone, trailer/teaser/review, gaming, slowed+reverb/nightcore/8d/sped-up edit, karaoke/backing track — sab reject.
 - 📝 Final trending pick sirf usi gaane ka hoga jiske **lyrics mil gaye**; lyrics na mile toh woh candidate skip, agla gaana. Ek bhi na mile toh known fallback gaana (Alfaaz/Kesariya type), faltu audio kabhi nahi.

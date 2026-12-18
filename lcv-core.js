@@ -887,6 +887,36 @@
     return project;
   }
 
+  // v88 lyric lead: pehle lyrics ~1s late lage, phir Abhishek ne bola
+  // "ab ek sec aage hogaya" — full 1s lead galat hai. Target exact sync:
+  // word sung time par visible, na late na aage. Code delays hi asal
+  // wajah hain (burst complete +0.15s, frame 1/30=0.033s, AAC priming
+  // ~0.02-0.04s, preview heard-clock compensation pehle se) — isliye
+  // conservative LYRIC_LEAD=0.3s: typing sung-0.3s par shuru, pura word
+  // sung-0.15s tak visible (sung time ke ±0.2s andar). Backend-only, frontend
+  // par koi option nahi. Preview+export ek hi project schedule use karte
+  // hain, isliye dono par ek jaisa lagega. Segment start par clamp:
+  // pehla word 0 se pehle nahi, words monotonic (min 0.03s gap) rahenge.
+  const LYRIC_LEAD = 0.3;
+  function applyLyricLead(words, clipLen, lead) {
+    const L = lead == null ? LYRIC_LEAD : Math.max(0, +lead || 0);
+    if (!words || !words.length || !L) return (words || []).map((w) => ({ ...w }));
+    let prevStart = -0.03;
+    return words.map((w) => {
+      const dur = Math.max(0.05, (w.end || w.start) - w.start);
+      let start = Math.max(0, w.start - L);
+      if (start < prevStart + 0.03) start = prevStart + 0.03;
+      // clip ke andar hi: last words duration se bahar nahi dhakelna
+      if (clipLen > 0) start = Math.min(start, Math.max(0, clipLen - 0.05));
+      if (start < prevStart + 0.03 && clipLen > 0) start = Math.max(0, Math.min(prevStart + 0.03, clipLen - 0.05));
+      prevStart = start;
+      let end = Math.max(start + 0.05, w.end - L);
+      if (clipLen > 0) end = Math.min(end, clipLen);
+      if (end <= start) end = Math.min(clipLen > 0 ? clipLen : start + dur, start + Math.min(dur, 0.3));
+      return { ...w, start: Math.round(start * 1000) / 1000, end: Math.round(end * 1000) / 1000 };
+    });
+  }
+
   // ------------------------------------------------------------------ timing helpers for the app (no ASR)
   // Break a long lyric line into short phrases (<= ~5 words) so each code line stays readable:
   // 1) after punctuation  2) before a Capital that starts a new phrase  3) evenly as a last resort.
@@ -1009,5 +1039,5 @@
     return { story, project: built.project, warnings: built.warnings };
   }
 
-  return { resolvePreset, draftStory, buildProject, alignLyrics, alignLyricsFuzzy, refineWordTimings, redistributeInactive, phoneticNorm, asrWindow, attachTypingSchedule, matchingBlocks, parseLyrics, linesOf, splitPhrases, wordsFromTaps, wordsEven, wordsEvenClip, clipAlignedWords, makeProject, PyRandom, md5hex, round2 };
+  return { resolvePreset, draftStory, buildProject, alignLyrics, alignLyricsFuzzy, refineWordTimings, redistributeInactive, phoneticNorm, asrWindow, attachTypingSchedule, matchingBlocks, parseLyrics, linesOf, splitPhrases, wordsFromTaps, wordsEven, wordsEvenClip, clipAlignedWords, applyLyricLead, LYRIC_LEAD, makeProject, PyRandom, md5hex, round2 };
 });
