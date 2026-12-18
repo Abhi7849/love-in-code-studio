@@ -139,3 +139,23 @@
   creativity/storytelling/visual sundarta subjective proxies par hai;
   beat onset energy proxy hai, asal beat tracker nahi; live v100,
   mobile asal device aur asal export 92+ publish ke baad verify hoga.
+
+## v101 — Asal audio beat tracker (local, publish baaki)
+- Root cause: visual beats lyric chunks se bante the aur Judge ka
+  0.25s RMS + 1.7x onset threshold compressed gaano par beat miss
+  karta tha (live Overall 91.9, beat 7.4/15).
+- Naya `detectBeats`: 10ms hop, energy + low-band (4ms sub-block
+  mean, kick/bass) + diff-flux novelty, adaptive median/MAD
+  threshold, autocorrelation + grid-score tempo (60-200 BPM),
+  phase grid. Grid pakka na ho toh strong onsets hi events; soft
+  gaane par beat invent nahi hota.
+- App: beat track cache (same gaana/segment), project.beats asal
+  audio beats — rings/flash/punch/transition unhi par; typing
+  burst beat 80ms ke andar aage ho toh wahi se shuru, lyric
+  timestamp same, word apni window me pura.
+- Judge beat 15 = detector confidence 3 + visual beat events 7 +
+  lyric line phase 5, distance-weighted, random-phase baseline
+  0.45 calibrated. Evidence me BPM/onsets/confidence/alignment.
+- Known: tempo subdivision ambiguity (hat-heavy gaano me BPM
+  estimate idhar-udhar ho sakta hai, confidence kam dikhta hai);
+  heard vocal sync browser measure nahi karta.

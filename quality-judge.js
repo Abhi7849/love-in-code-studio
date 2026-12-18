@@ -1,5 +1,5 @@
 /* ============================================================
-   CIPHER QUALITY JUDGE v100 — accurate/trustworthy rating engine — final export judge, download se pehle.
+   CIPHER QUALITY JUDGE v101 — accurate/trustworthy rating engine — final export judge, download se pehle.
    Overall (documented, no double-count): Audio sync 20 / Video
    effects 15 / Beat sync 15 / Visual 15 / Emoji sync 10 / Lyrics
    sync 10 / Transitions 10 / Rendering 5 = 100. Editing Quality
@@ -55,9 +55,144 @@
       subjective: !!subjective, problems: problems || [] };
   }
 
+
+  /* ---------- beat tracker: asal audio onset + tempo grid ----------
+     v101: purana 0.25s RMS window + 1.7x threshold compressed gaano
+     par beat miss kar deta tha (live beat 7.4/15). Ab 10ms hop par
+     energy + spectral-flux-proxy (sample-diff energy) novelty,
+     adaptive threshold, autocorrelation tempo (60-200 BPM) aur
+     phase grid. Ye measured estimate hai, fake claim nahi:
+     confidence grid/onset evidence se banta hai. */
+  function medianOf(a) {
+    if (!a.length) return 0;
+    var b = a.slice().sort(function (x, y) { return x - y; });
+    return b[Math.floor(b.length / 2)];
+  }
+  function detectBeats(channels, sampleRate, clipStart, clipDur) {
+    if (!channels) return null;
+    var chans = Array.isArray(channels) ? channels : [channels];
+    chans = chans.filter(function (c) { return c && c.length; });
+    if (!chans.length || !(sampleRate > 0)) return null;
+    var start = Math.max(0, Math.floor((clipStart || 0) * sampleRate));
+    var want = clipDur > 0 ? Math.floor(clipDur * sampleRate) : chans[0].length - start;
+    var avail = Math.max(0, Math.min(want, chans[0].length - start));
+    var hopSec = 0.01, hop = Math.max(1, Math.floor(hopSec * sampleRate));
+    var frames = Math.floor(avail / hop);
+    if (frames < 100) return { onsets: [], beats: [], bpm: null, period: null,
+      confidence: 0, onsetCount: 0, method: 'audio bahut chhota' };
+    var rms = new Float64Array(frames), diff = new Float64Array(frames), low = new Float64Array(frames);
+    for (var f = 0; f < frames; f++) {
+      var off = start + f * hop, ss = 0, dd = 0, n = 0, lowSS = 0, lowN = 0;
+      // 4ms sub-block mean = low-band (kick/bass) energy proxy; hat/
+      // vocal high-frequency isme cancel hota hai, isliye grid
+      // offbeat hat par nahi, asal kick par phase hota hai.
+      var subLen = Math.max(1, Math.floor(sampleRate * 0.004));
+      for (var ci = 0; ci < chans.length; ci++) {
+        var d = chans[ci], prev = d[off] || 0, subSum = 0, subN = 0;
+        for (var i = 0; i < hop; i++) {
+          var v = d[off + i] || 0;
+          ss += v * v; var dv = v - prev; dd += dv * dv; prev = v; n++;
+          subSum += v; subN++;
+          if (subN >= subLen) { var lm = subSum / subN; lowSS += lm * lm; lowN++; subSum = 0; subN = 0; }
+        }
+        if (subN) { var lm2 = subSum / subN; lowSS += lm2 * lm2; lowN++; }
+      }
+      rms[f] = Math.sqrt(ss / Math.max(1, n));
+      diff[f] = Math.sqrt(dd / Math.max(1, n));
+      low[f] = Math.sqrt(lowSS / Math.max(1, lowN));
+    }
+    var novelty = new Float64Array(frames);
+    for (var k = 2; k < frames; k++) {
+      var baseR = (rms[k - 2] + rms[k - 1]) / 2, baseD = (diff[k - 2] + diff[k - 1]) / 2,
+        baseL = (low[k - 2] + low[k - 1]) / 2;
+      var eFlux = Math.max(0, Math.log((rms[k] + 1e-5) / (baseR + 1e-5)));
+      var dFlux = Math.max(0, Math.log((diff[k] + 1e-5) / (baseD + 1e-5)));
+      // Absolute gate: khaamoshi ke chhote noise ko onset nahi banana.
+      var lFlux = Math.max(0, Math.log((low[k] + 1e-5) / (baseL + 1e-5)));
+      novelty[k] = rms[k] < 0.008 ? 0 : eFlux + 0.18 * dFlux + 1.6 * lFlux;
+    }
+    // 30ms smoothing — ek drum hit kai frame me bikhre toh ek peak bane.
+    var smooth = new Float64Array(frames);
+    for (var m = 0; m < frames; m++) {
+      smooth[m] = ((novelty[m - 1] || 0) + novelty[m] * 2 + (novelty[m + 1] || 0)) / 4;
+    }
+    var vals = Array.prototype.slice.call(smooth).filter(function (v) { return v > 0.01; });
+    var med = medianOf(vals);
+    var mad = medianOf(vals.map(function (v) { return Math.abs(v - med); }));
+    var threshold = Math.max(0.16, med + 2.2 * mad);
+    var peaks = [];
+    for (var q = 2; q < frames - 2; q++) {
+      if (smooth[q] < threshold) continue;
+      if (smooth[q] < smooth[q - 1] || smooth[q] < smooth[q + 1]) continue;
+      if (peaks.length && q - peaks[peaks.length - 1].frame < 18) {
+        if (smooth[q] > peaks[peaks.length - 1].strength)
+          peaks[peaks.length - 1] = { frame: q, strength: smooth[q] };
+        continue;
+      }
+      peaks.push({ frame: q, strength: smooth[q] });
+    }
+    var maxStrength = peaks.reduce(function (a, x) { return Math.max(a, x.strength); }, 0) || 1;
+    var onsets = peaks.map(function (x) {
+      return { t: Math.round((x.frame + 1) * hopSec * 1000) / 1000,
+        strength: Math.round(clamp(x.strength / maxStrength, 0, 1) * 100) / 100 };
+    });
+    // Tempo autocorrelation + grid score dono: sirf autocorrelation
+    // hat subdivision par octave/tempo galti kar sakta hai.
+    var mean = 0; for (var a1 = 0; a1 < frames; a1++) mean += smooth[a1];
+    mean /= frames;
+    function gridFor(lag) {
+      var bp = 0, bv = -1;
+      for (var ph = 0; ph < lag; ph++) {
+        var g = 0, gc = 0;
+        for (var t1 = ph; t1 < frames; t1 += lag) { g += smooth[t1]; gc++; }
+        var gv = gc ? g / Math.sqrt(gc) : 0;
+        if (gv > bv) { bv = gv; bp = ph; }
+      }
+      return { phase: bp, value: bv, count: Math.ceil((frames - bp) / lag) };
+    }
+    var bestLag = 0, bestCorr = -1, bestPhase = 0, bestGrid = -1, bestGridCount = 0;
+    for (var lag = 30; lag <= 100; lag++) { // 200..60 BPM
+      var num = 0, den = 0;
+      for (var j = lag; j < frames; j++) {
+        num += (smooth[j] - mean) * (smooth[j - lag] - mean);
+        den += (smooth[j] - mean) * (smooth[j] - mean);
+      }
+      var corr = den > 0 ? num / den : 0;
+      var bpmTry = 60 / (lag * hopSec);
+      var prior = bpmTry >= 70 && bpmTry <= 160 ? 1 : 0.82;
+      var grid = gridFor(lag);
+      var gridMeanRatio = mean > 0 ? (grid.value / Math.sqrt(Math.max(1, grid.count))) / mean : 0;
+      var combined = clamp(corr, 0, 1) * prior * 0.65 +
+        clamp((gridMeanRatio - 1) / 2, 0, 1) * 0.35;
+      if (combined > bestCorr) {
+        bestCorr = combined; bestLag = lag; bestPhase = grid.phase;
+        bestGrid = grid.value; bestGridCount = grid.count;
+      }
+    }
+    var period = bestLag * hopSec, bpm = period ? 60 / period : null;
+    var gridBeats = [];
+    if (bestLag) for (var bt = bestPhase; bt < frames; bt += bestLag)
+      gridBeats.push(Math.round((bt + 1) * hopSec * 1000) / 1000);
+    var meanNovelty = mean || 1e-9;
+    var gridRatio = bestGrid > 0 ? (bestGrid / Math.sqrt(Math.max(1, gridBeats.length))) / meanNovelty : 0;
+    var coverage = onsets.length / Math.max(1, avail / sampleRate);
+    var confidence = clamp(
+      clamp(bestCorr, 0, 1) * 0.55 + clamp((gridRatio - 1) / 2.5, 0, 1) * 0.3 +
+      clamp(coverage / 1.5, 0, 1) * 0.15, 0, 1);
+    if (onsets.length < 4) confidence = Math.min(confidence, 0.25);
+    // Grid pakka na ho toh strong asal onsets hi visual beat events;
+    // kamzor grid ko zabardasti beat claim nahi karte.
+    var beats = confidence >= 0.3 && gridBeats.length >= 4 ? gridBeats
+      : onsets.filter(function (o) { return o.strength >= 0.45; }).map(function (o) { return o.t; });
+    return { onsets: onsets, beats: beats, bpm: bpm ? Math.round(bpm * 10) / 10 : null,
+      period: period || null, confidence: Math.round(confidence * 100) / 100,
+      onsetCount: onsets.length, threshold: Math.round(threshold * 1000) / 1000,
+      method: '10ms energy+low-band+diff-flux novelty, adaptive threshold, autocorrelation tempo grid' };
+  }
+
   /* ---------- audio inspector: samples -> windows/silence/clip ---------- */
   // channels: [Float32Array,...] ya ek Float32Array; clipStart/dur seconds.
-  function analyzeAudioSamples(channels, sampleRate, clipStart, clipDur) {
+  function analyzeAudioSamples(channels, sampleRate, clipStart, clipDur, opts) {
     if (!channels) return null;
     var chans = Array.isArray(channels) ? channels : [channels];
     chans = chans.filter(function (c) { return c && c.length; });
@@ -91,7 +226,8 @@
     return { present: true, duration: avail / sampleRate, sampleRate: sampleRate,
       channels: chans.length, rms: n ? Math.sqrt(sum / n) : 0, peak: peak,
       clipRatio: n ? clipCount / n : 0, windows: windows, silenceRanges: silence,
-      clipRanges: clipWindows.map(function (w) { return { from: w.t, to: w.t + winSec }; }) };
+      clipRanges: clipWindows.map(function (w) { return { from: w.t, to: w.t + winSec }; }),
+      beatTrack: (opts && opts.beatTrack) || (opts && opts.skipBeat ? null : detectBeats(chans, sampleRate, clipStart, clipDur)) };
   }
 
   /* ---------- frame inspector: RGBA pixels -> stats/hash ---------- */
@@ -462,37 +598,88 @@
       subjective: true, problems: [] };
   }
   function judgeBeat(input, probs) {
-    var au = input.audio, words = input.words || [];
-    if (!au || !au.windows || !au.windows.length || !words.length) {
-      probs.push(problem('beat', 'minor', null, 'Beat alignment inspect nahi hua (audio windows/lyrics nahi)', 'Audio aane par Judge re-run karo', 'rerun'));
+    var au = input.audio, words = input.words || [], ed = input.editing || {};
+    if (!au || !words.length || (!au.windows && !au.beatTrack)) {
+      probs.push(problem('beat', 'minor', null, 'Beat alignment inspect nahi hua (audio/lyrics nahi)', 'Audio aane par Judge re-run karo', 'rerun'));
       return { key: 'beat', label: LABELS.beat, max: 15, score: 7.5, inspected: false,
         evidence: 'beat data inspect nahi hua', subjective: false, problems: [] };
     }
-    // Measured onset proxy: 0.25s windows me energy ka achanak badhna.
-    var onsets = [];
-    for (var i = 1; i < au.windows.length; i++) {
-      var prev = au.windows[i - 1].rms, cur = au.windows[i].rms;
-      if (cur > 0.02 && cur > prev * 1.7 && cur - prev > 0.015) onsets.push(au.windows[i].t);
+    var track = au.beatTrack || null;
+    var beats = track && track.beats ? track.beats.slice() : [];
+    var onsets = track && track.onsets ? track.onsets.map(function (o) { return o.t != null ? o.t : o; }) : [];
+    if (!track && au.windows) { // purane/manual audio object ke liye legacy proxy
+      for (var i = 1; i < au.windows.length; i++) {
+        var prev = au.windows[i - 1].rms, cur = au.windows[i].rms;
+        if (cur > 0.02 && cur > prev * 1.7 && cur - prev > 0.015) onsets.push(au.windows[i].t);
+      }
+      beats = onsets.slice();
+      track = { confidence: onsets.length ? 0.35 : 0, bpm: null, onsetCount: onsets.length,
+        method: 'legacy 0.25s RMS onset proxy' };
     }
     var starts = [], seenLine = {};
     words.forEach(function (w) { var k = w.line == null ? w.start : w.line;
       if (!seenLine[k]) { seenLine[k] = 1; starts.push(w.start); } });
-    if (!onsets.length) {
-      return { key: 'beat', label: LABELS.beat, max: 15, score: 11, inspected: true,
-        evidence: 'audio windows measured, tez onset nahi mila (slow/soft gaana ho sakta hai) — beat pass claim nahi, sirf partial credit',
+    if (!beats.length && !onsets.length) {
+      return { key: 'beat', label: LABELS.beat, max: 15, score: 9, inspected: true,
+        evidence: 'audio measured, pakka beat/onset nahi mila (slow/soft gaana ho sakta hai) — beat pass claim nahi, partial credit',
         subjective: false, problems: [] };
     }
-    var aligned = 0;
-    starts.forEach(function (st) {
-      if (onsets.some(function (o) { return Math.abs(o - st) <= 0.4; })) aligned++;
+    function nearestDist(t, arr) {
+      var best = Infinity;
+      for (var x = 0; x < arr.length; x++) best = Math.min(best, Math.abs(arr[x] - t));
+      return best;
+    }
+    function credit(d, sigma) { return isFinite(d) ? Math.exp(-Math.pow(d / sigma, 2)) : 0; }
+    // Lyric line phase: exact/downbeat full, syncopation/pickup par
+    // distance-weighted partial — purana binary ±0.4s ya toh full ya
+    // zero deta tha, jo musical gaano par galat sakht tha. Grid dense
+    // hone ka free credit rokne ke liye random-phase baseline 0.45
+    // ghata kar calibrate kiya hai (evidence me saaf hai).
+    var lyricCredits = starts.map(function (st) {
+      return Math.max(credit(nearestDist(st, beats), 0.28),
+        credit(nearestDist(st, onsets), 0.22) * 0.9);
     });
-    var ratio = starts.length ? aligned / starts.length : 0;
-    var score = 6 + ratio * 9; // line-start alignment measured hissa; baaki audio continuity
-    if (ratio < 0.25) probs.push(problem('beat', 'major', starts[0], 'Sirf ' + Math.round(ratio * 100) + '% lyric lines beat/onset ke paas shuru hoti hain', 'Segment/timing dobara sync karo', 'rebuild'));
-    else if (ratio < 0.45) probs.push(problem('beat', 'minor', null, Math.round(ratio * 100) + '% lines beat ke paas hain — beat match aur behtar ho sakta hai', 'Preview sun ke timing confirm karo', null));
+    var lyricMean = lyricCredits.length ?
+      lyricCredits.reduce(function (a, b) { return a + b; }, 0) / lyricCredits.length : 0;
+    var lyricPhase = clamp((lyricMean - 0.45) / 0.55, 0, 1);
+    var aligned = starts.filter(function (st) {
+      return nearestDist(st, beats) <= 0.22 || nearestDist(st, onsets) <= 0.18;
+    }).length;
+    // Visual beat events (rings/flash/punch/typing burst) asal editing
+    // hai: woh detected beat/onset par hain ya nahi, ye measured hai.
+    var events = ed.beatEvents || input.beatEvents || [];
+    var visualRatio = null, eventAligned = 0;
+    if (events.length) {
+      var credits = events.map(function (t) {
+        return Math.max(credit(nearestDist(t, beats), 0.16),
+          credit(nearestDist(t, onsets), 0.14));
+      });
+      visualRatio = credits.reduce(function (a, b) { return a + b; }, 0) / credits.length;
+      eventAligned = events.filter(function (t) {
+        return nearestDist(t, beats) <= 0.12 || nearestDist(t, onsets) <= 0.12;
+      }).length;
+    }
+    var confidence = clamp(track.confidence || 0, 0, 1);
+    // Documented 15: detector confidence/coverage 3 + visual beat
+    // events 7 + lyric line phase 5. Visual events na diye hon toh
+    // unke points free nahi — lyric phase se aadha hi mil sakta hai.
+    var score = confidence * 3 + lyricPhase * 5 +
+      (visualRatio == null ? lyricPhase * 3.5 : visualRatio * 7);
+    if (visualRatio != null && visualRatio < 0.45)
+      probs.push(problem('beat', 'major', events[0], 'Sirf ' + eventAligned + '/' + events.length + ' visual beat events asal beat/onset ke paas hain', 'Rebuild karo — beat rings/flash/typing burst audio beat par lagenge (same gaana)', 'rebuild'));
+    if (lyricPhase < 0.3)
+      probs.push(problem('beat', 'minor', starts[0], 'Lyric lines beat phase se door hain (' + aligned + '/' + starts.length + ' line starts beat ke paas)', 'Timing/segment check karo; gaana same rahega, lyrics zabardasti beat par nahi kheenchnge', null));
+    else if (lyricPhase < 0.55)
+      probs.push(problem('beat', 'minor', null, aligned + '/' + starts.length + ' lyric line starts beat ke paas hain — syncopation ho sakti hai', 'Preview sun ke confirm karo', null));
     return { key: 'beat', label: LABELS.beat, max: 15, score: round1(clamp(score, 0, 15)), inspected: true,
-      evidence: onsets.length + ' measured energy onsets, ' + aligned + '/' + starts.length + ' line starts ±0.4s me aligned (' + Math.round(ratio * 100) + '%)',
-      subjective: false, problems: [] };
+      evidence: (track.bpm ? track.bpm + ' BPM grid, ' : '') + (track.onsetCount || onsets.length) +
+        ' measured onsets, detector confidence ' + Math.round(confidence * 100) + '%; ' +
+        aligned + '/' + starts.length + ' lyric line starts beat ke paas, phase credit ' + Math.round(lyricPhase * 100) + '%; ' +
+        (visualRatio == null ? 'visual beat events diye nahi gaye (points free nahi mile)' :
+          eventAligned + '/' + events.length + ' visual beat events ±0.12s me, alignment ' + Math.round(visualRatio * 100) + '%') +
+        '; score = confidence3 + visual7 + lyric-phase5 (random-phase baseline calibrated)',
+      subjective: false, problems: [],
+      beatTrack: { bpm: track.bpm || null, confidence: confidence, onsetCount: track.onsetCount || onsets.length } };
   }
   function judgeEmoji(input, probs) {
     var ed = input.editing || {}, dur = input.duration || 0;
@@ -614,7 +801,7 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '100', appVersion: input.appVersion || '100', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
+      agent: 'CIPHER Quality Judge', version: '101', appVersion: input.appVersion || '101', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       ratings: { editing: editing.total, audioVideoSync: syncTotal, overall: total },
@@ -665,7 +852,7 @@
     return plan;
   }
   function reportText(r) {
-    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '100') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
+    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '101') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
     if (r.ratings) lines.push('Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · Audio-Video Sync: ' + r.ratings.audioVideoSync + '/100 · Overall: ' + r.ratings.overall + '/100');
     if (r.previousRating) lines.push('Previous ' + r.previousRating.total + '/100 → New ' + r.total + '/100 (' + (r.ratingChange >= 0 ? '+' : '') + r.ratingChange + ')');
     if (r.strengths && r.strengths.length) lines.push('Strengths: ' + r.strengths.map(function (x) { return x.label + ' ' + x.score + '/' + x.max; }).join(' · '));
@@ -692,7 +879,7 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '100', appVersion: '100', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
+    return { agent: 'CIPHER Quality Judge', version: '101', appVersion: '101', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
       phase: phase || 'pre-export', total: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
@@ -706,7 +893,7 @@
   }
 
   var api = { WEIGHTS: WEIGHTS, LABELS: LABELS, judge: judge, reportText: reportText,
-    analyzeAudioSamples: analyzeAudioSamples, analyzeFramePixels: analyzeFramePixels,
+    analyzeAudioSamples: analyzeAudioSamples, detectBeats: detectBeats, analyzeFramePixels: analyzeFramePixels,
     parseMp4: parseMp4, fmtT: fmtT, repairPlan: repairPlan, isStale: isStale, EDITING_WEIGHTS: EDITING_WEIGHTS, EDITING_LABELS: EDITING_LABELS, withDeadline: withDeadline, timeoutReport: timeoutReport };
   root.LCVQualityJudge = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;

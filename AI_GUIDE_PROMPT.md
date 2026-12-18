@@ -826,3 +826,11 @@ Overall weights 20/15/15/15/10/10/10/5 aur editing weights
 Teen ratings (Editing, Audio-Video Sync, Overall) dikhao; diagnostic
 ratings overall me dobara add mat karo. Edit par purani rating stale
 invalid karo. Below 92 sirf same-song safe repair, max 3, phir re-judge.
+
+## v101 beat tracker
+Beats hamesha asal audio se (`LCVQualityJudge.detectBeats`), lyric
+chunks se kabhi nahi jab audio ho. Judge beat score ka formula
+confidence3+visual7+lyric-phase5 mat badlo score badhane ke liye;
+misaligned par kam score sach hai. Typing burst sirf 80ms ke andar
+wale beat par snap hota hai, lyric timestamps kabhi beat ke liye
+mat kheecho. Soft gaane par beat invent mat karo.

@@ -832,7 +832,7 @@
   // Attach a per-character typing schedule to each chunk (`ct`). The renderer uses it so every
   // character of a word lands inside that word's real audio window instead of spreading characters
   // linearly across a whole phrase. `words` must be in project time (clip start already removed).
-  function attachTypingSchedule(project, words) {
+  function attachTypingSchedule(project, words, beats) {
     if (!project || !project.lines || !words || !words.length) return project;
     for (const line of project.lines) {
       if (line.blank || !line.chunks) continue;
@@ -856,9 +856,20 @@
           const w = words[a + k], tok = toks[k];
           if (!w || !isFinite(w.start) || !isFinite(w.end)) { ok = false; break; }
           const len = tok.e - tok.s, d = Math.max(0.05, w.end - w.start);
-          // v80 burst: pura word sung time +0.15s ke andar visible
-          const burst = Math.min(d, Math.max(0.08, Math.min(0.15, d * 0.5)));
-          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + burst * j / Math.max(1, len);
+          // v80 burst: pura word sung time +0.15s ke andar visible.
+          // v101: asal audio beat word start ke 80ms ke andar aage ho
+          // toh typing burst wahi se shuru (lyric timestamp nahi
+          // badla, word phir bhi usi window me pura visible).
+          let burstStart = w.start;
+          if (beats && beats.length) {
+            for (const bt of beats) {
+              if (bt >= w.start && bt <= w.start + 0.08 && bt < w.end) { burstStart = bt; break; }
+              if (bt > w.start + 0.08) break;
+            }
+          }
+          const burst = Math.min(Math.max(0.04, w.end - burstStart),
+            Math.max(0.08, Math.min(0.15, d * 0.5)));
+          for (let j = 0; j < len; j++) times[tok.s + j] = burstStart + burst * j / Math.max(1, len);
         }
         if (!ok) continue;
         // spaces/punctuation between words appear together with the next word

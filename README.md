@@ -655,3 +655,13 @@ Overall = AudioSync20+Effects15+Beat15+Visual15+Emoji10+Lyrics10+
 Transitions10+Rendering5. Editing Quality aur Audio-Video Sync
 alag diagnostic ratings hain, overall me double-count nahi hoti.
 92+ READY sirf final file verified hone par; projected score par nahi.
+
+## v101 Beat tracker
+Visual beats ab lyric chunks se nahi, asal audio se aate hain:
+10ms energy + low-band (kick/bass) + diff-flux onset novelty,
+adaptive threshold, autocorrelation tempo grid. Beat rings/flash/
+punch aur typing burst (80ms ke andar ho toh) audio beat par lagte
+hain, lyric timestamps nahi badalte. Judge beat score =
+detector confidence 3 + visual beat events 7 + lyric line phase 5,
+distance-weighted aur random-phase baseline calibrated — score
+fake nahi badhta, misaligned events par sach me kam aata hai.

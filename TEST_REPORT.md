@@ -129,3 +129,17 @@ Existing checks bhi final run me chalaye gaye (parent report me asal
 numbers). Unverified: live v100 badge/look, asal browser trending+
 Judge auto score, asal MP4 export final 92+, mobile device,
 heard-audio vocal sync.
+
+## v101 — beat tracker local verification
+`tools/v101_check.js` 14/14 PASS: compressed synthetic 120 BPM
+detected (confidence 0.75), grid kick phase par (offbeat nahi),
+80 BPM detected, soft gaane par fake beat nahi, aligned beat
+14.3/15, misaligned (beat/hat ke beech) 10.3/15, syncopation
+12.7/15 partial, visual events na hon toh 10.8/15 (points free
+nahi), typing burst beat snap <=80ms, door beat par delay nahi.
+Existing saare checks PASS (audio_load, consolidation 32/32,
+editor_design 45/45, filters 32, music_sync 46/46, quality_judge
+36/36, reel1000 1000/1000, spelling, trending, v96 43/43,
+v97 17/17, v98 41/41, v99 20/20, v100 16/16, writing_visible
+v101), saari JS node --check pass. Unverified: live v101 badge,
+asal gaane par beat score (91.9 wala case), mobile, heard sync.
