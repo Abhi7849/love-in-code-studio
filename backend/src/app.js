@@ -43,6 +43,7 @@ function createRoutes({ config, store, authenticate }) {
   const routes = [];
   const add = (method, pattern, handler, auth = true) => routes.push({ method, parts: pattern.split('/').filter(Boolean), handler, auth });
 
+  add('GET', '/', async () => ({ status: 200, json: { ok: true, service: 'love-in-code-studio-backend', store: store.kind, supabaseConfigured: config.supabaseConfigured, endpoints: ['/health', '/health/ready', '/api/public-config'] } }), false);
   add('GET', '/health', async () => ({ status: 200, json: { ok: true, service: 'love-in-code-studio-backend', store: store.kind, supabaseConfigured: config.supabaseConfigured } }), false);
   add('GET', '/health/ready', async () => { const h = await store.health(); return { status: h.ok ? 200 : 503, json: h }; }, false);
   // Publishable config only: anon key RLS ke saath public hai by design.
