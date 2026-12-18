@@ -17,7 +17,7 @@ const STR = {
     h_timing: 'Timing', m_tap: 'Tap along', m_tap2: 'Most accurate', m_auto: 'Auto', m_auto2: 'AI, experimental', m_even: 'Even', m_even2: 'Rough, instant',
     l_shift: 'Shift all timing', tapstart: 'Start tapping to the song',
     h_prev: 'Video', pv_empty: '🎵',
-    play: 'Play', pause: 'Pause', make: 'Create MP4', cancel: 'Cancel', l_audio: 'Include the song audio in the video',
+    play: 'Play', pause: 'Pause', make: 'Create MP4', cancel: 'Cancel', dlcancel: '✖ Cancel download', dlcanceling: 'Canceling download…', l_audio: 'Include the song audio in the video',
     dl: 'Download MP4', share: 'Share / save', foot: '',
     songinfo: (n, d) => `${n} · ${d}`, noaudio: 'Could not read this audio file. Try mp3 or m4a.', needsong: 'Choose an audio file first.',
     tapttl: 'Tap when each line starts', tapundo: 'Undo', tapclose: 'Done', taphint: 'The song plays. Tap the big button (or press Space) the moment each highlighted line begins being sung.',
@@ -58,7 +58,7 @@ const STR = {
     h_timing: 'Timing', m_tap: 'Tap karo', m_tap2: 'Sabse sahi', m_auto: 'Auto (Whisper)', m_auto2: 'AI sync', m_even: 'Barabar baanto', m_even2: 'Jaldi, rough',
     l_shift: 'Saari timing shift karo', tapstart: 'Gaane ke saath tap shuru karo',
     h_prev: 'Video', pv_empty: '🎵',
-    play: 'Play', pause: 'Pause', make: 'MP4 banao', cancel: 'Cancel', l_audio: 'Video me gaane ki awaaz bhi daalo',
+    play: 'Play', pause: 'Pause', make: 'MP4 banao', cancel: 'Cancel', dlcancel: '✖ Download cancel karo', dlcanceling: 'Download cancel ho raha hai…', l_audio: 'Video me gaane ki awaaz bhi daalo',
     dl: 'MP4 download karo', share: 'Share / save karo', foot: '',
     songinfo: (n, d) => `${n} · ${d}`, noaudio: 'Ye audio file padh nahi paya. mp3 ya m4a try karo.', needsong: 'Pehle gaana chuno.',
     tapttl: 'Har line start hote hi tap karo', tapundo: 'Undo', tapclose: 'Ho gaya', taphint: 'Gaana bajega. Jaise hi highlighted line gaana shuru ho, bada button tap karo (ya Space dabao).',
@@ -99,7 +99,7 @@ const STR = {
     h_timing: 'Timing', m_tap: 'Ketuk', m_tap2: 'Paling akurat', m_auto: 'Otomatis', m_auto2: 'AI, eksperimental', m_even: 'Rata', m_even2: 'Kasar, instan',
     l_shift: 'Geser semua timing', tapstart: 'Mulai mengetuk mengikuti lagu',
     h_prev: 'Video', pv_empty: '🎵',
-    play: 'Putar', pause: 'Jeda', make: 'Buat MP4', cancel: 'Batal', l_audio: 'Sertakan audio lagu di video',
+    play: 'Putar', pause: 'Jeda', make: 'Buat MP4', cancel: 'Batal', dlcancel: '✖ Batalkan unduhan', dlcanceling: 'Membatalkan unduhan…', l_audio: 'Sertakan audio lagu di video',
     dl: 'Unduh MP4', share: 'Bagikan / simpan', foot: '',
     songinfo: (n, d) => `${n} · ${d}`, noaudio: 'File audio tidak bisa dibaca. Coba mp3 atau m4a.', needsong: 'Pilih file audio dulu.',
     tapttl: 'Ketuk saat tiap baris mulai', tapundo: 'Batal', tapclose: 'Selesai', taphint: 'Lagu diputar. Ketuk tombol besar (atau tekan Spasi) tepat saat baris yang disorot mulai dinyanyikan.',
@@ -149,7 +149,7 @@ function localStorageGet(k) { try { return localStorage.getItem(k); } catch (e) 
 function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
-const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
+const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, styleManual: false, songKey: '', clipResetPending: false, exporting: false, mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
             start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, codeLang: 'python', bubbleOn: localStorageGet('lcv_bubble_emoji') === '1', bubbleManual: localStorageGet('lcv_bubble_emoji') !== null, fxManual: false, fxAuto: '', pickedStart: false, trendingPart: false, trendingPending: false, trendingSeg: null, trendingSegKey: '', projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -178,7 +178,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.classList.toggle('on'
   $('lyrics').placeholder = T('ph_lyrics'); setLabel('tapstart', T('tapstart')); setLabel('asrgo', asrBusy ? T('cancel') : T('asrgo'));
   setLabel('play', S.playing === 'play' ? T('pause') : T('play'));
   $('play').classList.toggle('is-playing', S.playing === 'play');
-  setLabel('make', T('make')); setLabel('cancel', T('cancel'));
+  setLabel('make', T('make')); if (!S.exporting) setLabel('cancel', T('dlcancel') || T('cancel'));
   setLabel('dl', T('dl')); setLabel('share', T('share')); setLabel('pickmp3', T('pickmp3'));
   $('tapttl').textContent = T('tapttl'); setLabel('tapundo', T('tapundo')); setLabel('tapclose', T('tapclose'));
   $('taphint').textContent = T('taphint'); setLabel('tapbtn', T('tapbtn'));
@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=78'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=79'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -213,7 +213,7 @@ async function loadPresets() {
     const nm = document.createElement('span'); nm.className = 'chip-name'; nm.textContent = name;
     const nt = document.createElement('span'); nt.className = 'chip-note'; nt.textContent = note;
     tx.append(nm, nt); b.append(sw, tx);
-    b.addEventListener('click', () => { S.preset = n; S.presetPicked = true; S.moodManual = true; moodStatus('✋ Tumne khud look chuna — mood auto band'); markPreset(); rebuild(); });
+    b.addEventListener('click', () => { S.preset = n; S.presetPicked = true; S.moodManual = true; S.styleManual = true; moodStatus('✋ Tumne khud look chuna — mood auto band'); markPreset(); rebuild(); });
     box.appendChild(b);
   });
   markPreset();
@@ -246,9 +246,11 @@ function bestEffectsFor(mood) {
 }
 function applyBestEffects(mood, opts) {
   opts = opts || {};
-  if (S.moodManual && !opts.force) return null;
+  if ((S.moodManual || S.styleManual) && !opts.force) return null;
   const fx = bestEffectsFor(mood || S.mood);
-  if (!opts.keepLook && S.preset !== fx.preset) { S.preset = fx.preset; S.presetPicked = true; markPreset(); }
+  // v79: user ka khud chuna style kabhi auto-override nahi hoga — force
+  // (quality loop / edit director) bhi nahi. Manual choice hamesha jeetegi.
+  if (!opts.keepLook && !S.styleManual && S.preset !== fx.preset) { S.preset = fx.preset; S.presetPicked = true; markPreset(); }
   if (!S.fxManual || opts.force) {
     if ($('fxparticles')) $('fxparticles').checked = fx.particles;
     if ($('fxtyping')) $('fxtyping').checked = fx.typingSound;
@@ -259,7 +261,8 @@ function applyBestEffects(mood, opts) {
   return fx;
 }
 function autoMoodLook(){
-  if(S.moodManual || !window.SongMood) return;
+  if(!window.SongMood) return;
+  if(S.moodManual || S.styleManual){ showTrendSuggestion(); return; } // v79 manual style jeetega, trend Lagao ke saath suggest hoga
   const text=[$('songname')&&$('songname').value,$('title')&&$('title').value,$('lyrics')&&$('lyrics').value].join(' ');
   if(text.trim().length<4) return;
   const m=SongMood.detect(text); S.mood=m.mood;
@@ -306,7 +309,7 @@ function showTrendSuggestion() {
 }
 if ($('trendapply')) $('trendapply').addEventListener('click', () => {
   if (!trendSuggestion) return;
-  S.preset = trendSuggestion.preset; S.presetPicked = true; S.moodManual = false;
+  S.preset = trendSuggestion.preset; S.presetPicked = true; S.moodManual = true; S.styleManual = true; // v79 Lagao bhi user ki choice hai
   markPreset(); rebuild(); showTrendSuggestion();
 });
 if ($('trenddismiss')) $('trenddismiss').addEventListener('click', () => {
@@ -314,6 +317,7 @@ if ($('trenddismiss')) $('trenddismiss').addEventListener('click', () => {
   $('trendmsg').hidden = true;
 });
 window.__lcvTrendPick = trendPick;
+window.__lcvStyleState = () => ({ preset: S.preset, styleManual: !!S.styleManual, moodManual: !!S.moodManual });
 loadTrends(); // app khulte hi fresh trend config
 let moodTimer=null;
 function scheduleMood(){ clearTimeout(moodTimer); moodTimer=setTimeout(autoMoodLook,500); }
@@ -448,7 +452,7 @@ async function loadAudioFile(f) {
   S.len = Math.max(10, wantLen);
   // v40: lyrics pehle select hue (synced best clip S.start par hai) toh mp3
   // load par start 0 par reset mat karo — warna audio shuru se, lyrics beech se.
-  const keepStart = (syncedTiming || S.pickedStart) ? S.start : null;
+  const keepStart = ((syncedTiming && !S.clipResetPending) || S.pickedStart) ? S.start : null; // v79 naya gaana purana start nahi lega
   if (!S.pickedStart) S.pickedStart = false; // v42 user ka chuna hissa mp3 load par bhi wahi
   S.start = S.durMode === 'full' ? 0
     : keepStart != null ? Math.max(0, Math.min(keepStart, Math.max(0, S.songDur - S.len)))
@@ -1277,7 +1281,16 @@ function setLyrics(text, sourceName, syncedText, songDuration) {
   $('lyrics').value = shown;
   if (sourceName) $('songname').value = sourceName;
   updateLyrNums(); updateLyrInfo(); S.taps = []; clearAsrResult();
-  if (S.trendingPart) applyTrendingSegment(); // v74 lyrics aate hi trending lambai
+  if (S.clipResetPending && !S.trendingPart && S.durMode !== 'full') {
+    // v79 naya gaana: is gaane ka best/trending hissa khud lagega,
+    // purane gaane ka start kabhi nahi. Synced na ho toh shuru se.
+    S.start = (syncedTiming && window.SyncedLyrics && SyncedLyrics.bestClipStart)
+      ? SyncedLyrics.bestClipStart(syncedTiming.lines, S.len, knownSongDur()) : 0;
+    S.pickedStart = false; S.clipResetPending = false;
+    if ($('start')) $('start').value = S.start;
+    updateRanges();
+  }
+  if (S.trendingPart) { applyTrendingSegment(); S.clipResetPending = false; } // v74 lyrics aate hi trending lambai
   rebuild(); scheduleAuto();
 }
 function updateLyrNums() {
@@ -1883,7 +1896,7 @@ async function autoFetchAudio(song, videoId) {
 // v72: export se pehle audio pakka karo. Awaaz wala option on hai toh
 // silent video kabhi nahi banega — pehle audio ka wait + retry hoga,
 // phir bhi na aaye toh export rukega aur wajah saaf dikhegi.
-async function ensureAudioForExport() {
+async function ensureAudioForExport(signal) {
   if (!$('inclaudio').checked) return true; // user ne khud awaaz band ki hai
   if (S.buf) return true;
   const id = ytVideoId(($('yturl') && $('yturl').value) || '') || ytLastId || '';
@@ -1895,11 +1908,14 @@ async function ensureAudioForExport() {
   if (id) {
     const song = ytSelectedSong || { title: S.songTitle || ($('songname') && $('songname').value) || 'song' };
     for (let round = 1; round <= 2 && !S.buf; round++) {
+      if (signal && signal.aborted) return false; // v79 download cancel
       $('expmsg').textContent = '🎵 Gaane ki awaaz la raha hu… (try ' + round + '/2)';
       await autoFetchAudio(song, id).catch(() => false);
     }
+    if (signal && signal.aborted) return false;
   }
   if (S.buf) return true;
+  if (signal && signal.aborted) return false; // cancel par silent wala error nahi
   $('expmsg').className = 'hint err';
   $('expmsg').textContent = '🔇 Awaaz nahi aayi, isliye video nahi banaya (silent video galat hota). Gaana dobara select karo ya mp3 chuno — ya awaaz wala option band karke bina awaaz banao.';
   $('exppct').textContent = '0%'; $('expbar').style.width = '0%';
@@ -2459,10 +2475,28 @@ function autoDuet(artist, lyrics) {
   if (!S.duetManual && duetDetect(artist, lyrics)) S.duetOn = true;
   markDuetBtn();
 }
+function resetClipForNewSong(hit) {
+  // v79: naya gaana = naya hissa. Purane gaane ka clip (jaise 2:23-2:53)
+  // naye gaane par carry nahi hoga — preview blank pad jata tha.
+  const key = ((hit && hit.artistName) || '') + '|' + ((hit && hit.trackName) || '');
+  const norm = key.toLowerCase().replace(/[^a-z0-9|]+/g, ' ').trim();
+  if (norm && S.songKey === norm) return false;
+  S.songKey = norm;
+  S.pickedStart = false; S.trendingSeg = null; S.trendingSegKey = '';
+  if (S.durMode === 'custom' && !S.trendingPart) { S.durMode = '30'; S.len = 30; }
+  if (S.durMode !== 'full') S.len = +(S.durMode || 30) || 30;
+  S.start = 0; S.taps = []; S.clipResetPending = true;
+  clearAsrResult(); autoHash = '';
+  if ($('start')) $('start').value = S.start;
+  if ($('len')) $('len').value = S.len;
+  return true;
+}
+window.__lcvResetClip = resetClipForNewSong;
 function pickSuggestion(hit) {
   // v74: trending button se aaya pick hi trending-duration rakhega;
   // khud search/recent se chuna gaana purana trending mode nahi lega.
   if (S.trendingPending) S.trendingPending = false; else clearTrendingPart();
+  resetClipForNewSong(hit); // v79 purana clip naye gaane par nahi
   const cleanTrack = cleanTrackName(hit.trackName) || hit.trackName || '';
   const title = [hit.artistName, cleanTrack].filter(Boolean).join(' - ');
   const plain = hit.plainLyrics || String(hit.syncedLyrics || '').replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
@@ -2688,7 +2722,7 @@ const TEMPLATES = {
 };
 document.querySelectorAll('#templates button').forEach((b) => b.addEventListener('click', () => {
   const t = TEMPLATES[b.dataset.tpl]; if (!t) return;
-  S.preset = t.preset; S.presetPicked = true; S.moodManual = true; if (b.dataset.tpl === 'trend') setCodeLang('python', false);
+  S.preset = t.preset; S.presetPicked = true; S.moodManual = true; S.styleManual = true; if (b.dataset.tpl === 'trend') setCodeLang('python', false);
   $('fxparticles').checked = t.particles;
   if (t.clearFx) { $('intro').value = ''; $('outro').value = ''; $('wm').value = ''; }
   if (t.intro && !$('intro').value) $('intro').value = t.intro;
@@ -3109,20 +3143,43 @@ function autoDownload(a) {
   try { a.click(); return true; } catch (e) { return false; }
 }
 if ($('pickmp3')) $('pickmp3').addEventListener('click', () => { const f = $('file'); if (f) f.click(); });
+// v79 download cancel: export ke har phase (audio wait + render) me
+// saaf Cancel button dikhega. Cancel = render rukega, partial download
+// nahi hoga, UI ready state par wapas, dobara export chalega.
+function exportUiBusy(busy) {
+  S.exporting = !!busy;
+  const c = $('cancel');
+  if (c) { c.hidden = !busy; c.disabled = false; setLabel('cancel', T('dlcancel') || T('cancel')); }
+  if (busy) { $('result').hidden = true; $('expbox').hidden = false; $('make').disabled = true; }
+}
+function exportCanceledUi() {
+  $('expbox').hidden = false; $('result').hidden = true;
+  $('expmsg').className = 'hint'; $('expmsg').textContent = T('aborted');
+  $('exppct').textContent = '0%'; $('expbar').style.width = '0%';
+}
+window.__lcvExportState = () => ({ exporting: !!S.exporting, aborted: !!(S.abort && S.abort.signal.aborted) });
 $('make').addEventListener('click', async () => {
+  if (S.exporting) return;
   stopAll();
+  S.abort = new AbortController(); exportUiBusy(true);
+  const doneExport = () => { exportUiBusy(false); S.abort = null; $('make').disabled = !S.project; };
   // v72: awaaz on hai toh pehle audio pakka — silent video kabhi nahi
-  if (!(await ensureAudioForExport())) return;
+  if (!(await ensureAudioForExport(S.abort.signal))) {
+    if (S.abort.signal.aborted) exportCanceledUi();
+    doneExport(); return;
+  }
+  if (S.abort.signal.aborted) { exportCanceledUi(); doneExport(); return; }
   updateRanges(); // sliders/waveform ki latest value hi sach hai
   // v40: export se pehle synced timing exact chune hue hisse par fresh
   // rebuild karo (purana clip project kabhi export nahi hoga).
   if (S.method === 'auto' && $('lyrics').value.trim()) trySyncedTiming();
   if (S.method === 'auto' && S.buf && $('lyrics').value.trim() && !S.asrRel) {
-    scheduleAuto(); toast('⏳ Lyrics timing match ho raha hai, phir download dabao'); return;
+    scheduleAuto(); toast('⏳ Lyrics timing match ho raha hai, phir download dabao');
+    $('expbox').hidden = true; doneExport(); return;
   }
   if (!S.project || S.project.duration !== S.len || S.projectStart !== S.start || S.projectLen !== S.len || (S.project.audio && S.project.audio.start !== S.start)) rebuild();
-  if (!S.project) { toast('⚠️ Pehle lyrics daalo, phir video banao'); return; }
-  S.abort = new AbortController(); $('result').hidden = true; $('expbox').hidden = false; $('make').disabled = true;
+  if (!S.project) { toast('⚠️ Pehle lyrics daalo, phir video banao'); $('expbox').hidden = true; doneExport(); return; }
+  $('result').hidden = true; $('expbox').hidden = false; $('make').disabled = true;
   $('expmsg').className = 'hint'; $('expmsg').textContent = '⏳ Video ban raha hai…'; $('expbar').style.width = '1%'; $('exppct').textContent = '1%'; $('expbox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   let lock = null; try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ }
   const t0 = performance.now();
@@ -3139,6 +3196,7 @@ $('make').addEventListener('click', async () => {
         const el = (performance.now() - t0) / 1000; $('expmsg').textContent = T('exp', p) + (p > 0.05 ? ` · ~${Math.max(0, Math.round(el / p - el))} s` : '');
       }
     });
+    if (S.abort && S.abort.signal.aborted) throw new Error('ABORTED'); // cancel ke baad download nahi
     if (S.outUrl) URL.revokeObjectURL(S.outUrl);
     S.outUrl = URL.createObjectURL(r.blob); $('outv').src = S.outUrl;
     const name = (($('title').value || 'lyric-code-video').replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '') || 'lyric-code-video') + '-' + S.preset + '.mp4';
@@ -3154,13 +3212,20 @@ $('make').addEventListener('click', async () => {
       + (!r.hasAudio && !S.buf ? ' · ' + T('needmp3') : (inc && !r.hasAudio ? ' · ' + T('capnoaac') : ''))
       + (r.hasAudio ? ' ' + T('resaudio') : '');
   } catch (err) {
-    $('expbox').hidden = false;
-    $('expmsg').className = 'hint err';
-    $('expmsg').textContent = err && err.message === 'ABORTED' ? T('aborted') : T('expfail') + (err && err.message === 'NO_H264' ? T('capnoh264') : (err && err.message || err));
-    console.error(err);
-  } finally { if (lock) try { lock.release(); } catch (e) { /* ignore */ } mount(); $('make').disabled = !S.project; updateStepStates(); }
+    if (err && err.message === 'ABORTED') exportCanceledUi(); // partial download nahi, result band
+    else {
+      $('expbox').hidden = false;
+      $('expmsg').className = 'hint err';
+      $('expmsg').textContent = T('expfail') + (err && err.message === 'NO_H264' ? T('capnoh264') : (err && err.message || err));
+      console.error(err);
+    }
+  } finally { if (lock) try { lock.release(); } catch (e) { /* ignore */ } mount(); doneExport(); updateStepStates(); }
 });
-$('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
+$('cancel').addEventListener('click', () => {
+  if (!S.exporting || !S.abort || S.abort.signal.aborted) return;
+  setLabel('cancel', T('dlcanceling') || T('asrcancel')); $('cancel').disabled = true;
+  S.abort.abort(); // exporter har frame par check karta hai, turant rukega
+});
 
 // ---- Step 5 style variants: edit pasand nahi toh 5 style, jo achha wahi download ----
 const VARIANTS = [
@@ -3173,7 +3238,7 @@ const VARIANTS = [
 let variantIdx = 0;
 function selectVariant(v, download) {
   const btn = document.querySelector('#templates button[data-tpl="' + v.tpl + '"]');
-  if (btn) btn.click(); else { S.preset = v.preset; S.presetPicked = true; S.moodManual = true; markPreset(); rebuild(); }
+  if (btn) btn.click(); else { S.preset = v.preset; S.presetPicked = true; S.moodManual = true; S.styleManual = true; markPreset(); rebuild(); }
   variantIdx = VARIANTS.indexOf(v);
   document.querySelectorAll('.variant-card').forEach((c) => c.classList.toggle('on', c.dataset.preset === v.preset));
   const msg = $('variantmsg');
@@ -4148,7 +4213,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '78';
+  var APP_VERSION = '79';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -4242,7 +4307,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=78', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=79', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
