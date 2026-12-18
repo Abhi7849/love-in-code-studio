@@ -6,8 +6,8 @@ const Core = require(path.join(root, 'lcv-core.js'));
 let pass = 0, fail = 0; const t = (n, c) => { if (c) pass++; else { fail++; console.log('FAIL', n); } };
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('app.js'), index = read('index.html'), sw = read('sw.js'), ver = JSON.parse(read('version.json'));
-t('version 101', ver.version === '101' && app.includes("APP_VERSION = '101'") &&
-  sw.includes('cache-v101') && index.includes('app.js?v=101'));
+t('version 101', ver.version === '102' && app.includes("APP_VERSION = '102'") &&
+  sw.includes('cache-v102') && index.includes('app.js?v=102'));
 
 // Compressed synthetic gaana: kick halka, hat tez — purana 1.7x RMS
 // threshold kick miss karke offbeat pakadta tha.

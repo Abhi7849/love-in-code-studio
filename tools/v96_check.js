@@ -11,11 +11,11 @@ const index = read('index.html'), app = read('app.js'), css = read('studio.css')
   exp = read('exporter.js'), sw = read('sw.js'), ver = JSON.parse(read('version.json'));
 
 // version
-t('version 96', ver.version === '101');
-t('badge v101', index.includes('id="appversion"') && index.includes('>v101<'));
-t('assets ?v=101', (index.match(/\?v=101/g) || []).length >= 10 && !index.includes('?v=97'));
-t('sw cache v97', sw.includes('love-in-code-cache-v101') && !sw.includes('?v=95'));
-t('app version 96', app.includes("APP_VERSION = '101'"));
+t('version 96', ver.version === '102');
+t('badge v102', index.includes('id="appversion"') && index.includes('>v102<'));
+t('assets ?v=102', (index.match(/\?v=102/g) || []).length >= 10 && !index.includes('?v=97'));
+t('sw cache v97', sw.includes('love-in-code-cache-v102') && !sw.includes('?v=95'));
+t('app version 96', app.includes("APP_VERSION = '102'"));
 
 // compact agents
 const names = ['Solver','Checker/Verify','Research','Coding','Best Editing','Memory','Planner','Browser','Design','Data','Voice','Auto Improve','Reel/Social'];

@@ -53,8 +53,8 @@ const app = read('app.js'), index = read('index.html'), css = read('studio.css')
   t('fullscreen real', /requestFullscreen/.test(app));
 
   // Preserve + version
-  t('version 99', /"version": ?"101"/.test(ver) && /APP_VERSION = '101'/.test(app) && /cache-v101/.test(sw));
-  t('index v99 refs', (index.match(/\?v=101/g) || []).length >= 15 && !/\?v=94/.test(index));
+  t('version 99', /"version": ?"102"/.test(ver) && /APP_VERSION = '102'/.test(app) && /cache-v102/.test(sw));
+  t('index v99 refs', (index.match(/\?v=102/g) || []).length >= 15 && !/\?v=94/.test(index));
   t('keys store untouched name', /lcv_api_keys_v1/.test(app));
   t('desktop default preserved', /data-layout="desktop"/.test(index));
   t('bubble off default preserved', /Bubble emoji: Off/.test(index));
