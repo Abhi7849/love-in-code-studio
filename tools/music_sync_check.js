@@ -132,8 +132,8 @@ const d = MS.diagnostics({ title: 'Perfect', artist: 'Ed Sheeran',
   autoOffset: 0.5, manualOffset: 1, firstWordAt: 1.2 });
 ok('diagnostics total offset', d.totalOffset === 1.5 && /line-level/.test(d.text) &&
   /fake 100% nahi/.test(d.text));
-ok('timing kinds honest', MS.timingKind('synced') === 'line-level' &&
-  MS.timingKind('even') === 'estimated' && MS.timingKind('asr') === 'word-estimated');
+ok('timing kinds honest', MS.timingKind('synced') === 'line-level+interpolated-words' &&
+  MS.timingKind('even') === 'estimated-unverified' && MS.timingKind('asr') === 'estimated-unverified');
 
 console.log(`music_sync_check: ${pass}/${pass + fail} PASS`);
 process.exit(fail ? 1 : 0);

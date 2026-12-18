@@ -5,7 +5,7 @@ t('version 103',ver.version==='103'&&app.includes("APP_VERSION = '103'")&&sw.inc
 const words=Array.from({length:20},(_,i)=>({w:'w'+i,start:i,end:i+.8,line:Math.floor(i/5)}));
 const win=Array.from({length:100},()=>({rms:.5}));
 let v=M.validateLyricsAudio({words,identity:{confidence:95,verdict:'accept'},timingSource:'synced',audio:{windows:win},duration:20});
-t('verified lyrics',v.status==='VERIFIED'&&v.hardCap===100&&v.segments.length===4);
+t('v105 metadata-only UNVERIFIED (purana VERIFIED assertion obsolete tha)',v.status==='UNVERIFIED'&&v.hardCap===89&&v.segments.length===4);
 v=M.validateLyricsAudio({words,identity:{confidence:30,verdict:'reject'},timingSource:'synced',audio:{windows:win}});
 t('wrong song FAILED cap',v.status==='FAILED'&&v.wrongSong&&v.hardCap<92);
 v=M.validateLyricsAudio({words,identity:null,timingSource:'even',audio:{windows:win}});

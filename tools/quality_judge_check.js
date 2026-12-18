@@ -56,6 +56,7 @@ function goodInput() {
     editing: { preset:'trend', moodMatch:true, effectsCount:3, emojiOn:false, beatEvents: goodAudio().beatTrack.beats },
     frames: goodFrames(), text: { expected: 40, rendered: 40, uncertain: 0, garbled: 0 },
     layout: { longLines: 0, overflowLines: 0, minFontPx: 40 },
+    lyricsValidation: { status:'VERIFIED', verified:true, hardCap:100, confidence:95, issues:[], evidence:'synthetic fixture' },
     exportInfo: { blobSize: 3 * 1048576, type: 'video/mp4', mp4,
       probe: { playable: true, duration: 30, videoWidth: 1920, videoHeight: 1080 } } };
 }
