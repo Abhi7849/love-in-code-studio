@@ -1,3 +1,8 @@
+# Test Report — v99 r-fix + emoji pack (local)
+
+`tools/v99_check.js` runtime smoke placeholder+report (r error nahi), emoji 12 categories/mood/licence/dedupe, screenshots PNG, version/assets/bubble Off/keys. Existing checks neeche.
+Unverified: live v99 browser/trending/Judge, heard sync, mobile.
+
 # Test Report — v98 bada preview + improvement + auto Judge (local)
 
 `tools/v98_check.js` 41/41 PASS: version/assets/badge v98, preview

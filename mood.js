@@ -85,8 +85,11 @@
     let last = -10, idx = 0;
     const add = (t, word) => {
       const slot = SLOTS[idx % SLOTS.length];
+      const packed = root.LCVEmojiPack ? root.LCVEmojiPack.pick(mood, word, idx) : null;
       pops.push({
-        t: +t.toFixed(3), dur: 3.0, emoji: emojiForWord(word, mood, idx), word,
+        t: +t.toFixed(3), dur: 3.0, emoji: packed ? packed.emoji : emojiForWord(word, mood, idx), word,
+        category: packed ? packed.category : mood,
+        intensity: packed ? packed.intensity : 'medium',
         x: +(slot.x + (rand(idx * 3 + 1) - 0.5) * 0.05).toFixed(3),
         y: +(slot.y + (rand(idx * 3 + 2) - 0.5) * 0.05).toFixed(3),
         size: +(0.13 + rand(idx * 3 + 3) * 0.045).toFixed(3),

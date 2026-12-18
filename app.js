@@ -306,7 +306,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=98'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=99'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3367,7 +3367,7 @@ function rebuild() {
   mount(); updateTimeMsg(); updateStepStates(); updateFilePrev(); if (typeof renderLineTap === 'function') renderLineTap();
   $('durt').textContent = fmt(S.project ? S.project.duration : S.len);
   fillRange($('scrub')); if (typeof renderTimeline === 'function') renderTimeline();
-  if (typeof scheduleAutoJudge === 'function') scheduleAutoJudge(); // v98 video bante hi Judge auto
+  if (typeof scheduleAutoJudge === 'function') scheduleAutoJudge(); // v99 video bante hi Judge auto
 }
 function updateStepStates() {
   const lines = LCVCore.linesOf($('lyrics').value, true);
@@ -3816,6 +3816,37 @@ function renderJudgePlaceholder(msg) {
   head.append(title, score); box.appendChild(head);
   const p = document.createElement('p'); p.className = 'judge-honest'; p.textContent = msg;
   box.appendChild(p);
+  const actions = document.createElement('div'); actions.className = 'judge-actions';
+  const rerun = document.createElement('button');
+  rerun.type = 'button'; rerun.className = 'btn ghost'; rerun.dataset.judgeAction = 'rerun';
+  rerun.textContent = '🔁 Judge re-run';
+  actions.appendChild(rerun); box.appendChild(actions);
+}
+function renderJudgeReport(r) {
+  const box = $('judgereport'); if (!box || !r) return;
+  box.hidden = false; box.textContent = ''; box.classList.toggle('judge-timeout', !!r.timeout); // v97 rating ON, purana score clear
+  const head = document.createElement('div'); head.className = 'judge-head';
+  const title = document.createElement('b');
+  title.textContent = '⚖️ Quality Judge (' + (r.phase === 'post-export' ? 'final file' : 'export se pehle') + ') — ' + r.decision;
+  const score = document.createElement('span'); score.className = 'judge-score';
+  score.textContent = r.total == null ? 'timeout' : r.total + '/100';
+  head.append(title, score); box.appendChild(head);
+  const cats = document.createElement('div'); cats.className = 'judge-cats';
+  for (const c of r.categories) {
+    const d = document.createElement('div');
+    d.textContent = c.label + ': ' + c.score + '/' + c.max + (c.inspected ? '' : ' (inspect nahi)');
+    cats.appendChild(d);
+  }
+  box.appendChild(cats);
+  if (r.problems.length) {
+    const ul = document.createElement('ul');
+    for (const p of r.problems) {
+      const li = document.createElement('li');
+      li.textContent = '[' + p.severity + '] ' + (p.atLabel ? p.atLabel + ' ' : '') + p.what + (p.fix ? ' → ' + p.fix : '');
+      ul.appendChild(li);
+    }
+    box.appendChild(ul);
+  }
   // v98 downrating improvement option: 92 se neeche kamzoriyan +
   // safe auto-fix (same gaana) + original -> final score saaf.
   if (r.total != null && r.total < 92 && S.judgeOriginalScore == null) S.judgeOriginalScore = r.total;
@@ -3853,37 +3884,6 @@ function renderJudgePlaceholder(msg) {
       card.appendChild(note);
     }
     box.appendChild(card);
-  }
-  const actions = document.createElement('div'); actions.className = 'judge-actions';
-  const rerun = document.createElement('button');
-  rerun.type = 'button'; rerun.className = 'btn ghost'; rerun.dataset.judgeAction = 'rerun';
-  rerun.textContent = '🔁 Judge re-run';
-  actions.appendChild(rerun); box.appendChild(actions);
-}
-function renderJudgeReport(r) {
-  const box = $('judgereport'); if (!box || !r) return;
-  box.hidden = false; box.textContent = ''; box.classList.toggle('judge-timeout', !!r.timeout); // v97 rating ON, purana score clear
-  const head = document.createElement('div'); head.className = 'judge-head';
-  const title = document.createElement('b');
-  title.textContent = '⚖️ Quality Judge (' + (r.phase === 'post-export' ? 'final file' : 'export se pehle') + ') — ' + r.decision;
-  const score = document.createElement('span'); score.className = 'judge-score';
-  score.textContent = r.total == null ? 'timeout' : r.total + '/100';
-  head.append(title, score); box.appendChild(head);
-  const cats = document.createElement('div'); cats.className = 'judge-cats';
-  for (const c of r.categories) {
-    const d = document.createElement('div');
-    d.textContent = c.label + ': ' + c.score + '/' + c.max + (c.inspected ? '' : ' (inspect nahi)');
-    cats.appendChild(d);
-  }
-  box.appendChild(cats);
-  if (r.problems.length) {
-    const ul = document.createElement('ul');
-    for (const p of r.problems) {
-      const li = document.createElement('li');
-      li.textContent = '[' + p.severity + '] ' + (p.atLabel ? p.atLabel + ' ' : '') + p.what + (p.fix ? ' → ' + p.fix : '');
-      ul.appendChild(li);
-    }
-    box.appendChild(ul);
   }
   const actions = document.createElement('div'); actions.className = 'judge-actions';
   const rerun = document.createElement('button');
@@ -5291,7 +5291,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '98';
+  var APP_VERSION = '99';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5390,7 +5390,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=98', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=99', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

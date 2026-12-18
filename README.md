@@ -2,6 +2,12 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v99 — r is not defined fix + emoji pack + feature screenshots
+- Root: improvement card code galti se `renderJudgePlaceholder(msg)` me tha jahan `r` defined nahi tha; rebuild par throw hokar presets error dikhta tha aur trending/Judge rukta tha. Card ab `renderJudgeReport(r)` me hai, placeholder safe hai. Runtime smoke placeholder+report pass.
+- Emoji pack (`emoji-pack.js`): 12 categories (romantic/sad/happy/trending/attitude/fire/gaming/cinematic/devotional/nature/reaction/music), mood/word/energy match, beat intensity, dedupe, lazy cache, repeat avoid. Unicode system emoji — copyrighted pack download nahi; future source licence guard (Twemoji CC-BY/Noto OFL/OpenMoji CC-BY-SA metadata, paid/unknown reject). Bubble emoji default Off hi hai.
+- Feature screenshots current UI preview se upgrade (desktop/phone/romantic/sad/attitude/lo-fi), honest preview cards.
+- Saved keys/sync/trending/desktop default waise ke waise.
+
 ## v98
 - 🎬 **Preview bada + saaf:** preview ab poori right column width lega (dominant) — v97 wala height-shrink hata, video aache se dikhega.
 - ↕️ Right scrollbar patla dark (screenshot jaisa 5px), rating panel poori visible, scroll par milegi — cut nahi hogi.

@@ -1,5 +1,11 @@
 # Changelog
 
+## v99 — r is not defined fix + emoji pack + feature screenshots
+- Root: improvement card code galti se `renderJudgePlaceholder(msg)` me tha jahan `r` defined nahi tha; rebuild par throw hokar presets error dikhta tha aur trending/Judge rukta tha. Card ab `renderJudgeReport(r)` me hai, placeholder safe hai. Runtime smoke placeholder+report pass.
+- Emoji pack (`emoji-pack.js`): 12 categories (romantic/sad/happy/trending/attitude/fire/gaming/cinematic/devotional/nature/reaction/music), mood/word/energy match, beat intensity, dedupe, lazy cache, repeat avoid. Unicode system emoji — copyrighted pack download nahi; future source licence guard (Twemoji CC-BY/Noto OFL/OpenMoji CC-BY-SA metadata, paid/unknown reject). Bubble emoji default Off hi hai.
+- Feature screenshots current UI preview se upgrade (desktop/phone/romantic/sad/attitude/lo-fi), honest preview cards.
+- Saved keys/sync/trending/desktop default waise ke waise.
+
 ## v98 — Bada preview + patla scrollbar + improvement option + projected preflight
 - Preview shrink calc `(100dvh-560px)*16/9` hata: `.phone.desktop`
   width 100% dominant, rating panel visible (right scroll par).
