@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=76">
-<link rel="icon" href="icon.svg?v=76" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=76">
-<link rel="preload" as="script" href="engine.js?v=76">
-<link rel="preload" as="script" href="app.js?v=76">
+<link rel="manifest" href="manifest.json?v=77">
+<link rel="icon" href="icon.svg?v=77" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=77">
+<link rel="preload" as="script" href="engine.js?v=77">
+<link rel="preload" as="script" href="app.js?v=77">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -208,6 +208,7 @@
           <button class="btn ghost on" type="button" data-codelang="python">Python</button>
           <button class="btn ghost" type="button" data-codelang="javascript">JavaScript</button>
           <button class="btn ghost" type="button" data-codelang="java">Java</button>
+          <button class="btn ghost" type="button" data-codelang="html">HTML</button>
         </div>
         <div class="row" style="margin-top:12px;flex-wrap:wrap"><button class="btn ghost" id="duetbtn" type="button">👥 Duet colour: Off</button><button class="btn ghost" id="bubblebtn" type="button">🫧 Bubble emoji: Off</button></div>
         <label class="l" for="layoutmode" style="margin-top:12px">Layout</label>
@@ -455,22 +456,22 @@
   document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
 })();
 </script>
-<script defer src="engine.js?v=76"></script>
-<script defer src="lcv-core.js?v=76"></script>
-<script defer src="roman.js?v=76"></script>
-<script defer src="synced.js?v=76"></script>
-<script defer src="mp4mux.js?v=76"></script>
-<script defer src="exporter.js?v=76"></script>
-<script defer src="mood.js?v=76"></script>
-<script defer src="trending.js?v=76"></script>
-<script defer src="app.js?v=76"></script>
+<script defer src="engine.js?v=77"></script>
+<script defer src="lcv-core.js?v=77"></script>
+<script defer src="roman.js?v=77"></script>
+<script defer src="synced.js?v=77"></script>
+<script defer src="mp4mux.js?v=77"></script>
+<script defer src="exporter.js?v=77"></script>
+<script defer src="mood.js?v=77"></script>
+<script defer src="trending.js?v=77"></script>
+<script defer src="app.js?v=77"></script>
 <script>
 /* v26 speed + v65 gate: agents/skills scripts sirf app OPEN hone par load
    honge. App band/background me khula ho toh kuch load/run nahi hoga. */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js"],started=false;
 function load(){if(started)return;
   if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(load);return;}
-  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=76';sc.async=false;document.body.appendChild(sc);});}
+  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=77';sc.async=false;document.body.appendChild(sc);});}
 function idle(){if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(idle);return;}
   ('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});

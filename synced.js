@@ -7,11 +7,29 @@
     for (const raw of String(text || '').split(/\r?\n/)) {
       const stamps = [...raw.matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
       if (!stamps.length) continue;
-      const line = raw.replace(/\[[^\]]*\]/g, '').trim();
+      const line = raw.replace(/\[[^\]]*\]/g, '').replace(/<\d+:\d+(?:\.\d+)?>/g, '').replace(/\s+/g, ' ').trim();
       if (!line) continue;
       for (const m of stamps) out.push({ t: (+m[1]) * 60 + (+m[2]), text: line });
     }
     out.sort((a, b) => a.t - b.t);
+    return cleanSyncedLines(out);
+  }
+  // v77 accuracy: duplicate stamp+line, metadata/section-header aur
+  // khaali lines hatao — galat/duplicate timing typing ko bigaadti thi.
+  function cleanSyncedLines(lines, songDur) {
+    const out = []; const seen = new Set();
+    for (const l of (lines || [])) {
+      if (!l || !isFinite(l.t) || l.t < 0) continue;
+      if (songDur > 0 && l.t > songDur + 2) continue;
+      const text = String(l.text || '').replace(/\s+/g, ' ').trim();
+      if (!text || /^\[.*\]$/.test(text) || /^(chorus|verse|bridge|intro|outro|hook|pre-chorus)$/i.test(text)) continue;
+      const key = Math.round(l.t * 20) + '|' + text.toLowerCase();
+      if (seen.has(key)) continue;
+      seen.add(key);
+      const prev = out[out.length - 1];
+      if (prev && Math.abs(prev.t - l.t) < 0.05 && prev.text.toLowerCase() === text.toLowerCase()) continue;
+      out.push({ t: +l.t, text, end: l.end });
+    }
     return out;
   }
   // lines: [{t,text}] absolute song seconds. Returns word timings relative to clip start.
@@ -286,7 +304,7 @@
     const l = lines[lines.length - 1];
     return Math.ceil((l.end && l.end > l.t ? l.end : l.t + 4));
   }
-  const api = { parseSyncedLyrics, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, trendingSegment, clampClip, fullDuration };
+  const api = { parseSyncedLyrics, cleanSyncedLines, buildSyncedWords, overlapRatio, estimateOffset, bestClipStart, trendingSegment, clampClip, fullDuration };
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
   root.SyncedLyrics = api;
 })(typeof window !== 'undefined' ? window : globalThis);

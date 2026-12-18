@@ -2,6 +2,10 @@
   "_doc": "Source of truth for all presets. Add your own: copy one, give it a new key, change colors/fx. 'extends' deep-merges over another preset. build_project.py embeds the resolved preset into project.json.",
   "order": [
     "trend",
+    "rosewave",
+    "oceanrain",
+    "neonmass",
+    "sunsetlofi",
     "clean",
     "glitch",
     "light",
@@ -114,6 +118,110 @@
       "draft": {
         "wrapper": true,
         "ext": ".py"
+      }
+    },
+    "sunsetlofi": {
+      "extends": "trend",
+      "label": "Sunset Lo-fi (warm chill)",
+      "description": "Naya lo-fi style: sunset orange-peach gradient, garam syntax colours, soft aurora aur dheeme beat rings.",
+      "bg": "#9a4a12",
+      "bgCss": "radial-gradient(120% 70% at 85% 0%, #fff0d9 0%, #ffc48a 24%, rgba(255,196,138,0) 55%), linear-gradient(180deg,#7c3608 0%,#c46a1e 36%,#f0a35e 64%,#9a4f14 100%)",
+      "panel": "rgba(44,20,8,.94)",
+      "colors": {
+        "head": "#ffb86b",
+        "var": "#ffd1a1",
+        "prop": "#8ff5e2",
+        "kw": "#ff9ecb",
+        "str": "#ffe9c9",
+        "band": "rgba(255,150,60,.30)",
+        "hl": "#ff963c"
+      },
+      "fx": {
+        "glow": 10,
+        "vignette": 0.26,
+        "vignetteRGB": "55,22,2",
+        "aurora": 1,
+        "beatRing": 1,
+        "sparks": 16,
+        "sweep": 1
+      }
+    },
+    "neonmass": {
+      "extends": "trend",
+      "label": "Neon Mass (attitude energy)",
+      "description": "Naya attitude/energetic style: dark violet-neon gradient, tez glow, beat rings aur sparks — mass par balanced.",
+      "bg": "#2a0a5e",
+      "bgCss": "radial-gradient(120% 70% at 85% 0%, #e6dcff 0%, #9d7bff 22%, rgba(157,123,255,0) 55%), linear-gradient(180deg,#1c0647 0%,#4b1fa8 36%,#7b4fe0 64%,#2e0d73 100%)",
+      "panel": "rgba(16,6,42,.95)",
+      "colors": {
+        "head": "#ff5cd6",
+        "var": "#ff8fe3",
+        "prop": "#4df3ff",
+        "kw": "#b78cff",
+        "str": "#ffe066",
+        "band": "rgba(150,80,255,.34)",
+        "hl": "#9650ff"
+      },
+      "fx": {
+        "glow": 14,
+        "vignette": 0.28,
+        "vignetteRGB": "20,2,50",
+        "aurora": 1,
+        "beatRing": 1,
+        "sparks": 24,
+        "sweep": 1
+      }
+    },
+    "oceanrain": {
+      "extends": "trend",
+      "label": "Ocean Rain (sad soft)",
+      "description": "Naya sad/lo-fi style: gehri ocean-blue gradient, thandi cyan syntax, dheemi aurora aur soft beat rings.",
+      "bg": "#0b3d66",
+      "bgCss": "radial-gradient(120% 70% at 85% 0%, #dff6ff 0%, #7fc4e8 22%, rgba(127,196,232,0) 55%), linear-gradient(180deg,#072c4d 0%,#0f5b8a 36%,#5aa7cf 64%,#0a4a73 100%)",
+      "panel": "rgba(6,24,46,.95)",
+      "colors": {
+        "head": "#7dd7ff",
+        "var": "#a5e3ff",
+        "prop": "#8ff5e2",
+        "kw": "#9db4ff",
+        "str": "#bfe9ff",
+        "band": "rgba(56,160,255,.30)",
+        "hl": "#38a0ff"
+      },
+      "fx": {
+        "glow": 9,
+        "vignette": 0.3,
+        "vignetteRGB": "2,20,45",
+        "aurora": 1,
+        "beatRing": 1,
+        "sparks": 14,
+        "sweep": 1
+      }
+    },
+    "rosewave": {
+      "extends": "trend",
+      "label": "Rose Wave (romantic glow)",
+      "description": "Naya romantic style: rose-pink gradient, soft glow, beat rings aur halki aurora — lyrics pure lyrics se, indentation reel jaisi.",
+      "bg": "#8e1e5a",
+      "bgCss": "radial-gradient(120% 70% at 85% 0%, #ffe3f1 0%, #f7a8c8 24%, rgba(247,168,200,0) 55%), linear-gradient(180deg,#7c1450 0%,#c2337d 36%,#ef8fb8 64%,#a51f66 100%)",
+      "panel": "rgba(42,10,36,.94)",
+      "colors": {
+        "head": "#ff8fc0",
+        "var": "#ffb3d1",
+        "prop": "#7df0ff",
+        "kw": "#e3a6ff",
+        "str": "#ffd1e3",
+        "band": "rgba(255,92,168,.30)",
+        "hl": "#ff5ca8"
+      },
+      "fx": {
+        "glow": 12,
+        "vignette": 0.26,
+        "vignetteRGB": "60,5,35",
+        "aurora": 1,
+        "beatRing": 1,
+        "sparks": 18,
+        "sweep": 1
       }
     },
     "clean": {

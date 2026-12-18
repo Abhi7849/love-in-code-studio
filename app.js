@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=76'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=77'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -232,11 +232,11 @@ function moodStatus(msg){ const el=$('moodmsg'); if(el) el.textContent=msg; }
 // Typing sound band rehta hai taaki gaana saaf sune. User khud look/effect
 // badle toh manual choice jeet-ti hai, auto use override nahi karta.
 const EFFECT_PROFILES = {
-  romantic:  { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
-  sad:       { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
-  attitude:  { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
-  lofi:      { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
-  energetic: { template: 'trend', preset: 'trend', label: '🐍 Python Reel (love_me_not.py)' },
+  romantic:  { template: 'romantic', preset: 'rosewave', label: '🌹 Rose Wave (romantic glow + beat rings)' },
+  sad:       { template: 'sad', preset: 'oceanrain', label: '🌊 Ocean Rain (sad soft + aurora)' },
+  attitude:  { template: 'attitude', preset: 'neonmass', label: '⚡ Neon Mass (attitude energy + sparks)' },
+  lofi:      { template: 'lofi', preset: 'sunsetlofi', label: '🌇 Sunset Lo-fi (warm chill)' },
+  energetic: { template: 'attitude', preset: 'neonmass', label: '⚡ Neon Mass (energetic + beat rings)' },
   trend:     { template: 'trend',    preset: 'trend',     label: '🐍 Python Reel (love_me_not.py)' },
 };
 function bestEffectsFor(mood) {
@@ -1222,7 +1222,7 @@ function romanOn() { const c = $('romanize'); return !c || c.checked; }
 function setLyrics(text, sourceName, syncedText, songDuration) {
   lyricsSongDur = +songDuration || 0;
   syncedTiming = syncedText && window.SyncedLyrics
-    ? { lines: SyncedLyrics.parseSyncedLyrics(syncedText), title: sourceName || '', duration: +songDuration || 0 } : null;
+    ? { lines: SyncedLyrics.cleanSyncedLines(SyncedLyrics.parseSyncedLyrics(syncedText), +songDuration || S.songDur || 0), title: sourceName || '', duration: +songDuration || 0 } : null;
   if (syncedTiming && syncedTiming.lines.length < 2) syncedTiming = null;
   syncedOffset = 0;
   lyrOriginal = String(text || '').trim();
@@ -1476,6 +1476,24 @@ function scoreLyricsHit(hit, parsed) {
     score -= 38;
   if (hit.plainLyrics) score += 10;
   if (hit.syncedLyrics) score += 18;
+  hit._artistMatch = artistMatch;
+  // v77 accuracy: asal gaane ki duration se match — dusri release/remix/
+  // chhota version galat timing deta hai, isliye duration score me hai.
+  const knownDur = (typeof S !== 'undefined' && S.songDur) || (typeof lyricsSongDur !== 'undefined' && lyricsSongDur) || 0;
+  if (knownDur > 30 && hit.duration > 0) {
+    const dd = Math.abs(hit.duration - knownDur);
+    score += dd <= 2 ? 14 : dd <= 5 ? 8 : dd <= 12 ? 0 : dd <= 25 ? -18 : -34;
+  }
+  // Synced stamps gaane ke aadhe se pehle khatam = galat/chhota version
+  if (hit.syncedLyrics && knownDur > 60) {
+    const stamps = [...String(hit.syncedLyrics).matchAll(/\[(\d+):(\d+(?:\.\d+)?)\]/g)];
+    if (stamps.length >= 4) {
+      const lastT = Math.max(...stamps.map((m) => (+m[1]) * 60 + (+m[2])));
+      if (lastT < knownDur * 0.5) score -= 14;
+      else if (lastT > knownDur + 20) score -= 14;
+    }
+  }
+  if (hit.plainLyrics && hit.plainLyrics.split('\n').filter((l) => l.trim()).length < 6) score -= 12;
   // v56: sirf artist match se dusra gaana nahi lagega — title bhi milna chahiye
   if (titleScore < 34) score = Math.min(score, 40);
   return score;
@@ -1632,7 +1650,8 @@ async function fetchLyricsSmart(raw, authorHint) {
       return { plain: r.plain, track: r.track, title: r.artist + ' - ' + r.track, source: 'lyrics.ovh' };
   }
   // v47: relaxed LRCLIB — title pakka match ho toh artist alag hone par bhi lo
-  if (best && bestScore >= 58 && (best._titleScore || 0) >= 42) {
+  if (best && bestScore >= 58 && (best._titleScore || 0) >= 42 &&
+      (best._artistMatch || !(parsed.confidentArtists && parsed.confidentArtists.length))) {
     const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
     return { plain, synced: best.syncedLyrics || '', duration: best.duration || 0, track: best.trackName || parsed.tracks[0],
              title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw, source: 'LRCLIB' };
@@ -2378,7 +2397,7 @@ function setBubble(on, manual) {
   if (manual) { S.bubbleManual = true; localStorageSet('lcv_bubble_emoji', on ? '1' : '0'); }
   markBubbleBtn();
 }
-const CODE_LANG_LABEL = { c: 'C', cpp: 'C++', python: 'Python', javascript: 'JavaScript', java: 'Java' };
+const CODE_LANG_LABEL = { c: 'C', cpp: 'C++', python: 'Python', javascript: 'JavaScript', java: 'Java', html: 'HTML' };
 function markCodeLangBtns() {
   document.querySelectorAll('#codelangbtns button').forEach((b) => b.classList.toggle('on', b.dataset.codelang === S.codeLang));
 }
@@ -2612,17 +2631,17 @@ $('romanize').addEventListener('change', () => {
 
 // ---- extras: templates, aspect, watermark/intro/outro, particles ----
 const TEMPLATES = {
-  romantic: { preset: 'trend', particles: false, intro: '' },
-  sad:      { preset: 'trend', particles: false, intro: '' },
-  attitude: { preset: 'trend', particles: false, intro: '' },
-  lofi:     { preset: 'trend', particles: false, intro: '' },
+  romantic: { preset: 'rosewave', particles: false, intro: '' },
+  sad:      { preset: 'oceanrain', particles: false, intro: '' },
+  attitude: { preset: 'neonmass', particles: false, intro: '' },
+  lofi:     { preset: 'sunsetlofi', particles: false, intro: '' },
   // Instagram coding-trend method: blue gradient, tilted dark editor, song_name.py,
   // def song(you):, Python lyric lines, autocomplete, AssertionError: False inside code
   trend:    { preset: 'trend', particles: false, intro: '', outro: '', clearFx: true }
 };
 document.querySelectorAll('#templates button').forEach((b) => b.addEventListener('click', () => {
   const t = TEMPLATES[b.dataset.tpl]; if (!t) return;
-  S.preset = 'trend'; S.presetPicked = true; S.moodManual = true; setCodeLang('python', false);
+  S.preset = t.preset; S.presetPicked = true; S.moodManual = true; if (b.dataset.tpl === 'trend') setCodeLang('python', false);
   $('fxparticles').checked = t.particles;
   if (t.clearFx) { $('intro').value = ''; $('outro').value = ''; $('wm').value = ''; }
   if (t.intro && !$('intro').value) $('intro').value = t.intro;
@@ -3099,10 +3118,10 @@ $('cancel').addEventListener('click', () => { if (S.abort) S.abort.abort(); });
 // ---- Step 5 style variants: edit pasand nahi toh 5 style, jo achha wahi download ----
 const VARIANTS = [
   { tpl: 'trend', preset: 'trend', name: '🐍 Python Reel' },
-  { tpl: 'romantic', preset: 'trend', name: '❤️ Romantic' },
-  { tpl: 'sad', preset: 'trend', name: '🥺 Sad' },
-  { tpl: 'attitude', preset: 'trend', name: '🖤 Attitude' },
-  { tpl: 'lofi', preset: 'trend', name: '🌙 Lo-fi' }
+  { tpl: 'romantic', preset: 'rosewave', name: '🌹 Rose Wave' },
+  { tpl: 'sad', preset: 'oceanrain', name: '🌊 Ocean Rain' },
+  { tpl: 'attitude', preset: 'neonmass', name: '⚡ Neon Mass' },
+  { tpl: 'lofi', preset: 'sunsetlofi', name: '🌇 Sunset Lo-fi' }
 ];
 let variantIdx = 0;
 function selectVariant(v, download) {
@@ -3338,7 +3357,7 @@ window.__lcvV58 = { recentSongs, saveRecentSong, duetDetect, adjustLineTiming, l
 // LLM na ho / key na ho / JSON galat ho toh bhi local director task samajh
 // kar top-quality edit khud laga deta hai — suggestions kabhi nahi.
 const EDIT_TEMPLATES = ['romantic', 'sad', 'attitude', 'lofi', 'trend'];
-const EDIT_PRESETS = ['trend', 'clean', 'glitch', 'light', 'dracula', 'nord', 'gruvbox', 'monokai', 'synthwave', 'cyberpunk', 'mac', 'pastel', 'terminal', 'matrix', 'amber', 'vim'];
+const EDIT_PRESETS = ['trend', 'rosewave', 'oceanrain', 'neonmass', 'sunsetlofi', 'clean', 'glitch', 'light', 'dracula', 'nord', 'gruvbox', 'monokai', 'synthwave', 'cyberpunk', 'mac', 'pastel', 'terminal', 'matrix', 'amber', 'vim'];
 function editState() {
   const lines = LCVCore.linesOf($('lyrics').value, true);
   return {
@@ -4082,7 +4101,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '76';
+  var APP_VERSION = '77';
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -4173,7 +4192,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=76', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=77', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

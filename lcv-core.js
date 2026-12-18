@@ -131,7 +131,7 @@
 
   function draftStory(allw, o) {
     const preset = o.preset || 'clean', start = o.start || 0, dur = o.dur == null ? null : o.dur;
-    const codeStyle = ['c','cpp','python','javascript','java'].includes(o.codeStyle) ? o.codeStyle : 'python'; // v67 Logosi reel default: love_me_not.py Python style
+    const codeStyle = ['c','cpp','python','javascript','java','html'].includes(o.codeStyle) ? o.codeStyle : 'python'; // v67 Logosi reel default: love_me_not.py Python style
     const title = o.title || 'song', audio = o.audio || 'song.mp3', seed = o.seed == null ? 7 : o.seed;
     const rnd = PyRandom(seed);
     const PD = o.presetDef || resolvePreset(o.presets, preset);
@@ -149,7 +149,7 @@
       return ps[0].toLowerCase() + ps.slice(1).map(cap).join('');
     };
     const sOf = (ws) => ws.map(strip).join(' ').trim();
-    const snake = (ws) => ws.map((w) => strip(w).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')).filter(Boolean).join('_') || 'you';
+    const snake = (ws) => ws.map((w) => strip(w).toLowerCase().replace(/'/g, '').replace(/[^a-z0-9]+/g, '_').replace(/^_+|_+$/g, '')).filter(Boolean).join('_') || '_';
     const snakeTitle = (text) => (text.match(/[A-Za-z0-9]+/g) || ['song']).map((x) => x.toLowerCase()).join('_');
     // v68 1000-check skill: exact lyric word kabhi gayab na ho. Roman
     // upstream aata hai, phir bhi Unicode letters preserve karo; number
@@ -157,7 +157,7 @@
     const pyWord = (w) => {
       const x = strip(w).toLowerCase().replace(/['’]/g, '')
         .replace(/[^\p{L}\p{M}\p{N}_]+/gu, '_').replace(/^_+|_+$/g, '');
-      if (!x) return 'you';
+      if (!x) return '_';
       return /^\p{N}/u.test(x) ? 'n' + x : x;
     };
     const hexid = (k) => md5hex(`${seed}-${k}`).slice(0, 7);
@@ -179,13 +179,13 @@
       }
     }
     let codeLines = [];
-    const maxW = codeStyle === 'python' ? 4 : 3;
+    const maxW = 3; // v77 har language me max 3 lyric words/line
     // v68: reel ka huge font hai, sirf word-count kaafi nahi. Python
     // line ka estimated rendered length (indent + structural code +
     // exact words) ~30 chars ke andar rakho; lambe words hon toh line
     // khud chhoti ho jayegi, ek akela lamba word phir bhi exact rahega.
-    const estPyLen = (idx) => 17 + idx.reduce((a, wi) => a + pyWord(allw[wi]).length + 1, 0);
-    const fitsLine = (idx) => idx.length <= maxW && (codeStyle !== 'python' || idx.length === 1 || estPyLen(idx) <= 35);
+    const estPyLen = (idx) => 12 + idx.reduce((a, wi) => a + pyWord(allw[wi]).length + 1, 0);
+    const fitsLine = (idx) => idx.length <= maxW && (idx.length === 1 || estPyLen(idx) <= 35);
     groups.forEach((g, gNo) => {
       let a = 0;
       while (a < g.length) {
@@ -224,131 +224,71 @@
       //   Python: print("hum tere bin")        (def ke andar, indent 1)
       //   JS:     console.log("hum tere bin");
       //   Java:   System.out.println("hum tere bin"); (class+main, indent 2)
-      const segWords = (a, b) => idx.slice(a, b).map((wi, j) => ({ text: (j ? ' ' : '') + strip(allw[wi]), w: [wi, wi] }));
+      // v77 LYRICS-ONLY WORDS (Abhishek: "word pura lyrics se hii aaye"):
+      // screen par dikhne wala har word exact lyric word hai. Code look
+      // sirf indentation + symbols (._(){}:;#"//) se banta hai — printf /
+      // return / for / i / you / thinking jaisa koi filler word nahi.
       const n = idx.length;
-      const pat = k % 4;
       let chunks2;
-      let indent = codeStyle === 'java' ? 2 : 1;
+      let indent = 1;
       let lineError = null;
-      if (codeStyle === 'python') {
-        // v67 exact Logosi / love_me_not.py reel grammar — lyrics kabhi
-        // quoted paragraph nahi, har exact word snake_case identifier,
-        // method call, return, for-loop ke andar zyada indent, comment
-        // aur AssertionError pill. Structural code bhi type hota hai.
-        const wordText = (wi) => pyWord(allw[wi]);
-        const wc = (pos, prefix) => ({ text: (prefix || '') + wordText(idx[pos]), w: [idx[pos], idx[pos]] });
-        const snakeChunks = (a, b) => {
-          const out = [];
-          for (let pos = a; pos < b; pos++) { if (pos > a) out.push({ text: '_' }); out.push(wc(pos)); }
-          return out;
-        };
-        const stringChunks = (a, b) => {
-          const out = [{ text: '"' }];
-          for (let pos = a; pos < b; pos++) out.push(wc(pos, pos > a ? ' ' : ''));
-          out.push({ text: '"' });
-          return out;
-        };
-        // v68 sequence stateful hai: for ke turant baad indent-2 line
-        // hi aayegi, chahe lambi lyric line split hui ho.
-        let reelPat = reelSeq % 6; reelSeq++;
-        if (prevReelPat === 2) reelPat = 3;
-        else if (NEG.test(sOf(W(idx))) && k % 3 === 2) reelPat = 5;
-        prevReelPat = reelPat;
-        // Lyric khud i/return/for/assert ho toh wahi word structural
-        // word banega — i.i / return return / for for duplicate nahi.
-        const firstWord = wordText(idx[0]);
-        if (reelPat === 0) {
-          indent = 1;
-          if (firstWord === 'i') {
-            if (n === 1) chunks2 = [wc(0), { text: '.you(you)' }];
-            else
-            chunks2 = n === 2
-              ? [wc(0), { text: '.' }, wc(1), { text: '(you)' }]
-              : [wc(0), { text: '.' }, ...snakeChunks(1, n - 1), { text: '(' }, wc(n - 1), { text: ')' }];
-          } else {
-            chunks2 = n === 1
-              ? [{ text: 'i.' }, wc(0), { text: '(you)' }]
-              : [{ text: 'i.' }, ...snakeChunks(0, n - 1), { text: '(' }, wc(n - 1), { text: ')' }];
-          }
-        } else if (reelPat === 1) {
-          indent = 1;
-          if (firstWord === 'return') {
-            if (n === 1) chunks2 = [wc(0), { text: ' i.you(you)' }];
-            else if (n > 2 && wordText(idx[1]) === 'i') {
-              // return i miss you -> return i.miss(you), saare exact words
-              chunks2 = n === 3
-                ? [wc(0), { text: ' ' }, wc(1), { text: '.' }, wc(2), { text: '(you)' }]
-                : [wc(0), { text: ' ' }, wc(1), { text: '.' }, ...snakeChunks(2, n - 1), { text: '(' }, wc(n - 1), { text: ')' }];
-            } else
-            chunks2 = n === 2
-              ? [wc(0), { text: ' i.' }, wc(1), { text: '(you)' }]
-              : [wc(0), { text: ' i.' }, ...snakeChunks(1, n - 1), { text: '(' }, wc(n - 1), { text: ')' }];
-          } else {
-            chunks2 = n === 1
-              ? [{ text: 'return i.' }, wc(0), { text: '(you)' }]
-              : [{ text: 'return i.' }, ...snakeChunks(0, n - 1), { text: '(' }, wc(n - 1), { text: ')' }];
-          }
-        } else if (reelPat === 2) {
-          indent = 1;
-          if (firstWord === 'for') {
-            if (n === 1) chunks2 = [wc(0), { text: ' you in thinking:' }];
-            else
-            chunks2 = n === 2
-              ? [wc(0), { text: ' ' }, wc(1), { text: ' in thinking:' }]
-              : [wc(0), { text: ' ' }, ...snakeChunks(1, n - 1), { text: ' in ' }, wc(n - 1), { text: ':' }];
-          } else {
-            chunks2 = n === 1
-              ? [{ text: 'for ' }, wc(0), { text: ' in thinking:' }]
-              : [{ text: 'for ' }, ...snakeChunks(0, n - 1), { text: ' in ' }, wc(n - 1), { text: ':' }];
-          }
-        } else if (reelPat === 3) {
-          indent = 2; // for-loop ke andar — reel wali gehri indentation
-          if (n === 1) chunks2 = [wc(0), { text: '("you")' }];
-          else if (n === 2) chunks2 = [wc(0), { text: '(' }, ...stringChunks(1, 2), { text: ')' }];
-          else chunks2 = [...snakeChunks(0, 2), { text: '(' }, ...stringChunks(2, n), { text: ')' }];
-        } else if (reelPat === 4) {
-          indent = 1;
-          chunks2 = [{ text: '# ' }];
-          for (let pos = 0; pos < n; pos++) {
-            if (pos) chunks2.push({ text: pos === 1 ? ', ' : ' ' });
-            chunks2.push(wc(pos));
-          }
-          chunks2.push({ text: '...' });
-        } else {
-          indent = 1;
-          lineError = 'AssertionError: False';
-          if (firstWord === 'assert') {
-            if (n === 1) chunks2 = [wc(0), { text: ' i.you != "you"' }];
-            else
-            chunks2 = n === 2
-              ? [wc(0), { text: ' i.' }, wc(1), { text: ' != "you"' }]
-              : [wc(0), { text: ' i.' }, ...snakeChunks(1, n - 1), { text: ' != ' }, ...stringChunks(n - 1, n)];
-          } else if (n === 1) chunks2 = [{ text: 'assert i.' }, { ...wc(0), err: true }, { text: ' != "you"' }];
-          else chunks2 = [{ text: 'assert i.' }, ...snakeChunks(0, n - 1), { text: ' != ' }, ...stringChunks(n - 1, n)];
-          const lyricChunks = chunks2.filter((c) => c.w != null);
-          if (lyricChunks.length) lyricChunks[lyricChunks.length - 1].err = true;
-        }
-      } else if (codeStyle === 'cpp') {
-        if (pat === 0) chunks2 = [{ text: 'std::cout << "' }, ...segWords(0, n), { text: '" << std::endl;' }];
-        else if (pat === 1) chunks2 = [{ text: 'std::cout << "' }, ...segWords(0, n), { text: '\\n";' }];
-        else if (pat === 2) chunks2 = [{ text: 'lyric = "' }, ...segWords(0, n), { text: '";' }];
-        else chunks2 = [{ text: '// ' }, ...segWords(0, n)];
-      } else if (codeStyle === 'javascript') {
-        if (pat === 0) chunks2 = [{ text: 'console.log("' }, ...segWords(0, n), { text: '");' }];
-        else if (pat === 1) chunks2 = [{ text: 'lyrics.push("' }, ...segWords(0, n), { text: '");' }];
-        else if (pat === 2) chunks2 = [{ text: 'you.say("' }, ...segWords(0, n), { text: '");' }];
-        else chunks2 = [{ text: '// ' }, ...segWords(0, n)];
-      } else if (codeStyle === 'java') {
-        if (pat === 0) chunks2 = [{ text: 'System.out.println("' }, ...segWords(0, n), { text: '");' }];
-        else if (pat === 1) chunks2 = [{ text: 'lyric = "' }, ...segWords(0, n), { text: '";' }];
-        else if (pat === 2) chunks2 = [{ text: 'System.out.print("' }, ...segWords(0, n), { text: '\\n");' }];
-        else chunks2 = [{ text: '// ' }, ...segWords(0, n)];
+      const wordText = (wi) => pyWord(allw[wi]);
+      const wc = (pos, prefix) => ({ text: (prefix || '') + wordText(idx[pos]), w: [idx[pos], idx[pos]] });
+      const snakeChunks = (a, b) => {
+        const out = [];
+        for (let pos = a; pos < b; pos++) { if (pos > a) out.push({ text: '_' }); out.push(wc(pos)); }
+        return out;
+      };
+      const stringChunks = (a, b) => {
+        const out = [{ text: '"' }];
+        for (let pos = a; pos < b; pos++) out.push(wc(pos, pos > a ? ' ' : ''));
+        out.push({ text: '"' });
+        return out;
+      };
+      const semi = ['c','cpp','javascript','java'].includes(codeStyle) ? ';' : '';
+      let reelPat = reelSeq % 6; reelSeq++;
+      if (prevReelPat === 2) reelPat = 3;
+      else if (NEG.test(sOf(W(idx))) && k % 3 === 2) reelPat = 5;
+      prevReelPat = reelPat;
+      if (codeStyle === 'html') {
+        if (reelPat === 2) { indent = 1; chunks2 = [{ text: '<' }, ...snakeChunks(0, n), { text: '>' }]; }
+        else if (reelPat === 3) { indent = 2; chunks2 = n === 1 ? [wc(0)] : [...snakeChunks(0, n - 1), { text: ' ' }, wc(n - 1)]; }
+        else if (reelPat === 4) { indent = 1; chunks2 = [{ text: '<!-- ' }, ...idx.map((wi, j) => wc(j, j ? ' ' : '')), { text: ' -->' }]; }
+        else if (reelPat === 5) { indent = 1; chunks2 = [...snakeChunks(0, n), { text: ' !' }]; }
+        else if (reelPat === 1) { indent = 1; chunks2 = n === 1 ? [{ text: '<' }, wc(0), { text: '>' }] : [{ text: '<' }, wc(0), { text: '> ' }, ...snakeChunks(1, n)]; }
+        else { indent = 1; chunks2 = n === 1 ? [wc(0)] : [...snakeChunks(0, n - 1), { text: ' ' }, wc(n - 1)]; }
+      } else if (reelPat === 0) {
+        // snake_case method call: pehle words method, aakhri word argument
+        indent = 1;
+        chunks2 = n === 1 ? [wc(0), { text: '()' + semi }]
+          : [...snakeChunks(0, n - 1), { text: '(' }, wc(n - 1), { text: ')' + semi }];
+      } else if (reelPat === 1) {
+        // dot chain: word.word_word
+        indent = 1;
+        chunks2 = n === 1 ? [wc(0), { text: semi }]
+          : [wc(0), { text: '.' }, ...snakeChunks(1, n), { text: semi }];
+      } else if (reelPat === 2) {
+        // block opener — agli line indent-2 me aayegi (reel indentation)
+        indent = 1;
+        chunks2 = [...snakeChunks(0, n), { text: codeStyle === 'python' ? ':' : ' {' }];
+      } else if (reelPat === 3) {
+        indent = 2;
+        if (n === 1) chunks2 = [wc(0), { text: '()' + semi }];
+        else if (n === 2) chunks2 = [wc(0), { text: '(' }, ...stringChunks(1, 2), { text: ')' + semi }];
+        else chunks2 = [...snakeChunks(0, 2), { text: '(' }, ...stringChunks(2, n), { text: ')' + semi }];
+      } else if (reelPat === 4) {
+        indent = 1;
+        chunks2 = [{ text: (codeStyle === 'python' ? '# ' : '// ') }];
+        for (let pos = 0; pos < n; pos++) chunks2.push(wc(pos, pos ? ' ' : ''));
+        chunks2.push({ text: '...' });
       } else {
-        if (pat === 0) chunks2 = [{ text: 'printf("' }, ...segWords(0, n), { text: '\\n");' }];
-        else if (pat === 1) chunks2 = [{ text: 'puts("' }, ...segWords(0, n), { text: '");' }];
-        else if (pat === 2) chunks2 = [{ text: 'printf("%s\\n", "' }, ...segWords(0, n), { text: '");' }];
-        else chunks2 = [{ text: '// ' }, ...segWords(0, n)];
+        // red squiggle wala pattern, bina kisi filler word/pill ke
+        indent = 1;
+        chunks2 = n === 1 ? [{ ...wc(0), err: true }, { text: ' != ""' + semi }]
+          : [...snakeChunks(0, n - 1), { text: ' != ' }, { ...stringChunks(n - 1, n)[1], err: true }, { text: '"' + semi }];
+        if (n > 1) chunks2.splice(chunks2.length - 2, 0, { text: '"' });
       }
+      chunks2 = chunks2.filter((c) => c.text);
       lines.push(lineError ? { indent, chunks: chunks2, error: lineError } : { indent, chunks: chunks2 });
     });
 
@@ -361,8 +301,8 @@
       const nextWords = allw.slice(wi, wi + 3).map((w) => strip(w)).filter(Boolean);
       if (!nextWords.length) return;
       events.push({ type: 'autocomplete', t: Math.max(0.4, allw[wi].start - start), dur: 1.35, // v73 popup writing zyada der nahi dhakega
-        items: nextWords.map((w, j) => ({ label: pyWord({ w }), detail: j === 0 ? '(you)' : '(from_you)' })),
-        footer: 'function · ' + snakeTitle(title) + ({ c: '.c', cpp: '.cpp', python: '.py', javascript: '.js', java: '.java' }[codeStyle]) });
+        items: nextWords.map((w) => ({ label: pyWord({ w }), detail: '' })),
+        footer: snakeTitle(title) + ({ c: '.c', cpp: '.cpp', python: '.py', javascript: '.js', java: '.java', html: '.html' }[codeStyle]) });
     });
     const fname = snakeTitle(title);
     const story = { preset, title, audio: { file: audio.split(/[\\/]/).pop(), start }, size: { width: 1080, height: 1920, fps: 30 }, lines };
@@ -370,24 +310,12 @@
     // v63: language ke hisaab se pura program — header, body indent,
     // return aur closing brace sab apni-apni line par.
     const LANG = {
-      c: { file: fname + '.c',
-           headLines: ['#include <stdio.h>', '', 'int main(void) {'],
-           tailLines: [{ text: 'return 0;', indent: 1 }, { text: '}', indent: 0 }] },
-      cpp: { file: fname + '.cpp',
-           headLines: ['#include <iostream>', '#include <string>', '', 'int main() {',
-                       { text: 'std::string lyric;', indent: 1 }],
-           tailLines: [{ text: 'return 0;', indent: 1 }, { text: '}', indent: 0 }] },
-      python: { file: fname + '.py',
-           headLines: ['def ' + fname + '(you):'],
-           tailLines: [{ text: 'return you', indent: 1 }] },
-      javascript: { file: fname + '.js',
-           headLines: ['function ' + fname + '(you) {', { text: 'const lyrics = [];', indent: 1 }],
-           tailLines: [{ text: 'return lyrics;', indent: 1 }, { text: '}', indent: 0 }] },
-      java: { file: 'Song.java',
-           headLines: ['public class Song {',
-                       { text: 'public static void main(String[] args) {', indent: 1 },
-                       { text: 'String lyric = "";', indent: 2 }],
-           tailLines: [{ text: '}', indent: 1 }, { text: '}', indent: 0 }] },
+      c: { file: fname + '.c', headLines: ['{'], tailLines: [{ text: '}', indent: 0 }] },
+      cpp: { file: fname + '.cpp', headLines: ['{'], tailLines: [{ text: '}', indent: 0 }] },
+      python: { file: fname + '.py', headLines: [], tailLines: [] },
+      javascript: { file: fname + '.js', headLines: ['{'], tailLines: [{ text: '}', indent: 0 }] },
+      java: { file: fname + '.java', headLines: ['{'], tailLines: [{ text: '}', indent: 0 }] },
+      html: { file: fname + '.html', headLines: [], tailLines: [] },
     }[codeStyle];
     Object.assign(story, { file: LANG.file, folder: 'PROJECT', branch: 'main', otherTab: 'lyrics.txt',
       codeStyle, slowMo: true,
