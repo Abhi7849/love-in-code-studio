@@ -193,8 +193,10 @@
         await new Promise((r) => setTimeout(r, 0));   // let the UI breathe
       }
     }
+    if (signal && signal.aborted) throw new Error('ABORTED'); // v79 cancel
     onProgress && onProgress(acfg ? 0.92 : 0.98, 'finish');
     await withTimeout(venc.flush(), 30000, 'EXPORT_FLUSH_TIMEOUT');
+    if (signal && signal.aborted) throw new Error('ABORTED');
     } finally { try { venc.close(); } catch (e) {} }
 
     // ---- audio
@@ -204,6 +206,7 @@
       const ab = await withTimeout(prepareAudio(opts.audioBuffer, opts.audioStart || 0, duration, opts.audioGain || 1), 30000, 'EXPORT_AUDIO_TIMEOUT');
       const L = ab.getChannelData(0), R = ab.getChannelData(1), total = ab.length, step = 4096;
       for (let off = 0; off < total; off += step) {
+        if (signal && signal.aborted) { try { aenc.close(); } catch (e) {} throw new Error('ABORTED'); } // v79 cancel
         const nf = Math.min(step, total - off), data = new Float32Array(nf * 2);
         data.set(L.subarray(off, off + nf), 0); data.set(R.subarray(off, off + nf), nf);
         const ad = new AudioData({ format: 'f32-planar', sampleRate: 48000, numberOfFrames: nf, numberOfChannels: 2, timestamp: Math.round(off / 48000 * 1e6), data });
@@ -212,6 +215,7 @@
       }
       await withTimeout(aenc.flush(), 30000, 'EXPORT_AUDIO_FLUSH_TIMEOUT'); aenc.close();
     }
+    if (signal && signal.aborted) throw new Error('ABORTED'); // v79 cancel par blob/download nahi
     if (err) throw err;
     if (!avcC) throw new Error('NO_AVCC');
 

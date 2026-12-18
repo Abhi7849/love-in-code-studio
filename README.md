@@ -2,6 +2,13 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v79
+- ⚡ **Accuracy fix 2 (song speed, lyrics slow):** fast gaane ki line ab pause wale gap me nahi phailegi — asal sung pace gaane ki dense lines se seekh kar words utne hi time me pure honge, phir completed line hold rahegi. Slow gaana slow hi rahega, jaldi khatm nahi hoga.
+- 🎵 **Naya gaana, naya hissa:** dusra gaana select karne par purane gaane ka clip (kahan-se-kahan-tak) carry nahi hoga — naye gaane ka best hissa khud lagega, preview blank nahi padega.
+- ✋ **Manual style hamesha jeetega:** tum khud jo look/style chuno woh gaana badalne par bhi wahi rahega, auto use override nahi karega. Trend suggestion me **Lagao** button tabhi dikhega jab trend style laga na ho; "lag gaya hai" sirf sach me lagne par.
+- ✖ **Download cancel button:** MP4 bante time (audio wait + render dono me) saaf **"Download cancel karo"** button dikhega. Cancel karne par render rukega, aadha download nahi hoga, dobara export kar sakte ho.
+- Frontend same simple, desktop default same, bubble emoji default **Off**. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v78
 - ⚡ **Accuracy fix (song fast, video slow):** synced line ke words ab poore line-gap me phailenge (pehle typing jaldi khatm hokar dead pause aata tha), onset-snap sirf line ke pehle word par (har word drum beat par peeche nahi dhaklega), LRC offset sirf confident ho tabhi lagega, fast gaane par camera/band/typing animation khud tez ho jayegi, snake_case words ke bhi per-word deadline lagenge.
 - 🔥 **Karaoke Glow Sweep (trending):** jo word ga raha hai woh glow ke saath left→right chamkega, aane wale words halke dim read-ahead dikhenge. Saath me **seamless loop ending**, neeche **edge spectrum bars**, aur editor khud suggest karega **"ye trend me hai"** (ek tap apply, manual choice jeetegi).

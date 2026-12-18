@@ -39,15 +39,29 @@
     // seekho (seconds per syllable-weight, median). Fast gaana fast
     // type hoga, slow gaana slow — fixed pace dono par galat padta tha.
     const wtOf = (ws) => ws.reduce((s, w) => s + Math.max(0.6, Math.min(4, (w.toLowerCase().match(/[aeiouy]+/g) || []).length) + Math.min(1.2, w.length * 0.12)), 0);
-    const ratios = [];
+    const ratios = [], wpsList = [];
     for (let i = 0; i < lines.length; i++) {
       const nx = i + 1 < lines.length ? lines[i + 1].t : lines[i].t + 4;
       const gap = Math.min(lines[i].end && lines[i].end > lines[i].t ? lines[i].end : nx - 0.05, lines[i].t + 7) - lines[i].t;
       const ws = String(transform ? transform(lines[i].text) : lines[i].text).split(/\s+/).filter(Boolean);
-      if (ws.length && gap >= 0.8 && gap <= 6) ratios.push(gap / wtOf(ws));
+      if (ws.length && gap >= 0.8 && gap <= 6) { ratios.push(gap / wtOf(ws)); wpsList.push(ws.length / gap); }
     }
+    wpsList.sort((a, b) => a - b);
+    // v79 dense words-per-second (75th percentile): lambe words ka weight
+    // sung duration ko zyada bada deta tha (daanyeebaanye jaisi line).
+    const denseWps = wpsList.length >= 3
+      ? Math.max(0.8, Math.min(5, wpsList[Math.floor((wpsList.length - 1) * 0.75)]))
+      : 2.2;
     ratios.sort((a, b) => a - b);
-    const pace = ratios.length >= 3 ? Math.max(0.07, Math.min(0.55, ratios[Math.floor(ratios.length / 2)])) : 0.16; // v78 cap upar: slow gaana bhi pace seekhe
+    // v79 accuracy (song fast, lyrics slow): median ratio me line ke baad
+    // wala pause bhi ghus jata tha, isliye fast line ke words poore gap
+    // (5s) me phail jate the jabki line ~2s me ga li jati thi. Asal sung
+    // pace dense lines se seekho — 25th percentile ratio (chhote gap wali
+    // lines hi sach bolti hain). Slow gaane ki dense lines bhi slow hoti
+    // hain, isliye slow line jaldi khatm nahi hogi.
+    const pace = ratios.length >= 3
+      ? Math.max(0.06, Math.min(0.55, ratios[Math.floor((ratios.length - 1) * 0.25)]))
+      : 0.16;
     const clipEnd = clipStart + clipLen;
     for (let i = 0; i < lines.length; i++) {
       const t = lines[i].t;
@@ -66,13 +80,16 @@
         return Math.max(0.6, Math.min(4, syl) + Math.min(1.2, w.length * 0.12));
       });
       const gap = Math.max(0.6, lineEnd - t);
-      const natural = allWts.reduce((x, y) => x + y, 0) * pace; // v54 calibrated pace
-      // v78 accuracy (song fast, video slow): LRC next stamp hi asal line
-      // end hai — words poore gap me phailao, warna typing jaldi khatm
-      // hokar dead pause aata tha aur agli line peeche lagti thi. Sirf
-      // outlier gap (instrumental, natural se 1.9x+) par natural window.
-      const sung = gap > natural * 1.9 && gap - natural > 1.6
-        ? Math.min(gap, natural * 1.25 + 0.3)
+      const natural = Math.min(
+        allWts.reduce((x, y) => x + y, 0) * pace, // v79 dense-line pace
+        ws.length / denseWps * 1.3); // v79 dense words/sec cap
+      // v79 sung window: gap natural sung duration se kaafi bada hai toh
+      // woh pause/instrumental hai — words natural window me pure karo,
+      // phir completed line hold rahegi (pause me phailao mat, wahi
+      // 2-3s lag tha). Gap natural ke paas hai toh line sach me utni
+      // der gaayi ja rahi hai (slow gaana) — poora gap use karo.
+      const sung = gap > natural * 1.45 && gap - natural > 0.7
+        ? Math.min(gap, Math.max(0.5, natural * 1.02 + 0.08))
         : Math.max(0.5, gap - Math.min(0.18, gap * 0.06));
       const sungEnd = t + sung;
       const b = Math.min(sungEnd, clipEnd);
