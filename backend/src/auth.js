@@ -17,7 +17,11 @@ function createAuth({ config, fetchImpl = globalThis.fetch } = {}) {
       const given = b64url(parts[2]);
       if (given.length !== expected.length || !crypto.timingSafeEqual(given, expected)) return null;
       let payload; try { payload = JSON.parse(b64url(parts[1]).toString('utf8')); } catch { return null; }
+      let header; try { header = JSON.parse(b64url(parts[0]).toString('utf8')); } catch { return null; }
+      if (header.alg !== 'HS256') return null;
       if (!payload.sub || (payload.exp && payload.exp * 1000 < Date.now())) return null;
+      if (payload.aud && payload.aud !== 'authenticated') return null;
+      if (config.supabaseUrl && payload.iss && payload.iss !== config.supabaseUrl.replace(/\/$/, '') + '/auth/v1') return null;
       return { id: payload.sub, email: payload.email || null };
     }
     if (config.supabaseUrl && config.supabaseAnonKey && fetchImpl) {

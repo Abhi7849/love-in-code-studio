@@ -45,6 +45,14 @@ function createRoutes({ config, store, authenticate }) {
 
   add('GET', '/health', async () => ({ status: 200, json: { ok: true, service: 'love-in-code-studio-backend', store: store.kind, supabaseConfigured: config.supabaseConfigured } }), false);
   add('GET', '/health/ready', async () => { const h = await store.health(); return { status: h.ok ? 200 : 503, json: h }; }, false);
+  // Publishable config only: anon key RLS ke saath public hai by design.
+  // Service-role / encryption / JWT secret kabhi frontend ko nahi.
+  add('GET', '/api/public-config', async () => ({ status: 200, json: {
+    supabaseUrl: config.supabaseUrl || null,
+    supabaseAnonKey: config.supabaseAnonKey || null,
+    authConfigured: Boolean(config.supabaseUrl && config.supabaseAnonKey),
+    store: store.kind,
+  } }), false);
 
   add('GET', '/api/settings', async ({ user }) => ({ status: 200, json: (await store.list('user_settings', user.id))[0] || { user_id: user.id, preferences: {} } }));
   add('PUT', '/api/settings', async ({ user, body }) => {
@@ -68,7 +76,15 @@ function createRoutes({ config, store, authenticate }) {
   add('DELETE', '/api/connections/:id', async ({ user, params }) =>
     (await store.remove('api_connections', user.id, params.id)) ? { status: 204, json: null } : { status: 404, json: { error: 'not found' } });
 
-  for (const [name, c] of [['projects', projects], ['lyrics', lyrics], ['presets', presets], ['cipher/tasks', cipherTasks], ['cipher/jobs', cipherJobs]]) {
+  // Lyrics cross-user guard: project apna hona chahiye, warna 403.
+  const ownProject = async (user, projectId) => !projectId || Boolean(await store.get('projects', user.id, projectId));
+  const lyricsGuarded = { ...lyrics,
+    create: async (ctx) => (await ownProject(ctx.user, ctx.body && ctx.body.project_id))
+      ? lyrics.create(ctx) : { status: 403, json: { error: 'project not owned by user' } },
+    update: async (ctx) => (await ownProject(ctx.user, ctx.body && ctx.body.project_id))
+      ? lyrics.update(ctx) : { status: 403, json: { error: 'project not owned by user' } },
+  };
+  for (const [name, c] of [['projects', projects], ['lyrics', lyricsGuarded], ['presets', presets], ['cipher/tasks', cipherTasks], ['cipher/jobs', cipherJobs]]) {
     add('GET', '/api/' + name, c.list); add('POST', '/api/' + name, c.create);
     add('GET', '/api/' + name + '/:id', c.get); add('PUT', '/api/' + name + '/:id', c.update);
     add('DELETE', '/api/' + name + '/:id', c.remove);
