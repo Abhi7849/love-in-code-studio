@@ -67,7 +67,7 @@ async function mockTests() {
 
 function staticTests() {
   const checks = {
-    ensure_gate: app.includes('await ensureAudioForExport()'),
+    ensure_gate: app.includes('await ensureAudioForExport(S.abort.signal)'), // v79 cancel signal ke saath
     no_silent: app.includes('silent video kabhi nahi'),
     attempts3: app.includes('attempt <= 3'),
     inflight_dedupe: app.includes('autoAudioInflight.id === videoId'),
