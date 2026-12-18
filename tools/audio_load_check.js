@@ -58,7 +58,7 @@ async function mockTests() {
     ['https://x/same', 'https://x/same'], 2000, 400000);
   if (calls !== 1) { console.error('FAIL dedupe calls', calls); cases.push({ name: 'dedupe-calls', ok: false }); }
   // 7: khaali list
-  await run('empty-null', () => Promise.reject(new Error('x')), [], 100, null);
+  await run('empty-null', () => Promise.reject(new Error('x')), [], 101, null);
 
   const pass = cases.filter((c) => c.ok).length;
   console.log('AUDIO_RACE_MOCK', pass + '/' + cases.length, JSON.stringify(cases));
@@ -74,7 +74,7 @@ function staticTests() {
     qc_audio_honest: app.includes("add('audio', !!S.buf, false,"),
     keys_store: app.includes("'lcv_api_keys_v1'"),
     no_key_delete: !/localStorage\.(removeItem|clear)\([^)]*lcv_api_keys/.test(app),
-    version77: /APP_VERSION = '(7[7-9]|[8-9]\d|100)'/.test(app),
+    version77: /APP_VERSION = '(7[7-9]|[8-9]\d|101)'/.test(app),
   };
   const ok = Object.values(checks).every(Boolean);
   console.log('AUDIO_STATIC', ok ? 'PASS' : 'FAIL', JSON.stringify(checks));

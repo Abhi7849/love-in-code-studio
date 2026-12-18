@@ -10,9 +10,9 @@ const index = read('index.html'), css = read('studio.css'), app = read('app.js')
   sw = read('sw.js'), ver = JSON.parse(read('version.json'));
 const v98 = css.slice(css.indexOf('v98 bada clear preview'));
 
-t('version 99', ver.version === '100' && app.includes("APP_VERSION = '100'") && sw.includes('cache-v100'));
-t('assets ?v=100', (index.match(/\?v=100/g) || []).length >= 10 && !index.includes('?v=97'));
-t('badge v100', index.includes('>v100<'));
+t('version 99', ver.version === '101' && app.includes("APP_VERSION = '101'") && sw.includes('cache-v101'));
+t('assets ?v=101', (index.match(/\?v=101/g) || []).length >= 10 && !index.includes('?v=97'));
+t('badge v101', index.includes('>v101<'));
 // preview dominant: v98 block me shrink calc nahi, width 100%
 t('preview full width dominant', /\.phone\.desktop\{width:100%;max-width:none;min-width:0/.test(v98));
 t('v98 no shrink calc', !v98.includes('100dvh - 560px') && !v98.includes('100dvh - 520px'));

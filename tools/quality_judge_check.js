@@ -9,7 +9,7 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('app.js'), index = read('index.html'), sw = read('sw.js'), arch = read('architecture.js');
 
 // weights exact 100
-t('weights v100 20/15/15/15/10/10/10/5', J.WEIGHTS.audioSync === 20 && J.WEIGHTS.effects === 15 &&
+t('weights v101 20/15/15/15/10/10/10/5', J.WEIGHTS.audioSync === 20 && J.WEIGHTS.effects === 15 &&
   J.WEIGHTS.beat === 15 && J.WEIGHTS.visual === 15 && J.WEIGHTS.emoji === 10 &&
   J.WEIGHTS.lyrics === 10 && J.WEIGHTS.transitions === 10 && J.WEIGHTS.rendering === 5);
 t('weights sum 100', Object.values(J.WEIGHTS).reduce((a, b) => a + b, 0) === 100);
@@ -20,7 +20,7 @@ function goodWords(n = 40, dur = 30) {
 }
 function goodAudio(dur = 30, sr = 8000) {
   const d = new Float32Array(dur * sr);
-  for (let i = 0; i < d.length; i++) d[i] = 0.25 * Math.sin(i / 20) + 0.1 * Math.sin(i / 7);
+  for (let i = 0; i < d.length; i++) { const tt=i/sr, ph=tt%0.5; d[i]=0.16*Math.sin(2*Math.PI*220*tt)+(ph<0.09?0.35*Math.exp(-ph*35)*Math.sin(2*Math.PI*90*tt):0); }
   return J.analyzeAudioSamples([d, d], sr, 0, dur);
 }
 function goodFrames() {
@@ -53,6 +53,7 @@ function goodInput() {
   const mp4 = J.parseMp4(goodMp4());
   return { phase: 'post-export', duration: 30, fps: 30, width: 1920, height: 1080,
     words: goodWords(), timingSource: 'synced', audio: goodAudio(), audioRequired: true,
+    editing: { preset:'trend', moodMatch:true, effectsCount:3, emojiOn:false, beatEvents: goodAudio().beatTrack.beats },
     frames: goodFrames(), text: { expected: 40, rendered: 40, uncertain: 0, garbled: 0 },
     layout: { longLines: 0, overflowLines: 0, minFontPx: 40 },
     exportInfo: { blobSize: 3 * 1048576, type: 'video/mp4', mp4,
@@ -64,7 +65,7 @@ const good = J.judge(goodInput());
 t('good score >=95 excellent', good.total >= 95 && /Excellent/.test(good.decision) && good.gateState === 'READY FOR EXPORT' && good.canDownload);
 t('good categories 8', good.categories.length === 8);
 t('good no critical', good.critical.length === 0);
-t('report text score', /Quality Judge v100.*: \d/.test(J.reportText(good)));
+t('report text score', /Quality Judge v101.*: \d/.test(J.reportText(good)));
 
 // mp4 parser
 const mp4 = J.parseMp4(goodMp4());
@@ -145,10 +146,10 @@ t('app critical block download', /judgeOk/.test(app) && /removeAttribute\('href'
 t('app dl guard', /Quality Judge: critical failure, download block/.test(app));
 t('app fix approval click only', /Approve fix:/.test(app) && /judgeGainFactor/.test(app));
 t('app task manager record', /quality-judge-/.test(app) && /__lcvCipher\.tasks/.test(app));
-t('index judge script+report', /quality-judge\.js\?v=100/.test(index) && /id="judgereport"/.test(index));
-t('sw precache judge v97', /quality-judge\.js\?v=100/.test(sw) && /cache-v100/.test(sw));
+t('index judge script+report', /quality-judge\.js\?v=101/.test(index) && /id="judgereport"/.test(index));
+t('sw precache judge v97', /quality-judge\.js\?v=101/.test(sw) && /cache-v101/.test(sw));
 t('architecture judge mapped', /quality-judge\.js/.test(arch) && /Quality Judge/.test(arch));
-t('badge v100', /APP_VERSION = '100'/.test(app));
+t('badge v101', /APP_VERSION = '101'/.test(app));
 t('keys storage untouched by judge', !/lcv_api_keys/.test(read('quality-judge.js')));
 
 console.log(`quality_judge_check ${pass}/${pass + fail} PASS`);
