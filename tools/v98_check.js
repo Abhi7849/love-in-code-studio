@@ -10,9 +10,9 @@ const index = read('index.html'), css = read('studio.css'), app = read('app.js')
   sw = read('sw.js'), ver = JSON.parse(read('version.json'));
 const v98 = css.slice(css.indexOf('v98 bada clear preview'));
 
-t('version 99', ver.version === '99' && app.includes("APP_VERSION = '99'") && sw.includes('cache-v99'));
-t('assets ?v=99', (index.match(/\?v=99/g) || []).length >= 10 && !index.includes('?v=97'));
-t('badge v99', index.includes('>v99<'));
+t('version 99', ver.version === '100' && app.includes("APP_VERSION = '100'") && sw.includes('cache-v100'));
+t('assets ?v=100', (index.match(/\?v=100/g) || []).length >= 10 && !index.includes('?v=97'));
+t('badge v100', index.includes('>v100<'));
 // preview dominant: v98 block me shrink calc nahi, width 100%
 t('preview full width dominant', /\.phone\.desktop\{width:100%;max-width:none;min-width:0/.test(v98));
 t('v98 no shrink calc', !v98.includes('100dvh - 560px') && !v98.includes('100dvh - 520px'));
@@ -50,8 +50,8 @@ function goodInput() {
       width: 1920, height: 1080, duration: 30, fps: 30 } } };
 }
 let r = J.judge(goodInput());
-const expCat = r.categories.find(c => c.key === 'export');
-t('preflight export measured 8/10 max', expCat.score === 8 && expCat.inspected && expCat.preflight && !expCat.finalFile);
+const expCat = r.categories.find(c => c.key === 'rendering');
+t('preflight rendering reserved final point', expCat.score < 5 && expCat.score >= 4 && expCat.inspected && expCat.preflight && !expCat.finalFile);
 t('preflight evidence measured values', /H\.264/.test(expCat.evidence) && /48000Hz/.test(expCat.evidence) && /1920x1080/.test(expCat.evidence));
 t('projected total can exceed 84', r.total > 84 && r.projected && !r.finalFileVerified);
 t('projected 92+ not READY not approved', r.total >= 92 ? (!r.canDownload && !r.qualityApproved && r.gateState === 'NOT FULLY VERIFIED' && /final file/.test(r.decision)) : true);
@@ -60,7 +60,7 @@ t('projected no override pre-export', !r.overrideAllowed);
 let inp = goodInput();
 inp.exportInfo.preflight = { encoderVideo: null, encoderAudio: null, audioBuffer: null, width: null, height: null, duration: null, fps: null };
 r = J.judge(inp);
-t('unmeasured preflight no points cap', r.categories.find(c => c.key === 'export').score <= 5 && r.total <= 84);
+t('unmeasured preflight no points cap', r.categories.find(c => c.key === 'rendering').score <= 2.5 && r.total <= 84);
 // encoder unsupported critical
 inp = goodInput(); inp.exportInfo.preflight.encoderVideo = false;
 r = J.judge(inp);
@@ -72,12 +72,12 @@ t('no audio buffer critical', r.critical.some(p => p.category === 'export' && /a
 // short buffer deducts
 inp = goodInput(); inp.exportInfo.preflight.audioBuffer.duration = 50; // clip 40+30=70 chahiye
 r = J.judge(inp);
-t('short audio buffer deduct', r.categories.find(c => c.key === 'export').score < 8 &&
+t('short audio buffer deduct', r.categories.find(c => c.key === 'rendering').score < 4.5 &&
   r.problems.some(p => /cover nahi/.test(p.what)));
 // dimensions mismatch deducts
 inp = goodInput(); inp.exportInfo.preflight.width = 1280;
 r = J.judge(inp);
-t('dimension mismatch deduct', r.categories.find(c => c.key === 'export').score < 8);
+t('dimension mismatch deduct', r.categories.find(c => c.key === 'rendering').score < 4.5);
 // below-92 improvement data
 inp = goodInput(); inp.timingSource = 'even'; inp.audio.peak = 1.12; inp.audio.clipRatio = 0.02;
 inp.audio.clipRanges = [{ from: 0, to: 0.25 }];
@@ -95,7 +95,7 @@ inp.exportInfo = { blobSize: 3 * 1048576, type: 'video/mp4',
 r = J.judge(inp);
 t('final file 92+ READY approved', r.finalFileVerified && !r.projected && r.total >= 92 &&
   r.canDownload && r.qualityApproved && r.gateState === 'READY FOR EXPORT');
-t('final export full points possible', r.categories.find(c => c.key === 'export').score === 10);
+t('final rendering full points possible', r.categories.find(c => c.key === 'rendering').score === 5);
 
 // Music Sync right column: timeline ke neeche, editor se pehle
 t('music sync right after timeline before editor',

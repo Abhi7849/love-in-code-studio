@@ -9,9 +9,9 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('app.js'), index = read('index.html'), sw = read('sw.js'), arch = read('architecture.js');
 
 // weights exact 100
-t('weights 25/15/15/15/10/10/10', J.WEIGHTS.lyrics === 25 && J.WEIGHTS.audio === 15 &&
-  J.WEIGHTS.visual === 15 && J.WEIGHTS.smoothness === 15 && J.WEIGHTS.text === 10 &&
-  J.WEIGHTS.transitions === 10 && J.WEIGHTS.export === 10);
+t('weights v100 20/15/15/15/10/10/10/5', J.WEIGHTS.audioSync === 20 && J.WEIGHTS.effects === 15 &&
+  J.WEIGHTS.beat === 15 && J.WEIGHTS.visual === 15 && J.WEIGHTS.emoji === 10 &&
+  J.WEIGHTS.lyrics === 10 && J.WEIGHTS.transitions === 10 && J.WEIGHTS.rendering === 5);
 t('weights sum 100', Object.values(J.WEIGHTS).reduce((a, b) => a + b, 0) === 100);
 
 // good input builders
@@ -62,9 +62,9 @@ function goodInput() {
 // excellent / ready
 const good = J.judge(goodInput());
 t('good score >=95 excellent', good.total >= 95 && /Excellent/.test(good.decision) && good.gateState === 'READY FOR EXPORT' && good.canDownload);
-t('good categories 7', good.categories.length === 7);
+t('good categories 8', good.categories.length === 8);
 t('good no critical', good.critical.length === 0);
-t('report text score', /Quality Judge: \d/.test(J.reportText(good)));
+t('report text score', /Quality Judge v100.*: \d/.test(J.reportText(good)));
 
 // mp4 parser
 const mp4 = J.parseMp4(goodMp4());
@@ -103,7 +103,7 @@ t('honesty note present', /inspect nahi hua/.test(r.honesty));
 // even timing deducts lyrics, problem timestamp present
 inp = goodInput(); inp.timingSource = 'even';
 r = J.judge(inp);
-t('even timing deduct', r.categories[0].score <= 17 && r.problems.some(p => p.category === 'lyrics' && p.atLabel));
+t('even timing deduct', r.categories.find(c=>c.key==='lyrics').score <= 7 && r.problems.some(p => p.category === 'lyrics' && p.atLabel));
 
 // clipping detected with timestamp + safe fix approval
 const clipD = new Float32Array(8000 * 30).fill(0.2);
@@ -123,7 +123,7 @@ t('silence interruption timestamp', r.problems.some(p => /khaamosh/.test(p.what)
 // missing text / uncertain
 inp = goodInput(); inp.text = { expected: 40, rendered: 20, uncertain: 2, uncertainAt: 3.2, garbled: 0 };
 r = J.judge(inp);
-t('missing text deduct', r.categories.find(c => c.key === 'text').score < 6);
+t('missing text deduct editing', r.editing.categories.find(c => c.key === 'textEmojiAnim').score < 8);
 
 // decision bands: improvements allowed download, not-ready override only non-critical
 inp = goodInput(); inp.timingSource = 'even'; inp.text.uncertain = 3; inp.layout.longLines = 4;
@@ -145,10 +145,10 @@ t('app critical block download', /judgeOk/.test(app) && /removeAttribute\('href'
 t('app dl guard', /Quality Judge: critical failure, download block/.test(app));
 t('app fix approval click only', /Approve fix:/.test(app) && /judgeGainFactor/.test(app));
 t('app task manager record', /quality-judge-/.test(app) && /__lcvCipher\.tasks/.test(app));
-t('index judge script+report', /quality-judge\.js\?v=99/.test(index) && /id="judgereport"/.test(index));
-t('sw precache judge v97', /quality-judge\.js\?v=99/.test(sw) && /cache-v99/.test(sw));
+t('index judge script+report', /quality-judge\.js\?v=100/.test(index) && /id="judgereport"/.test(index));
+t('sw precache judge v97', /quality-judge\.js\?v=100/.test(sw) && /cache-v100/.test(sw));
 t('architecture judge mapped', /quality-judge\.js/.test(arch) && /Quality Judge/.test(arch));
-t('badge v99', /APP_VERSION = '99'/.test(app));
+t('badge v100', /APP_VERSION = '100'/.test(app));
 t('keys storage untouched by judge', !/lcv_api_keys/.test(read('quality-judge.js')));
 
 console.log(`quality_judge_check ${pass}/${pass + fail} PASS`);

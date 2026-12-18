@@ -5,8 +5,8 @@ const index=fs.readFileSync('index.html','utf8'),css=fs.readFileSync('studio.css
 app=fs.readFileSync('app.js','utf8'),sw=fs.readFileSync('sw.js','utf8'),
 ver=JSON.parse(fs.readFileSync('version.json','utf8'));
 const v97=css.slice(css.indexOf('v97 rating panel'));
-t('version 97',ver.version==='99'&&app.includes("APP_VERSION = '99'")&&sw.includes('cache-v99'));
-t('assets ?v=99',(index.match(/\?v=99/g)||[]).length>=10&&!index.includes('?v=97'));
+t('version 97',ver.version==='100'&&app.includes("APP_VERSION = '100'")&&sw.includes('cache-v100'));
+t('assets ?v=100',(index.match(/\?v=100/g)||[]).length>=10&&!index.includes('?v=97'));
 t('judge after make before variants',index.indexOf('id="make"')<index.indexOf('id="judgereport"')&&index.indexOf('id="judgereport"')<index.indexOf('5 style variants'));
 t('judge before capmsg/expbox',index.indexOf('id="judgereport"')<index.indexOf('id="capmsg"'));
 t('placeholder score visible',index.includes('—/100')&&index.includes('Quality Judge rating'));
