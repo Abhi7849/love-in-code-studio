@@ -2,6 +2,11 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v86
+- 🔥 **Trending repeat band:** trending auto-select ab wahi gaane (Kesariya/Perfect type cycle) baar-baar nahi dega. Last **30 trending gaane** browser me yaad rahenge — page reload ke baad bhi — aur har press par **alag gaana** aayega. Pool ke saare gaane ho jayein toh sabse purana suna gaana pehle ghumega.
+- 🎯 Quality wahi: top trending gaano me se hi rotation hoga, ASMR/horror/non-song filter (v83) aur synced-lyrics preference waisa hi.
+- Frontend same simple, desktop default same, bubble emoji default **Off**, v85 filters auto mood par. **Saved API keys waise ke waise** — history alag storage me hai.
+
 ## v84
 - 🔤 **English spelling safe:** English gaano (Rap God, Perfect jaise) ke words ab Hindi Roman correction se kharab nahi honge — `gotta`, `feel`, `all`, `call`, `speed`, `looking`, `keeping`, `well`, `will`, `barefoot`, `looked`, `carry`, `still`, `looks` waise ke waise rahenge. Language pehchan backend me hai: English line untouched, Hindi line correct, mixed line (Kar Gayi Chull type) dono sahi.
 - 🇮🇳 Hindi spelling correction waisa hi chalega — `daayein baayein`, `ladki`, `nahi`, `kyunki`, `zindagi`.

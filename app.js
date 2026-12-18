@@ -243,7 +243,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=85'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=86'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -2506,14 +2506,52 @@ function renderRecentSongs() {
 // saved API keys ko haath nahi lagta. Dobara dabane par agla trending
 // gaana milega (last wala yaad rehta hai, recent top-3 bhi avoid hota hai).
 const TRENDING_LAST_KEY = 'lcv_trending_last_v1';
+// v86: trending history persistent — last 30 auto-selected gaane
+// yaad rahenge (reload ke baad bhi), taaki wahi Kesariya/Perfect
+// cycle repeat na ho. Ye alag storage key hai; saved API keys
+// (lcv_api_keys_v1) ko haath nahi lagta, kabhi delete nahi hoti.
+const TRENDING_HISTORY_KEY = 'lcv_trending_history_v1';
+function trendingHistory() {
+  const T9 = window.TrendingSongs;
+  try {
+    const raw = JSON.parse(localStorageGet(TRENDING_HISTORY_KEY) || '[]');
+    let list = T9 && T9.normalizeHistory ? T9.normalizeHistory(raw) : [];
+    if (!list.length) {
+      // Migration: purane last + recent top-3 se seed karo (purane
+      // timestamp ke saath, taaki ye pehle ghumein, hamesha block na hon).
+      const seed = [];
+      recentSongs().slice().reverse().forEach((h, i) => {
+        if (T9) seed.push({ key: T9.keyOf(h), at: 1000 + i });
+      });
+      const last = localStorageGet(TRENDING_LAST_KEY) || '';
+      if (last) seed.push({ key: last, at: 2000 });
+      list = T9 && T9.normalizeHistory ? T9.normalizeHistory(seed) : [];
+      if (list.length) { try { localStorageSet(TRENDING_HISTORY_KEY, JSON.stringify(list)); } catch (e) {} }
+    }
+    return list;
+  } catch (e) { return []; }
+}
+function recordTrendingHistory(pick) {
+  const T9 = window.TrendingSongs;
+  if (!T9 || !pick) return;
+  try {
+    let list = trendingHistory();
+    // Enrich ke baad naam/artist spelling badal sakti hai — dono
+    // keys record karo taaki agle press par wahi gaana pehchana jaye.
+    if (pick._trendKey) list = T9.recordHistory(list, pick._trendKey, Date.now() - 1);
+    list = T9.recordHistory(list, T9.keyOf(pick), Date.now());
+    localStorageSet(TRENDING_HISTORY_KEY, JSON.stringify(list.slice(-30)));
+    localStorageSet(TRENDING_LAST_KEY, T9.keyOf(pick)); // purana signal bhi rakho
+  } catch (e) {}
+}
 let trendingBusy = false;
 async function fetchTrendingCandidates() {
   const T9 = window.TrendingSongs;
   if (!T9) return [];
   const jobs = [
-    fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/in/music/most-played/25/songs.json', null, 8000)
+    fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/in/music/most-played/50/songs.json', null, 8000)
       .then((j) => T9.parseAppleRss(j, 'trending-apple-in')).catch(() => []),
-    fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/us/music/most-played/25/songs.json', null, 8000)
+    fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/us/music/most-played/50/songs.json', null, 8000)
       .then((j) => T9.parseAppleRss(j, 'trending-apple-us')).catch(() => []),
     fetchJsonSignal('https://pipedapi.ducks.party/trending?region=IN', null, 8000)
       .then((j) => T9.parseVideoItems(Array.isArray(j) ? j : (j && j.items) || [], 'trending-youtube')).catch(() => []),
@@ -2539,9 +2577,10 @@ async function autoSelectTrendingSong() {
   try {
     const recentKeys = recentSongs().map((h) => T9.keyOf(h));
     const lastKey = localStorageGet(TRENDING_LAST_KEY) || '';
+    const history = trendingHistory(); // v86 last 30 trending gaane, reload ke baad bhi
     let pool = [];
     try { pool = await withTimeout(fetchTrendingCandidates(), 12000, []); } catch (e) { pool = []; }
-    let ranked = T9.choose(pool.concat(T9.FALLBACK), { recentKeys, lastKey });
+    let ranked = T9.choose(pool.concat(T9.FALLBACK), { recentKeys, lastKey, history });
     if (!ranked.length) ranked = T9.choose(T9.FALLBACK, {});
     // Upar ke candidates ko lyrics se enrich karo (synced wala jeetega) —
     // sirf top 4, parallel, taaki select turant ho, wait lamba na ho.
@@ -2571,14 +2610,14 @@ async function autoSelectTrendingSong() {
           _ytId: hit._ytId || c._ytId || '' };
       } catch (e) { return c; }
     })), 15000, top);
-    const final = T9.choose((enriched || top).concat(ranked.slice(4)), { recentKeys, lastKey });
+    const final = T9.choose((enriched || top).concat(ranked.slice(4)), { recentKeys, lastKey, history, preferKey: ranked[0] && (ranked[0]._trendKey || T9.keyOf(ranked[0])) });
     const candidates = (final.length ? final : ranked).slice(0, 3);
     if (!candidates.length) throw new Error('no trending candidate');
     // v82: ek candidate ka audio atke/na aaye toh agla trending khud try —
     // purana gaana screen par kabhi nahi, dead-end bhi nahi.
     for (let ci = 0; ci < candidates.length; ci++) {
       const pick = candidates[ci];
-      localStorageSet(TRENDING_LAST_KEY, T9.keyOf(pick));
+      recordTrendingHistory(pick); // v86 attempt bhi history me — agla press alag gaana
       S.trendingPart = true; S.trendingPending = true; S.trendingSeg = null; S.trendingSegKey = ''; S.pickedStart = false;
       const title = [pick.artistName, pick.trackName].filter(Boolean).join(' - ');
       if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select ho gaya: ' + title + ' — lyrics/link/audio automatic aa raha hai'; }
@@ -4393,7 +4432,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '85';
+  var APP_VERSION = '86';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

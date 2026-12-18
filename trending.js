@@ -1,4 +1,4 @@
-// Love in Code Studio — trending song auto-select (v69, v83 non-song filter)
+// Love in Code Studio — trending song auto-select (v69, v83 non-song filter, v86 no-repeat history)
 // Pure logic only: koi network/background kaam nahi. App open + user
 // button dabaye tabhi app.js trending sources fetch karta hai, phir
 // yahan se best candidate chun kar existing pickSuggestion() chalata hai
@@ -216,8 +216,71 @@
     return sc;
   }
 
-  // Dedupe (same gaana kai sources se) + best-first order.
+  // v86: trending repeat fix. Pehle sirf last gaana (-90) + recent
+  // top-3 (-38) penalty tha aur choose hamesha deterministic top
+  // score deta tha — isliye Kesariya/Perfect cycle ghumta raha.
+  // Ab persistent history (app.js localStorage, last 30) ke gaane
+  // hard-exclude honge jab tak pool me naya gaana hai; top quality
+  // window ke andar score-weighted random pick hoga taaki har press
+  // par alag gaana aaye. Pool khatm ho jaye toh sabse purana suna
+  // gaana pehle (rotation), phir usse agla purana, aise hi.
+  const HISTORY_MAX = 30;
+  function normalizeHistory(entries) {
+    const byKey = new Map();
+    (Array.isArray(entries) ? entries : []).forEach((e, i) => {
+      let key = '', at = 0;
+      if (typeof e === 'string') key = e;
+      else if (e && typeof e === 'object') {
+        key = e.key || (e.trackName ? keyOf(e) : '');
+        at = +e.at || 0;
+      }
+      key = String(key || '').trim();
+      if (!key) return;
+      // Bina timestamp wali entry ko order se purana maano (pehle = purana).
+      if (!at) at = i + 1;
+      const prev = byKey.get(key);
+      if (!prev || at > prev.at) byKey.set(key, { key, at });
+    });
+    return [...byKey.values()].sort((a, b) => a.at - b.at).slice(-HISTORY_MAX);
+  }
+  function recordHistory(entries, keyOrCandidate, at) {
+    const key = typeof keyOrCandidate === 'string'
+      ? keyOrCandidate : keyOf(keyOrCandidate || {});
+    const list = normalizeHistory(entries).filter((e) => e.key !== key);
+    if (key) list.push({ key, at: +at || Date.now() });
+    return list.slice(-HISTORY_MAX);
+  }
+  function seenMap(opts) {
+    const map = new Map();
+    normalizeHistory(opts.history).forEach((e) => map.set(e.key, e.at));
+    // Purane signals bhi seen maano: recent top-3 + last trending.
+    // Inka timestamp history se naya rakho taaki ye sabse aakhir me ghumein.
+    const base = Math.max(0, ...map.values());
+    (opts.recentKeys || []).forEach((k, i) => {
+      if (k && !map.has(k)) map.set(k, base + 1000 + ((opts.recentKeys.length - i) * 10));
+    });
+    if (opts.lastKey && !map.has(opts.lastKey)) map.set(opts.lastKey, base + 2000);
+    return map;
+  }
+  function weightedPickIndex(items, randomFn) {
+    if (items.length <= 1) return 0;
+    const max = items[0].sc;
+    const weights = items.map((x) => Math.max(0.04, Math.exp((x.sc - max) / 18)));
+    const total = weights.reduce((a, b) => a + b, 0);
+    let r = (typeof randomFn === 'function' ? randomFn() : Math.random()) * total;
+    for (let i = 0; i < weights.length; i++) {
+      r -= weights[i];
+      if (r <= 0) return i;
+    }
+    return items.length - 1;
+  }
+
+  // Dedupe (same gaana kai sources se) + no-repeat rotation order:
+  // [is press ka pick, baaki naye gaane score order me, sune hue
+  // gaane sabse purane pehle] — audio fail ho toh agla candidate
+  // bhi alag gaana hi hoga.
   function choose(candidates, opts) {
+    opts = opts || {};
     const byKey = new Map();
     for (const c of candidates || []) {
       if (!c || !cleanTitle(c.trackName)) continue;
@@ -241,14 +304,39 @@
       keep._views = Math.max(+keep._views || 0, +other._views || 0);
       byKey.set(key, keep);
     }
-    return [...byKey.values()]
-      .map((c) => ({ c, sc: scoreCandidate(c, opts) }))
+    const scored = [...byKey.entries()]
+      .map(([key, c]) => ({ c, key, sc: scoreCandidate(c, opts) }))
       .filter((x) => x.sc > -9000)
-      .sort((a, b) => b.sc - a.sc)
-      .map((x) => ({ ...x.c, _trendScore: x.sc }));
+      .sort((a, b) => b.sc - a.sc);
+    if (!scored.length) return [];
+    const seen = seenMap(opts);
+    const isSeen = (x) => seen.has(x.key) || (x.c._trendKey && seen.has(x.c._trendKey));
+    const seenAt = (x) => Math.max(seen.get(x.key) || 0, seen.get(x.c._trendKey) || 0);
+    const unseen = scored.filter((x) => !isSeen(x));
+    const heard = scored.filter(isSeen)
+      .sort((a, b) => (seenAt(a) - seenAt(b)) || (b.sc - a.sc)); // sabse purana pehle
+    let ordered;
+    if (!unseen.length) {
+      ordered = heard; // pool khatm: oldest-first rotation
+    } else if (opts.preferKey && unseen.some((x) => x.key === opts.preferKey || x.c._trendKey === opts.preferKey)) {
+      // Enrich ke baad dusri choose() pehle wala pick hi rakhegi,
+      // dobara random karke gaana nahi badlegi.
+      const i = unseen.findIndex((x) => x.key === opts.preferKey || x.c._trendKey === opts.preferKey);
+      ordered = [unseen[i], ...unseen.filter((_, j) => j !== i), ...heard];
+    } else if (opts.rotate === false) {
+      ordered = [...unseen, ...heard];
+    } else {
+      // Top quality window: best se 35 score ke andar, max 6 —
+      // synced/acha gaana hi aayega, par har press par wahi nahi.
+      const windowItems = unseen.filter((x) => x.sc >= unseen[0].sc - 35).slice(0, 6);
+      const pickIdx = weightedPickIndex(windowItems, opts.random);
+      const pick = windowItems[pickIdx];
+      ordered = [pick, ...unseen.filter((x) => x !== pick), ...heard];
+    }
+    return ordered.map((x) => ({ ...x.c, _trendScore: x.sc, _trendKey: x.key }));
   }
 
-  return { FALLBACK, BAD_WORDS, NON_SONG, norm, keyOf, cleanTitle, hasBadWord,
-    isSpamCandidate, isNonSong, musicSignal, sameSong,
+  return { FALLBACK, BAD_WORDS, NON_SONG, HISTORY_MAX, norm, keyOf, cleanTitle, hasBadWord,
+    isSpamCandidate, isNonSong, musicSignal, sameSong, normalizeHistory, recordHistory,
     parseAppleRss, parseVideoItems, scoreCandidate, choose };
 });
