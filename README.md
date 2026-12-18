@@ -2,6 +2,12 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v84
+- 🔤 **English spelling safe:** English gaano (Rap God, Perfect jaise) ke words ab Hindi Roman correction se kharab nahi honge — `gotta`, `feel`, `all`, `call`, `speed`, `looking`, `keeping`, `well`, `will`, `barefoot`, `looked`, `carry`, `still`, `looks` waise ke waise rahenge. Language pehchan backend me hai: English line untouched, Hindi line correct, mixed line (Kar Gayi Chull type) dono sahi.
+- 🇮🇳 Hindi spelling correction waisa hi chalega — `daayein baayein`, `ladki`, `nahi`, `kyunki`, `zindagi`.
+- 🏷️ Manual gaana/hissa chunne par purana **"Trending hissa"** label saaf ho jayega, atka nahi rahega.
+- Frontend same simple, desktop default same, bubble emoji default **Off**. **Saved API keys waise ke waise**.
+
 ## v83
 - 🔥 **Trending = sirf asli gaana:** ASMR, massage, horror/scary, satisfying, meditation, podcast, gameplay, vlog, news, cartoon/nursery rhyme, compilation/jukebox aur 1-hour/8-minute se lambi video trending me kabhi select nahi hogi — pehla pick hi gaana hoga, fallback ka wait nahi.
 - 🎯 Synced lyrics wale, 2–6 minute ke, official audio/video wale gaane trending me sabse upar rahenge. Search suggestions me bhi non-song neeche jayenge (tum khud wahi search karo toh tumhari marzi).

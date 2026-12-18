@@ -190,6 +190,7 @@ function beginNewSong(title) {
   const lyr = $('lyrics'); if (lyr) lyr.value = '';
   if ($('yturl')) $('yturl').value = '';
   if ($('ytmsg')) $('ytmsg').textContent = '';
+  if ($('trendingmsg')) { $('trendingmsg').textContent = ''; $('trendingmsg').className = 'hint'; } // v84 stale trending label saaf
   if ($('result')) $('result').hidden = true;
   updateLyrNums(); updateLyrInfo();
   if ($('wavecard')) $('wavecard').hidden = false;
@@ -242,7 +243,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=83'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=84'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -597,7 +598,9 @@ function applyTrendingSegment() {
   if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending hissa ' + fmt(seg.start) + ' – ' + fmt(seg.start + seg.len) + ' (' + seg.len + 's) — video utna hi banega, hamesha 30s+'; }
   return seg;
 }
-function clearTrendingPart() { S.trendingPart = false; S.trendingPending = false; S.trendingSeg = null; S.trendingSegKey = ''; }
+function clearTrendingPart() { S.trendingPart = false; S.trendingPending = false; S.trendingSeg = null; S.trendingSegKey = '';
+  // v84: manual pick/hissa par purana "Trending hissa ..." label nahi atkege
+  const m = $('trendingmsg'); if (m && /Trending (hissa|select)/.test(m.textContent || '')) { m.textContent = ''; m.className = 'hint'; } }
 // v52: hissa select karne par lyrics box bhi wahi line par scroll ho —
 // pehle box hamesha line 1 (Hum tere bin...) par atka rehta tha, user ko
 // lagta tha selected part (Ab tum hi ho) laga hi nahi, preview bhi first se hai.
@@ -4382,7 +4385,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '83';
+  var APP_VERSION = '84';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

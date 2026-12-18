@@ -170,7 +170,35 @@
    'yellow follow hollow pillow window shadow tomorrow sorrow borrow narrow ' +
    'coffee toffee cookie book look took shook cook hook wood stood blood flood ' +
    'door floor poor four your yours ours hour hours power flower shower tower ' +
-   'chull beautiful physics').split(/\s+/).forEach(function (w) { ENGLISH_KEEP[w] = 1; });
+   'chull beautiful physics gotta wanna gonna looking keeping feeling feelings ' +
+   'speed syllables syllable innovative batter better letter little middle ' +
+   'all call called calling fall falling small smaller really still will well ' +
+   'barefoot looked looking looks carry carried carrying sorry happy pretty ' +
+   'please release increase decrease disease please squeeze freeze breeze ' +
+   'shooting rooting booting looting scooting tooting hooting ' +
+   'rapping tapping clapping snapping happy puppy kitty funny sunny bunny ' +
+   'running coming going doing being seeing feeling falling calling ' +
+   'better never ever river silver cover lover over under thunder wonder ' +
+   'summer hammer grammar drummer swimmer winner dinner beginner ' +
+   'miss kiss bliss dress stress press guess bless mess less chess ' +
+   'pass class glass grass brass mass bass cross loss toss boss moss ' +
+   'full pull bull dull null skull hull gull ' +
+   'tell bell sell fell hell shell smell spell swell dwell yell ' +
+   'fill kill bill hill mill pill till will still chill thrill skill ' +
+   'roll toll poll doll collar dollar follow hollow pillow yellow ' +
+   'sorry borrow tomorrow sorrow narrow arrow sparrow ' +
+   'carry marry hurry worry cherry berry merry ferry terry ' +
+   'apple bottle battle cattle settle kettle little middle riddle ' +
+   'coffee toffee giraffe staff stuff puff cliff stiff sniff ' +
+   'balloon cartoon afternoon soon moon noon spoon raccoon typhoon ' +
+   'see free tree three knee flee agree degree guarantee ' +
+   'feel peel heel steel wheel kneel reel ' +
+   'keep deep sleep sheep steep creep sweep weep beep jeep ' +
+   'need feed seed weed deed speed greed breed indeed proceed succeed ' +
+   'good hood wood stood understood blood flood mood food brood ' +
+   'book look took cook hook shook brook crook nook ' +
+   'cool pool fool tool school stool drool spool ' +
+   'soon moon noon spoon loop hoop scoop troop group soup').split(/\s+/).forEach(function (w) { ENGLISH_KEEP[w] = 1; });
   var HINDI_KEEP = {}; // sahi spelling jisme double/aa hai — rule mat lagao
   ('mohabbat chull baat saath raat yaad aaj aap aankh aankhein aashiqui aashiq ' +
    'aawaz aadat aasman aaina aage aaya aayi aaye aana aane aao aasmaan baarish ' +
@@ -184,7 +212,9 @@
    'sade tuhada mera tera hum tum dil hai hain tha thi the ho hoga hogi ' +
    'kya kyun kab kahan kaun koi kuch bhi na nahi nahin mat kar karo kare ' +
    'karke kiya kiye gaya gayi gaye raha rahi rahe raho rehna rehta rehti ' +
-   'mujhe tujhe use ise humein tumhein mujhko tujhko humko tumko').split(/\s+/)
+   'mujhe tujhe use ise humein tumhein mujhko tujhko humko tumko ' +
+   'daayein baayein haath jaaun lagaaun rangaaun gaana gaata gaati ' +
+   'saathiya saathi piya jiya diya liya kiya gaya aaya laaya').split(/\s+/)
    .forEach(function (w) { HINDI_KEEP[w] = 1; });
   var SPELL_FIX = {
     // live garbled (v79) -> readable
@@ -213,7 +243,7 @@
     samajhata:'samajhta', nikala:'nikla', badala:'badla', chalaa:'chala',
     chalee:'chali', gaye:'gaye', aayee:'aayi', laayee:'laayi',
     bataae:'batae', lagaae:'lagae', rabbaa:'rabba', banaane:'banane',
-    too:'tu', mee:'mein', main:'mein', hain:'hain', hoon:'hoon',
+    mee:'mein', hain:'hain', hoon:'hoon',
     kyoon:'kyun', kyo:'kyun', kaha:'kaha', kahaan:'kahan',
     jaha:'jaha', jahaan:'jahan', waha:'waha', wahaan:'wahan',
     zindage:'zindagi', mohabbata:'mohabbat', chaahata:'chahta',
@@ -225,46 +255,97 @@
     ham:'hum', vajud:'wajood', chul:'chull', sanam:'sanam', jaaneman:'jaaneman', jaanemana:'jaaneman'
   };
   var HINDI_MARK = {};
+  // v84: ambiguous English words (to/me/kal/bin/main) marker NAHI hain —
+  // Rap God/Perfect jaise English gaane Hindi samajh liye gaye the aur
+  // double letters strip ho gaye (gotta->gota, still->stil, looks->luks).
   ('hai hain tha thi the mera meri mere tera teri tere tum hum dil jaan ' +
-   'pyaar ishq mohabbat zindagi kyunki nahi nahin bhi toh to se mein me ' +
-   'ka ki ke ko ne na mat kar karo gaya gayi raha rahi aaya aayi ' +
-   'ladki ladka kamar kaise kya kyun kab kahan koi kuch sab tere bin ' +
-   'tere liye saath baat raat yaad aaj kal abhi kabhi jahan wahan').split(/\s+/)
+   'pyaar ishq mohabbat zindagi kyunki nahi nahin bhi toh se ka ki ke ko ne ' +
+   'na mat kar karo gaya gayi raha rahi aaya aayi ladki ladka kamar kaise ' +
+   'kya kyun kab kahan koi kuch sab liye saath baat raat yaad abhi kabhi ' +
+   'jahan wahan mujhe tujhe mujhko tujhko chull daayein baayein matka').split(/\s+/)
    .forEach(function (w) { HINDI_MARK[w] = 1; });
-  function looksHindiRoman(text) {
+  var ENGLISH_MARK = {};
+  ('the and you your yours i im ive ill id we they them this that with for ' +
+   'not but all just like when what where who why how are is was were be ' +
+   'been being have has had do does did will would can could should may ' +
+   'might must shall into onto from than then there here their theirs ' +
+   'my mine our ours his her hers its it if so as at by on in of an a ' +
+   'found love know think feel look looking keep keeping wanna gotta ' +
+   'every everybody everything nothing something anything someone anyone ' +
+   'never always sometimes often really very much many more most other ' +
+   'another same own only over under again once out up down off about ' +
+   'because while until before after between through during each few ' +
+   'both either neither none any some no nor too also now').split(/\s+/)
+   .forEach(function (w) { ENGLISH_MARK[w] = 1; });
+  function countMarks(text) {
     var ws = String(text || '').toLowerCase().match(/[a-z]+/g) || [];
-    if (!ws.length) return false;
-    var mark = 0, garble = 0;
+    var hindi = 0, english = 0;
     for (var w of ws) {
-      if (HINDI_MARK[w] || SPELL_FIX[w]) mark++;
-      if (/(ee|oo|aa)$/.test(w) || /^(tt|dd|nn|ll)/.test(w) || /(tt|dd|nn|ll|rr)/.test(w)) garble++;
+      if (HINDI_MARK[w] || SPELL_FIX[w]) hindi++;
+      else if (ENGLISH_MARK[w] || ENGLISH_KEEP[w]) english++;
     }
-    return mark >= 2 || (mark >= 1 && garble >= 1) || garble >= 3 ||
-           (ws.length <= 3 && mark >= 1);
+    return { hindi: hindi, english: english, words: ws.length };
+  }
+  function looksHindiRoman(text) {
+    var m = countMarks(text);
+    if (!m.words) return false;
+    // Double letters (ll/tt/ee/oo) English me bhi aam hain — garble akela
+    // kabhi Hindi ka saboot nahi (v84). Hindi markers English se zyada
+    // hon, ya English marker bilkul na ho aur Hindi marker ho.
+    if (m.hindi >= 2 && m.hindi > m.english) return true;
+    if (m.hindi >= 1 && m.english === 0) return true;
+    return false;
+  }
+  function isEnglishWord(low) {
+    if (ENGLISH_KEEP[low] || ENGLISH_MARK[low]) return true;
+    // English suffixes: looking/keeping, looked, really, syllables...
+    if (/(ing|edly|edness|tion|sion|ness|ful|less|ment|ments|able|ible|ous|ious|eous|ally|ily|ely|est|ists|ism|ity|ies)$/.test(low) && low.length > 4) return true;
+    if (/ed$/.test(low) && low.length > 3 && !SPELL_FIX[low]) return true;
+    // English double-consonant patterns Hindi transliteration me nahi aate
+    if (/(ss|ff|pp|gg|bb|cc|zz|mm)/.test(low)) return true;
+    // English ee/oo endings: speed/feel/keep/seen, moon/cool/book/look
+    if (/(eed|eel|een|eep|eet|eer|eek|eem|ool|oom|oon|oop|ook|oot|ood|oof)$/.test(low)) return true;
+    return false;
   }
   function correctWord(w) {
     var low = w.toLowerCase();
     if (SPELL_FIX[low]) return SPELL_FIX[low];
-    if (ENGLISH_KEEP[low] || HINDI_KEEP[low]) return low;
+    if (ENGLISH_KEEP[low] || HINDI_KEEP[low] || isEnglishWord(low)) return low;
     var x = low;
     x = x.replace(/^(tt|dd|nn|ll|rr)/, function (m) { return m[0]; }); // ttashan->tashan
-    x = x.replace(/tt/g, 't').replace(/dd/g, 'd').replace(/nn/g, 'n')
-         .replace(/ll/g, 'l').replace(/rr/g, 'r'); // retroflex doubles
+    // Sirf retroflex tt/dd medial (mattaka/banaatthan type); ll/nn/rr
+    // English me aam hain (all/will/still/carry) — kabhi strip nahi.
+    x = x.replace(/tt/g, 't').replace(/dd/g, 'd');
     x = x.replace(/ee/g, 'i').replace(/oo/g, 'u'); // zindagee->zindagi, kyoon->kyun
     // aa: shuru wala rakho (aashiqui, aaj), beech/aakhir wala chhota karo
     x = x.replace(/(.)aa/g, '$1a').replace(/aa$/, 'a');
-    x = x.replace(/([bcdfghjklmnpqrstvwxyz])ase$/, '$1se'); // tujhase->tujhse type
-    x = x.replace(/([bcdfghjklmnpqrstvwxyz])ako$/, '$1ko'); // mujhako->mujhko
+    x = x.replace(/hase$/, 'hse'); // tujhase->tujhse (please/release safe)
+    x = x.replace(/hako$/, 'hko'); // mujhako->mujhko
     if (SPELL_FIX[x]) return SPELL_FIX[x];
     return x;
   }
-  function correctRoman(text) {
-    return String(text || '').replace(/[A-Za-z]+/g, function (w) {
-      var fixed = correctWord(w);
-      if (w.length > 1 && w === w.toUpperCase()) return fixed.toUpperCase();
-      if (w[0] === w[0].toUpperCase()) return fixed[0].toUpperCase() + fixed.slice(1);
-      return fixed;
-    }).replace(/[ \t]{2,}/g, ' ');
+  function correctRoman(text, forceHindi) {
+    // Line-by-line language gate: English line (markers Hindi se zyada ya
+    // barabar, kam-se-kam 2) bilkul untouched; Hindi/mixed line correct.
+    return String(text || '').split('\n').map(function (line) {
+      if (!forceHindi) {
+        var m = countMarks(line);
+        if (m.english >= 2 && m.english >= m.hindi) return line;
+        if (m.hindi === 0 && m.english >= 1) return line;
+        if (m.hindi === 0 && !looksHindiRoman(line)) {
+          // Koi marker nahi: sirf pakke Hindi garble fixes (dictionary /
+          // shuru wala double), English words heuristics se bache rahenge.
+        }
+      }
+      var hindiLine = forceHindi || countMarks(line).hindi >= 1;
+      return line.replace(/[A-Za-z]+/g, function (w) {
+        // Hindi line me 'too' = tu hai; English line upar gate se bachi hai
+        var fixed = (hindiLine && w.toLowerCase() === 'too') ? 'tu' : correctWord(w);
+        if (w.length > 1 && w === w.toUpperCase()) return fixed.toUpperCase();
+        if (w[0] === w[0].toUpperCase()) return fixed[0].toUpperCase() + fixed.slice(1);
+        return fixed;
+      }).replace(/[ \t]{2,}/g, ' ');
+    }).join('\n');
   }
 
   function scriptOf(text) {
@@ -331,7 +412,8 @@
     // lyrics hon, dono par readable spelling. English gaana (Hindi marker
     // nahi) untouched; Tamil/Malayalam/Punjabi script par Hindi rules nahi.
     var src = String(text);
-    if (/[\u0900-\u097F]/.test(src) || looksHindiRoman(res)) res = correctRoman(res);
+    if (/[\u0900-\u097F]/.test(src)) res = correctRoman(res, true);
+    else if (looksHindiRoman(res)) res = correctRoman(res);
     return res;
   }
 
