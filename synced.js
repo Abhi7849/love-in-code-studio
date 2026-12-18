@@ -47,7 +47,7 @@
       if (ws.length && gap >= 0.8 && gap <= 6) ratios.push(gap / wtOf(ws));
     }
     ratios.sort((a, b) => a - b);
-    const pace = ratios.length >= 3 ? Math.max(0.09, Math.min(0.3, ratios[Math.floor(ratios.length / 2)])) : 0.16;
+    const pace = ratios.length >= 3 ? Math.max(0.07, Math.min(0.55, ratios[Math.floor(ratios.length / 2)])) : 0.16; // v78 cap upar: slow gaana bhi pace seekhe
     const clipEnd = clipStart + clipLen;
     for (let i = 0; i < lines.length; i++) {
       const t = lines[i].t;
@@ -67,7 +67,13 @@
       });
       const gap = Math.max(0.6, lineEnd - t);
       const natural = allWts.reduce((x, y) => x + y, 0) * pace; // v54 calibrated pace
-      const sung = natural >= gap * 0.85 ? gap : Math.max(Math.min(gap, 0.6), natural); // gap pace ke paas hai toh exact gap
+      // v78 accuracy (song fast, video slow): LRC next stamp hi asal line
+      // end hai — words poore gap me phailao, warna typing jaldi khatm
+      // hokar dead pause aata tha aur agli line peeche lagti thi. Sirf
+      // outlier gap (instrumental, natural se 1.9x+) par natural window.
+      const sung = gap > natural * 1.9 && gap - natural > 1.6
+        ? Math.min(gap, natural * 1.25 + 0.3)
+        : Math.max(0.5, gap - Math.min(0.18, gap * 0.06));
       const sungEnd = t + sung;
       const b = Math.min(sungEnd, clipEnd);
       if (b - a < 0.2) continue;
@@ -121,11 +127,13 @@
     const base = score(0);
     let best = 0, bestScore = base;
     for (let sh = -maxShift; sh <= maxShift + 1e-9; sh += hop) {
-      if (Math.abs(sh) < 0.08) continue; // v54 chhota offset bhi pakdo
-      const s = score(sh);
+      if (Math.abs(sh) < 0.08) continue;
+      // v78: bade shift par penalty — drum beat par galat snap hokar
+      // poori timing peeche/aage dhakelna accuracy bigaadta tha.
+      const s = score(sh) - Math.abs(sh) * 0.012;
       if (s > bestScore) { bestScore = s; best = sh; }
     }
-    if (!best || bestScore < Math.max(0.06, base * 1.2)) return 0; // v54 release-offset zyada pakdo
+    if (!best || bestScore < Math.max(0.08, base * 1.35, base + 0.045)) return 0; // v78 confident shift hi lagega
     return Math.round(best * 100) / 100;
   }
   // v32: bina mp3 clip 0:00 se shuru karne par intro me sirf 3-4 synced

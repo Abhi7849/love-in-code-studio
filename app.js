@@ -193,7 +193,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=77'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=78'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -266,8 +266,55 @@ function autoMoodLook(){
   const before=S.preset;
   const fx=applyBestEffects(m.mood);
   if(S.preset!==before) rebuild();
-  moodStatus('🎵 Song mood: '+m.label+' — look + effects automatic best lag gaye'+(fx?' ('+fx.label+')':'')+'. Badalna ho toh koi look tap karo.');
+  moodStatus('🎵 Song mood: '+m.label+' — look + effects automatic best lag gaye'+(fx?' ('+fx.label+')':'')+'. Badalna ho toh koi look tap karo.'); showTrendSuggestion();
 }
+// ---- v78 auto trend setting: backend khud suggest kare "ye trend me hai" ----
+// Mood ke hisaab se trending style + Karaoke Glow (Dec 2026 trend). Ek line,
+// one-tap apply, manual choice jeetegi, dismiss ke baad nag nahi karega.
+let trendCfg = null; // v78 auto trend refresh: repo trends.json se, fallback built-in
+function trendPick(mood, currentPreset) {
+  const cfg = trendCfg && trendCfg.moods && trendCfg.moods[mood || 'trend'];
+  const fx = cfg && cfg.preset ? { preset: cfg.preset, label: cfg.label || cfg.preset } : bestEffectsFor(mood || 'trend');
+  const feat = (trendCfg && trendCfg.feature) || 'Karaoke Glow';
+  return { preset: fx.preset, label: fx.label, already: currentPreset === fx.preset,
+           text: '🔥 Ye trend me hai: ' + feat + ' + ' + fx.label };
+}
+// trends.json update hote hi suggestion khud naya ho jayega (code change
+// nahi chahiye). Fetch fail ho toh built-in trend hi chalega — kabhi blank nahi.
+function loadTrends() {
+  return fetch('trends.json?t=' + Date.now(), { cache: 'no-store' })
+    .then((r) => r.json())
+    .then((cfg) => {
+      if (cfg && cfg.moods && typeof cfg.moods === 'object') {
+        trendCfg = cfg;
+        if (S.mood) showTrendSuggestion();
+      }
+      return trendCfg;
+    })
+    .catch(() => null); // fallback: built-in EFFECT_PROFILES
+}
+window.__lcvLoadTrends = loadTrends;
+let trendSuggestion = null;
+function showTrendSuggestion() {
+  const box = $('trendmsg'); if (!box) return;
+  trendSuggestion = trendPick(S.mood, S.preset);
+  let dismissed = null; try { dismissed = sessionStorage.getItem('lcv_trend_dismissed'); } catch (e) {}
+  if (dismissed === trendSuggestion.preset) { box.hidden = true; return; }
+  $('trendtext').textContent = trendSuggestion.text + (trendSuggestion.already ? ' — lag gaya hai ✅' : '');
+  $('trendapply').hidden = trendSuggestion.already;
+  box.hidden = false;
+}
+if ($('trendapply')) $('trendapply').addEventListener('click', () => {
+  if (!trendSuggestion) return;
+  S.preset = trendSuggestion.preset; S.presetPicked = true; S.moodManual = false;
+  markPreset(); rebuild(); showTrendSuggestion();
+});
+if ($('trenddismiss')) $('trenddismiss').addEventListener('click', () => {
+  try { if (trendSuggestion) sessionStorage.setItem('lcv_trend_dismissed', trendSuggestion.preset); } catch (e) {}
+  $('trendmsg').hidden = true;
+});
+window.__lcvTrendPick = trendPick;
+loadTrends(); // app khulte hi fresh trend config
 let moodTimer=null;
 function scheduleMood(){ clearTimeout(moodTimer); moodTimer=setTimeout(autoMoodLook,500); }
 
@@ -4101,7 +4148,10 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '77';
+  var APP_VERSION = '78';
+  // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
+  // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
+  ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
   var errors = [], infos = [], seen = {};
   // v57: update/recovery jaise normal events error nahi hain. Pehle har
   // load par 'naya version mila' error log me jaata tha, isliye hamesha
@@ -4192,7 +4242,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=77', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=78', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

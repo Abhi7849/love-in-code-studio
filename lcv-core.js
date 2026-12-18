@@ -745,6 +745,10 @@
     }
     const dur = pcm.length / sampleRate;
     out.forEach((w, k) => {
+      // v78: sirf line ke pehle word ko onset-snap karo. Har word ko drum
+      // beat par snap karna vocal timing ko peeche dhakel deta tha
+      // (song fast, video slow). Beech ke words interpolation par rahenge.
+      if (k > 0 && w.line != null && out[k - 1].line === w.line) return;
       const s = Number(w.start);
       if (!isFinite(s)) return;
       const lo = Math.max(0, Math.floor((s - maxShift) * sampleRate / hop));
@@ -763,7 +767,7 @@
         if (v > bestScore) { bestScore = v; best = i; }
       }
       if (best < 0 || os[best] < 0.05) return;
-      if (os[best] < mean + 0.9 * sd) return;            // no clear onset: trust Whisper
+      if (os[best] < mean + 1.3 * sd) return;            // v78 clear onset hi snap karega
       const ns = best * hop / sampleRate;
       if (Math.abs(ns - s) > maxShift) return;
       w.start = Math.max(0, Math.min(dur, ns));
@@ -811,7 +815,7 @@
         const want = b - a + 1;
         let toks = null;
         // quoted phrases are space separated; identifier chunks join words with dots
-        for (const rx of [/\S+/g, /[^\s.]+/g]) {
+        for (const rx of [/\S+/g, /[^\s._]+/g, /[A-Za-z0-9]+/g]) { // v78 snake_case words ke bhi per-word deadline
           const t = []; let m;
           while ((m = rx.exec(c.text))) t.push({ s: m.index, e: m.index + m[0].length });
           if (t.length === want) { toks = t; break; }
@@ -823,7 +827,7 @@
           const w = words[a + k], tok = toks[k];
           if (!w || !isFinite(w.start) || !isFinite(w.end)) { ok = false; break; }
           const len = tok.e - tok.s, d = Math.max(0.05, w.end - w.start);
-          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + d * j / len; // v51 exact song pace: char word ke sung time me linear
+          for (let j = 0; j < len; j++) times[tok.s + j] = w.start + d * j / len; // v78 pehla char word start par, aakhri end se pehle
         }
         if (!ok) continue;
         // spaces/punctuation between words appear together with the next word

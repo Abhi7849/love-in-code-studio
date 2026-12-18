@@ -1,0 +1,14 @@
+{
+  "version": 1,
+  "updated": "2026-12-18",
+  "note": "Auto trend config: is file ko update karne se studio ki trend suggestion khud badal jayegi, code change nahi chahiye. Preset naam presets.json wale hi rakho.",
+  "feature": "Karaoke Glow",
+  "moods": {
+    "romantic": { "preset": "rosewave", "label": "🌹 Rose Wave (romantic glow + beat rings)" },
+    "sad": { "preset": "oceanrain", "label": "🌊 Ocean Rain (sad soft + aurora)" },
+    "attitude": { "preset": "neonmass", "label": "⚡ Neon Mass (attitude energy + sparks)" },
+    "energetic": { "preset": "neonmass", "label": "⚡ Neon Mass (energetic + beat rings)" },
+    "lofi": { "preset": "sunsetlofi", "label": "🌇 Sunset Lo-fi (warm chill)" },
+    "trend": { "preset": "trend", "label": "🐍 Python Reel (love_me_not.py)" }
+  }
+}

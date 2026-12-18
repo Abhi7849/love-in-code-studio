@@ -2,6 +2,13 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v78
+- ⚡ **Accuracy fix (song fast, video slow):** synced line ke words ab poore line-gap me phailenge (pehle typing jaldi khatm hokar dead pause aata tha), onset-snap sirf line ke pehle word par (har word drum beat par peeche nahi dhaklega), LRC offset sirf confident ho tabhi lagega, fast gaane par camera/band/typing animation khud tez ho jayegi, snake_case words ke bhi per-word deadline lagenge.
+- 🔥 **Karaoke Glow Sweep (trending):** jo word ga raha hai woh glow ke saath left→right chamkega, aane wale words halke dim read-ahead dikhenge. Saath me **seamless loop ending**, neeche **edge spectrum bars**, aur editor khud suggest karega **"ye trend me hai"** (ek tap apply, manual choice jeetegi).
+- 🎬 **Richer editing:** mood film grade, light-leak sweep zyada, beat flash, parallax depth, film grain — sab backend auto, frontend same simple, writing kabhi dhakegi nahi. Bubble emoji default **Off**.
+- 🏷️ **Badge fix:** upar wala version badge ab hamesha asal version dikhayega (pehle v76 atka tha).
+- Frontend same simple, desktop default same. **Saved API keys waise ke waise** — storage naam nahi badla.
+
 ## v77
 - 🎯 **Lyrics + audio matching accuracy:** lyrics chunne me ab **asal gaane ki duration** bhi match hogi — dusri release/remix/chhota version galat timing deta tha, woh neeche jayega. Synced timestamps gaane ke aadhe se pehle khatam hon toh woh version bhi reject-score hoga, duplicate/metadata synced lines saaf hongi, aur artist pakka pata ho toh dusre singer ke lyrics relaxed fallback se bhi nahi lagenge.
 - ✍️ **Word pura lyrics se hi:** editor me dikhne wala har word exact lyric word hai — `printf`/`return`/`for`/`i`/`you` jaisa filler word gaya. Code look sirf **indentation + symbols** (`snake_case`, `.`, `()`, `{}`, `:`, `;`, `#`) se banta hai, max 3 lyric words per line. Programming language me **HTML** bhi add.

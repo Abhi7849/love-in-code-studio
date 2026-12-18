@@ -668,3 +668,42 @@ toh is file me bhi likh do, taaki agla AI bhi ek baar me sab samajh jaye.*
 - **v75 hamesha 30s+:** trending video 30s se kam kabhi nahi — hook lamba toh hook jitna (max 60s), hook chhota toh 30s pura karo. `tools/trending_duration_check.js` chalao.
 - **v76 29s end-clamp fix:** end par len kaatna band — `clampClip()` start peeche shift karega, slider step start 0.1/len 0.5 exact, `floor(songDur)` kahin nahi. Video 29s dikhe toh yahi bug wapas aaya hai. `tools/trending_duration_check.js` chalao.
 - **v77 lyrics-only + naye styles:** editor ka har visible word exact lyric word hai (printf/return/for/i/you filler band, sirf indentation+symbols), max 3 words/line, HTML language add. Lyrics scoring me duration-match + synced-coverage, confident artist mismatch par relaxed fallback band, synced duplicate/metadata saaf. Naye styles rosewave/oceanrain/neonmass/sunsetlofi (mood-auto backend, manual jeetega), beat rings/aurora/sweep/sparks balanced, bubble default Off.
+
+- **v78 accuracy + trending:** buildSyncedWords gap-trusting sung window (outlier instrumental gap hi natural window), refineWordTimings sirf line-first word onset-snap, estimateOffset confident-only + shift penalty, engine fast-song adaptive camera/pop/band (median line gap <2.1s), attachTypingSchedule snake_case per-word deadlines. Karaoke glow sweep + ghost read-ahead (fx.karaoke), seamless loop ending last 0.6s camera opening framing, edge spectrum fx.edgeBars pure-t, mood gradeTint/grainAmt, auto trend suggestion one-line (trendPick, manual wins, dismiss session). Badge APP_VERSION se set hota hai.
+
+## Video Editing + Effect-Adding Skill (v78, backend pura)
+Ye studio ka built-in editing skill hai — frontend simple, sab backend auto. User sirf gaana chunta hai; mood/beat/section/fast-slow dekh kar sahi effect combo khud lagta hai, self-check ke saath. Koi naya button/tab/writing frontend par nahi aayega.
+
+### Effect registry (engine.js `EFFECT_SKILL` + `effectPlan(fx,ctx)` + `effectSelfCheck`)
+| Effect | Flag | Rule |
+|---|---|---|
+| Karaoke Glow Sweep | `fx.karaoke` (default on) | active word glow left→right sung duration me, ghost read-ahead dim 0.20, writing crisp |
+| Edge Spectrum | `fx.edgeBars` (0–1) | panel bottom edge 36 bars, pure function of t (export=preview), height ≤2.6% frame, text ke upar kabhi nahi |
+| Seamless Loop Ending | hamesha | aakhri 0.6s camera opening framing par ease, text opacity kabhi kam nahi |
+| Beat Rings | `fx.beatRing` | beat par halka gola, writing ke peeche |
+| Aurora Light | `fx.aurora` | mood colour blobs + camera parallax, opacity cap |
+| Light Leak Sweep | `fx.sweep` | har ~5.5s halki sweep |
+| Sparks/Particles | `fx.sparks` count | balanced; bubble emoji isse alag, default **Off**, auto kabhi on nahi |
+| Mood Film Grade | `fx.gradeTint` | soft-light mood tint, text contrast bana rahe |
+| Film Grain | `fx.grainAmt` ≤0.09 | halka grain, readability cap |
+| Beat Flash | hamesha | beat par max 0.13 opacity |
+| Camera Push/Pan/Tilt | `cam` preset | fast gaana (median line gap <2.1s) tez camera tau 0.16, slow gaana slow zoom; panel frame se bahar nahi (clamp) |
+| Depth Blur | `fx.dofPx/dofFade` | purani lines halki blur, opacity ≥0.66, gayab kabhi nahi |
+| Auto Trend Suggestion | app `trendPick` | mood se "ye trend me hai" one-line, one-tap apply, manual choice jeetegi, dismiss ke baad nag nahi |
+
+### Naya effect jodne ke steps (effect-adding skill)
+1. `EFFECT_SKILL` me entry daalo (id, name, flag, rule) aur `effectPlan` me on/off logic.
+2. Presets me `fx.<flag>` value do (mood ke hisaab se strength; sab par ek jaisa zor nahi).
+3. Render sirf deterministic t-based rakho (preview frame = export frame), koi live analyser/random nahi.
+4. Writing kabhi dhake nahi: effect text ke peeche/edge par, opacity/height cap registry rule me likho.
+5. Sync exact rahe: effect word timing/duration nahi badlega; typing deadline word end ke andar.
+6. `effectSelfCheck` me guard jodo agar zyada strength writing bigaad sakti hai.
+7. Test: effect on/off plan, fake-DOM render start/mid/end, writing_visible_check, fast-song simulation, 30/60 exact duration — sab pass tabhi publish.
+8. Bubble emoji default Off hi rahega; koi auto-effect use on nahi karega. Saved API keys kabhi delete/commit nahi.
+
+## Khud update hote rehna (v78, honest limits)
+Static GitHub Pages par jo sach me possible hai, wahi laga hai:
+1. **Auto-update check:** app khulte hi `version.json` no-cache check + service worker update; naya version mile toh banner + auto reload (ek baar, loop nahi). SW sirf Cache Storage saaf karta hai — saved API keys/localStorage kabhi delete nahi hote.
+2. **Auto trend refresh:** trend suggestion `trends.json` (repo-hosted) se aati hai, cache-bust fetch ke saath. Sirf `trends.json` update karne se sab users ki suggestion badal jayegi, code change nahi chahiye. Fetch fail ho toh built-in mood profiles fallback hain.
+3. **Auto-improve (safe bounds):** gaana select hote hi backend mood/trend se best style+effects khud lagata hai, Auto Improve ideas refresh hote hain.
+4. **Limit (saaf):** studio apna code khud rewrite/AI-edit karke repo me push nahi kar sakta — uske liye Abhishek ki fresh permission + ek agent chahiye (permission lock). "Khud update" ka matlab upar wale 1–3 hai, isse zyada claim kabhi mat karo.
