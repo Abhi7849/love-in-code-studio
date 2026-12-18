@@ -1,3 +1,23 @@
+# Test Report — v98 bada preview + improvement + auto Judge (local)
+
+`tools/v98_check.js` 41/41 PASS: version/assets/badge v98, preview
+full-width dominant (shrink calc nahi v98 block me), right patla
+dark 5px scrollbar, rating visible+padding, improvement card
+weaknesses/safe auto-fix/original->final, preflight measured
+8/10 max + evidence, projected 92+ NOT READY/not approved,
+unmeasured cap 84, encoder/audio-buffer critical, short-buffer/
+dimension deduct, below-92 improvement data, final file 92+
+READY + export 10/10, Music Sync timeline ke neeche/editor se
+pehle IDs preserved, auto-Judge rebuild schedule/conditions/
+debounce+signature/below-92 repair, keys untouched.
+Existing sab PASS: audio_load (race 7/7), consolidation 32/32,
+editor_design 45/45, filters 32, music_sync 46/46,
+quality_judge 36/36, reel_style_1000 1000/1000, spelling,
+trending_duration, v96_check 43/43, v97_check 17/17,
+writing_visible v98. Saari JS `node --check` pass.
+Unverified: live v98 visual asal browser/device, auto-Judge asal
+gaane par timing, heard-audio sync, final export 92+ asal file par.
+
 # Test Report — v97 rating clipped fix (local)
 
 `tools/v97_check.js` 17/17 PASS: judge after make/before variants+capmsg,

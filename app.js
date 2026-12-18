@@ -306,7 +306,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=97'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=98'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3360,13 +3360,14 @@ function rebuild() {
   if (typeof scheduleMood==='function') scheduleMood();
   stopPreview();
   $('result').hidden = true;
-  if (!S.exporting && typeof renderJudgePlaceholder === 'function') renderJudgePlaceholder(S.project ? 'Judge rating: project badla hai — MP4 dabao ya Judge re-run karo, rating yahin aayegi.' : 'Judge rating: gaana select karo, phir rating yahin dikhegi (92+ = READY FOR EXPORT).');
+  if (!S.exporting && !S.judgeAutoRunning && typeof renderJudgePlaceholder === 'function') renderJudgePlaceholder(S.buf && $('lyrics').value.trim() ? 'Judge rating: video ready hote hi auto check hoga, rating yahin aayegi (92+ = READY FOR EXPORT).' : 'Judge rating: gaana + lyrics + audio aate hi Judge auto chalega, rating yahin dikhegi.');
   S.project = null;
   try { S.project = buildProjectFor(S.preset); } catch (e) { console.error(e); }
   S.projectStart = S.start; S.projectLen = S.len;
   mount(); updateTimeMsg(); updateStepStates(); updateFilePrev(); if (typeof renderLineTap === 'function') renderLineTap();
   $('durt').textContent = fmt(S.project ? S.project.duration : S.len);
   fillRange($('scrub')); if (typeof renderTimeline === 'function') renderTimeline();
+  if (typeof scheduleAutoJudge === 'function') scheduleAutoJudge(); // v98 video bante hi Judge auto
 }
 function updateStepStates() {
   const lines = LCVCore.linesOf($('lyrics').value, true);
@@ -3786,15 +3787,73 @@ async function judgeProbeExport(url, dur) {
   try { v.removeAttribute('src'); v.load(); } catch (e) {}
   return out;
 }
+async function judgePreflight() {
+  // v98 measured pre-export verification: encoder support asal
+  // isConfigSupported se, audio buffer/dimensions/duration asal
+  // project se. Jo measure na ho woh null rahega — points nahi.
+  const pf = { encoderVideo: null, encoderAudio: null, audioBuffer: null,
+    width: S.project ? S.project.width : null, height: S.project ? S.project.height : null,
+    duration: S.project ? S.project.duration : null, fps: S.project ? (S.project.fps || 30) : null };
+  try {
+    if (window.LCVExport && LCVExport.capabilities && S.project) {
+      const caps = await LCVQualityJudge.withDeadline(
+        LCVExport.capabilities(S.project.width, S.project.height, S.project.fps || 30), 2500, null);
+      if (caps) { pf.encoderVideo = !!caps.video; pf.encoderAudio = !!caps.audio; }
+    }
+  } catch (e) { /* null = measure nahi hua, honest */ }
+  pf.audioBuffer = S.buf ? { present: true, duration: S.buf.duration,
+    sampleRate: S.buf.sampleRate, channels: S.buf.numberOfChannels,
+    clipStart: S.start, clipDuration: S.len }
+    : { present: false, duration: 0, sampleRate: 0, channels: 0, clipStart: S.start, clipDuration: S.len };
+  return pf;
+}
 function renderJudgePlaceholder(msg) {
   const box = $('judgereport'); if (!box) return;
-  box.hidden = false; box.textContent = ''; box.classList.remove('judge-timeout');
+  box.hidden = false; box.textContent = ''; box.classList.remove('judge-timeout'); if (!S.judgeAutoRunning) S.judgeOriginalScore = null;
   const head = document.createElement('div'); head.className = 'judge-head';
   const title = document.createElement('b'); title.textContent = '⚖️ Quality Judge rating';
   const score = document.createElement('span'); score.className = 'judge-score'; score.textContent = '—/100';
   head.append(title, score); box.appendChild(head);
   const p = document.createElement('p'); p.className = 'judge-honest'; p.textContent = msg;
   box.appendChild(p);
+  // v98 downrating improvement option: 92 se neeche kamzoriyan +
+  // safe auto-fix (same gaana) + original -> final score saaf.
+  if (r.total != null && r.total < 92 && S.judgeOriginalScore == null) S.judgeOriginalScore = r.total;
+  const origScore = S.judgeOriginalScore != null ? S.judgeOriginalScore
+    : (S.judgeSnapshot && S.judgeSnapshot.score != null ? S.judgeSnapshot.score : null);
+  if (r.total != null && (r.total < 92 || (origScore != null && origScore < 92))) {
+    const card = document.createElement('div');
+    card.className = 'judge-improve' + (r.total >= 92 ? ' judge-improve-ok' : '');
+    const ct = document.createElement('b');
+    ct.textContent = r.total >= 92
+      ? '✅ Improvement pura — original ' + origScore + '/100 → final ' + r.total + '/100' + (r.finalFileVerified ? ' (final file verified)' : ' (projected, final file check baaki)')
+      : '📉 Rating ' + r.total + '/100 — improvement option (92+ chahiye)' +
+        (origScore != null && origScore !== r.total ? ' · original ' + origScore + ' → ab ' + r.total : '');
+    card.appendChild(ct);
+    const weak = (r.improvement && r.improvement.weaknesses) || [];
+    if (r.total < 92 && weak.length) {
+      const wp = document.createElement('p'); wp.className = 'judge-weak';
+      wp.textContent = 'Kamzoriyan: ' + weak.map((w) => w.label + ' ' + w.score + '/' + w.max + (w.inspected ? '' : ' (inspect nahi)')).join(' · ');
+      card.appendChild(wp);
+    }
+    const safe = (r.improvement && r.improvement.safeActions) || [];
+    if (r.total < 92 && safe.length) {
+      const b = document.createElement('button');
+      b.type = 'button'; b.className = 'btn judge-auto-fix'; b.dataset.judgeAction = 'auto-improve';
+      b.textContent = '🔧 Safe auto-fix lagao (same gaana) — ' + safe[0].agent + ' → ' + safe[0].action;
+      card.appendChild(b);
+      const note = document.createElement('p'); note.className = 'judge-honest';
+      note.textContent = 'Fix ke baad Judge dobara check karega; original project safe, gaana nahi badlega. Limit 3 repair.';
+      card.appendChild(note);
+    } else if (r.total < 92) {
+      const note = document.createElement('p'); note.className = 'judge-honest';
+      note.textContent = r.projected
+        ? 'Safe auto-fix nahi bacha — upar wali kamzori theek karo ya MP4 banao, final file check par asal score milega.'
+        : 'Safe auto-fix nahi bacha — upar wali kamzori haath se theek karke Judge re-run karo.';
+      card.appendChild(note);
+    }
+    box.appendChild(card);
+  }
   const actions = document.createElement('div'); actions.className = 'judge-actions';
   const rerun = document.createElement('button');
   rerun.type = 'button'; rerun.className = 'btn ghost'; rerun.dataset.judgeAction = 'rerun';
@@ -3912,6 +3971,40 @@ function judgeRepairNote(report) {
     if (last.after == null) { last.after = report.total; last.failed = report.total <= last.before; }
   }
 }
+let autoJudgeTimer = null;
+function autoJudgeSignature() {
+  const lyr = $('lyrics') ? $('lyrics').value : '';
+  let h = 0; for (let i = 0; i < lyr.length; i++) h = ((h * 33) + lyr.charCodeAt(i)) >>> 0;
+  return [S.songKey || S.songTitle || '', S.start, S.len, h, S.preset,
+    S.buf ? Math.round(S.buf.duration * 10) : 0, S.judgeGainFactor || 1,
+    typeof syncManualOffset === 'function' ? syncManualOffset() : 0,
+    editorState.muted ? 0 : editorState.volume,
+    S.project ? S.project.width + 'x' + S.project.height : ''].join('|');
+}
+function scheduleAutoJudge() {
+  // v98: video/project ready (gaana+lyrics+audio+preview) hote hi
+  // Judge khud chalega — manual re-run ki zaroorat nahi. Debounce +
+  // signature guard taaki rebuild loop / duplicate check na ho.
+  if (S.exporting || S.judgeAutoRunning) return;
+  clearTimeout(autoJudgeTimer);
+  autoJudgeTimer = setTimeout(async () => {
+    if (S.exporting || S.judgeAutoRunning || document.hidden) return;
+    if (!S.project || !S.buf || !$('lyrics').value.trim()) return; // audio aane par rebuild phir schedule karega
+    const sig = autoJudgeSignature();
+    if (sig === S.judgeAutoSig) return;
+    S.judgeAutoRunning = true;
+    try {
+      let report = await runQualityJudge('pre-export', null).catch(() => null);
+      // Below 92: same gaana safe auto-repair, phir dobara check (max 3)
+      for (let i = 0; i < 3 && report && !report.timeout && report.total < 92 && !report.critical.length; i++) {
+        const step = judgeAutoRepair(report);
+        if (!step || step.action === 'reexport') break;
+        report = await runQualityJudge('pre-export', null).catch(() => report);
+      }
+      if (report && !report.timeout) S.judgeAutoSig = autoJudgeSignature();
+    } finally { S.judgeAutoRunning = false; }
+  }, 900);
+}
 async function runQualityJudge(phase, exportInfo) {
   if (!window.LCVQualityJudge || !S.project) return null;
   if (S.judgeRunning) { toast('⚖️ Judge pehle se chal raha hai…', 1800); return S.judgeReport || null; }
@@ -3954,7 +4047,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     audio: judgeAudioInput(), audioRequired: $('inclaudio').checked && !editorState.muted && editorState.volume > 0,
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
-      mp4: exportInfo.mp4 || null, probe } : null
+      mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() }
   };
   const report = LCVQualityJudge.judge(input);
   if (gen != null && gen !== S.judgeGen) return report; // timeout ke baad orphan: UI nahi badlega
@@ -3994,6 +4087,19 @@ if ($('judgereport')) $('judgereport').addEventListener('click', async (e) => {
     const a = $('dl'); if (S.outUrl) { a.href = S.outUrl; }
     toast('⚠️ Bypass download — ye export NOT QUALITY APPROVED hai'); $('resmsg').textContent = '⚠️ NOT QUALITY APPROVED — Quality Judge ' + (S.judgeReport ? S.judgeReport.total : '?') + '/100 (92+ nahi hua), tumne bypass kiya.';
     if (a.href) autoDownload(a);
+    return;
+  }
+  if (action === 'auto-improve') {
+    if (!S.judgeReport) return;
+    if (S.judgeOriginalScore == null) S.judgeOriginalScore = S.judgeReport.total;
+    const step = judgeAutoRepair(S.judgeReport);
+    if (!step) { toast('⚠️ Safe auto-fix nahi bacha / repair limit (3) pura — report ki kamzori dekho', 3200); return; }
+    if (step.action === 'reexport' || S.judgeReport.phase === 'post-export') { toast('🔧 Auto-fix: dobara export ho raha hai (same gaana)'); $('make').click(); return; }
+    btn.disabled = true;
+    try {
+      const r2 = await runQualityJudge('pre-export', null);
+      if (r2 && !r2.timeout) toast('⚖️ Original ' + S.judgeOriginalScore + ' → ab ' + r2.total + '/100 — ' + r2.decision, 3600);
+    } finally { btn.disabled = false; }
     return;
   }
   if (action === 'gain-down') { S.judgeGainFactor = Math.max(0.3, (S.judgeGainFactor || 1) * 0.75); toast('✅ Gain kam karke dobara export ho raha hai'); $('make').click(); return; }
@@ -5185,7 +5291,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '97';
+  var APP_VERSION = '98';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5284,7 +5390,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=97', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=98', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

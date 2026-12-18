@@ -1,5 +1,5 @@
 /* ============================================================
-   CIPHER QUALITY JUDGE (v96 92+ gate, v95 hard-deadline) — final export judge, download se pehle.
+   CIPHER QUALITY JUDGE (v98 projected preflight + final-file 92+ gate) — final export judge, download se pehle.
    Creative Director + Final Export Judge: lyrics sync, audio, video,
    visual, transitions, text, export integrity — 100 points.
    Lyrics 25 / Audio 15 / Visual 15 / Smoothness 15 / Text 10 /
@@ -331,8 +331,47 @@
   function judgeExport(input, probs) {
     var exp = input.exportInfo || {};
     if (!exp.blobSize && !exp.mp4 && !exp.probe) {
-      probs.push(problem('export', 'minor', null, 'Export file abhi bani nahi — integrity export ke baad check hogi', 'Video banao, judge download se pehle dobara check karega', null));
-      return catResult('export', 5, false, 'export se pehle ka provisional check', probs);
+      var pf = exp.preflight;
+      if (!pf) {
+        probs.push(problem('export', 'minor', null, 'Export file abhi bani nahi — integrity export ke baad check hogi', 'Video banao, judge download se pehle dobara check karega', null));
+        return catResult('export', 5, false, 'export se pehle ka provisional check', probs);
+      }
+      // v98 projected preflight: sirf measured cheezon par points,
+      // max 8/10 — aakhri 2 points asal final MP4 file ke liye
+      // reserved hain. 92+ READY sirf final file check ke baad.
+      var required = input.audioRequired !== false;
+      var score = 0, ev = [], measured = 0, checks = 5;
+      if (pf.encoderVideo === true) { score += 2.5; measured++; ev.push('H.264 video encoder supported (measured)'); }
+      else if (pf.encoderVideo === false) { measured++; probs.push(problem('export', 'critical', null, 'Is browser me H.264 video encoder supported nahi — MP4 export nahi banega', 'Chrome/Edge me kholo ya doosra browser try karo', null)); }
+      else probs.push(problem('export', 'minor', null, 'Video encoder support measure nahi hua', 'Judge re-run karo', 'rerun'));
+      if (!required) { score += 1.5; measured++; ev.push('audio user ne band rakha (requirement nahi)'); }
+      else if (pf.encoderAudio === true) { score += 1.5; measured++; ev.push('AAC audio encoder supported (measured)'); }
+      else if (pf.encoderAudio === false) { measured++; probs.push(problem('export', 'critical', null, 'AAC audio encoder supported nahi — awaaz wala MP4 nahi banega', 'Chrome/Edge me kholo ya audio band karke export karo', null)); }
+      else probs.push(problem('export', 'minor', null, 'Audio encoder support measure nahi hua', 'Judge re-run karo', 'rerun'));
+      var ab = pf.audioBuffer;
+      if (!required) { score += 2; measured++; ev.push('audio buffer requirement nahi'); }
+      else if (ab && ab.present && ab.sampleRate > 0 && ab.channels > 0) {
+        measured++;
+        var needEnd = (ab.clipStart || 0) + (ab.clipDuration || input.duration || 0);
+        if (ab.duration >= needEnd - 0.25) { score += 2; ev.push('audio buffer ' + ab.duration.toFixed(1) + 's, ' + ab.sampleRate + 'Hz, ' + ab.channels + 'ch — chuna hissa cover hai (measured)'); }
+        else { score += 1; probs.push(problem('export', 'major', null, 'Audio buffer ' + ab.duration.toFixed(1) + 's chune hisse (' + needEnd.toFixed(1) + 's tak) ko cover nahi karta', 'Segment gaane ke andar rakho', 'rebuild')); }
+      } else if (ab && ab.present === false) { measured++; probs.push(problem('export', 'critical', null, 'Export ke liye audio buffer hi nahi hai — silent file banegi', 'Gaana audio aane do / mp3 chuno', 'rebuild')); }
+      else probs.push(problem('export', 'minor', null, 'Audio buffer measure nahi hua', 'Judge re-run karo', 'rerun'));
+      if (pf.width > 0 && pf.height > 0) {
+        measured++;
+        if ((!input.width || pf.width === input.width) && (!input.height || pf.height === input.height) && pf.width % 2 === 0 && pf.height % 2 === 0) { score += 1; ev.push('dimensions ' + pf.width + 'x' + pf.height + ' (measured)'); }
+        else probs.push(problem('export', 'major', null, 'Export dimensions ' + pf.width + 'x' + pf.height + ' expected ' + input.width + 'x' + input.height + ' se match nahi / odd hain', 'Quality dobara select karke rebuild karo', 'rebuild'));
+      } else probs.push(problem('export', 'minor', null, 'Export dimensions measure nahi hue', 'Judge re-run karo', 'rerun'));
+      if (pf.duration > 0 && pf.fps > 0) {
+        measured++;
+        if ((!input.duration || Math.abs(pf.duration - input.duration) <= 0.05) && (!input.fps || pf.fps === input.fps)) { score += 1; ev.push('duration ' + pf.duration.toFixed(1) + 's @ ' + pf.fps + 'fps (measured)'); }
+        else probs.push(problem('export', 'major', null, 'Export duration/fps ' + pf.duration + 's/' + pf.fps + ' expected ' + input.duration + 's/' + input.fps + ' se match nahi', 'Segment dobara select karke rebuild karo', 'rebuild'));
+      } else probs.push(problem('export', 'minor', null, 'Export duration/fps measure nahi hue', 'Judge re-run karo', 'rerun'));
+      probs.push(problem('export', 'minor', null, 'Final MP4 file abhi bani nahi — aakhri 2 points final file integrity ke reserved hain, projected score READY nahi hai', 'MP4 banao; download se pehle final file check hoga', null));
+      var out = catResult('export', Math.min(8, score), measured === checks,
+        'pre-export projected (measured ' + measured + '/' + checks + '): ' + ev.join('; ') + '; final file check baaki', probs);
+      out.preflight = true; out.finalFile = false; out.measuredChecks = measured;
+      return out;
     }
     var score = 10, ev = [];
     if (!(exp.blobSize > 1024)) { score = 0; probs.push(problem('export', 'critical', null, 'Export file khaali/bahut chhoti hai (' + (exp.blobSize || 0) + ' bytes)', 'Dobara export karo', 'reexport')); }
@@ -364,7 +403,9 @@
       if (probe.playable) ev.push('video element probe: playable ' + probe.videoWidth + 'x' + probe.videoHeight + ', ' + (probe.duration || 0).toFixed(1) + 's');
       else { score -= 6; probs.push(problem('export', 'critical', null, 'Export file browser me play/probe nahi hui — corrupt ho sakti hai', 'Dobara export karo', 'reexport')); }
     } else if (mp4) ev.push('probe nahi hua, sirf box parse measured hai');
-    return catResult('export', score, true, ev.join('; '), probs);
+    var fin = catResult('export', score, true, ev.join('; '), probs);
+    fin.preflight = false; fin.finalFile = true;
+    return fin;
   }
 
   /* ---------- main judge ---------- */
@@ -383,11 +424,15 @@
     total = round1(clamp(total, 0, 100));
     var critical = probs.filter(function (p) { return p.severity === 'critical'; });
     var decision, canDownload, gateState;
-    // v96 92+ gate: 92 se kam quality-approved kabhi nahi. Bypass sirf
-    // user override se, aur woh export NOT QUALITY APPROVED label hoga.
+    var expCat = cats[6];
+    var finalFileVerified = !!(expCat && expCat.finalFile);
+    var projected = !finalFileVerified;
+    // v98: pre-export projected score kitna bhi ho, READY/quality-
+    // approved nahi — 92+ sirf asal final file check ke baad milega.
     if (critical.length) { decision = 'BLOCKED — critical technical failure'; canDownload = false; gateState = 'BLOCKED'; }
-    else if (total >= 95) { decision = 'Excellent — READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
-    else if (total >= 92) { decision = 'READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
+    else if (projected && total >= 92) { decision = 'Projected ' + total + '/100 — final file check baaki (92+ final par hi READY)'; canDownload = false; gateState = 'NOT FULLY VERIFIED'; }
+    else if (!projected && total >= 95) { decision = 'Excellent — READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
+    else if (!projected && total >= 92) { decision = 'READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
     else if (notInspected.length) { decision = 'NOT FULLY VERIFIED — ' + total + '/100, 92+ chahiye'; canDownload = false; gateState = 'NOT FULLY VERIFIED'; }
     else { decision = 'QUALITY REPAIR REQUIRED — ' + total + '/100, 92+ chahiye'; canDownload = false; gateState = 'QUALITY REPAIR REQUIRED'; }
     // Not-ready par bhi user override de sakta hai (critical par nahi) —
@@ -401,15 +446,24 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '96', at: new Date().toISOString(),
+      agent: 'CIPHER Quality Judge', version: '98', at: new Date().toISOString(),
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       critical: critical, decision: decision, canDownload: canDownload,
       gateState: gateState, qualityApproved: canDownload && total >= 92 && !critical.length,
       targetScore: 92,
-      projectedTotal: notInspected.indexOf('export') >= 0 && notInspected.length === 1
-        ? round1(clamp(total - cats[6].score + 10, 0, 100)) : null,
-      overrideAllowed: !critical.length && !canDownload,
+      projected: projected, finalFileVerified: finalFileVerified,
+      projectedTotal: projected
+        ? round1(clamp(total - cats[6].score + Math.max(cats[6].score, expCat && expCat.preflight ? 8 : 10), 0, 100)) : null,
+      improvement: {
+        needed: total < 92,
+        weaknesses: cats.filter(function (c) { return c.max && c.score / c.max < 0.92; })
+          .map(function (c) { return { category: c.key, label: c.label, score: c.score, max: c.max, inspected: c.inspected }; }),
+        problems: probs.filter(function (p) { return p.severity !== 'minor' || p.action; })
+          .map(function (p) { return { category: p.category, severity: p.severity, atLabel: p.atLabel, what: p.what, fix: p.fix, action: p.action }; }),
+        safeActions: repairPlan({ total: total, problems: probs }).filter(function (p) { return p.safeAuto; })
+      },
+      overrideAllowed: !critical.length && !canDownload && finalFileVerified,
       notInspected: notInspected, cappedForUninspected: capped,
       honesty: 'Score measured checks par hai; visual sundarta subjective hai. Jo inspect nahi hua (' +
         (notInspected.join(', ') || 'kuch nahi') + ') woh pass claim nahi hua. ' +
@@ -461,7 +515,7 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '96', at: new Date().toISOString(),
+    return { agent: 'CIPHER Quality Judge', version: '98', at: new Date().toISOString(),
       phase: phase || 'pre-export', total: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,

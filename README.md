@@ -2,6 +2,14 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v98
+- 🎬 **Preview bada + saaf:** preview ab poori right column width lega (dominant) — v97 wala height-shrink hata, video aache se dikhega.
+- ↕️ Right scrollbar patla dark (screenshot jaisa 5px), rating panel poori visible, scroll par milegi — cut nahi hogi.
+- 📉 **Rating 92 se neeche = improvement option card:** kamzoriyan list + "Safe auto-fix lagao (same gaana)" button + original → final score. Fix ke baad Judge dobara check karega.
+- ⚖️ Export integrity pre-export projected: encoder support + audio buffer + dimensions + duration asal measure karke max 8/10; aakhri 2 points final MP4 file ke. **92+ READY sirf final file check ke baad** — projected score kabhi quality-approved nahi. **Saved API keys waise ke waise**.
+
+- 🎚️ Music Sync right column me timeline ke neeche (editor se pehle); video ready hote hi Quality Judge rating **auto** banegi, manual re-run nahi chahiye.
+
 ## v97
 - ⚖️ **Rating panel clipped fix:** Quality Judge rating export button ke turant neeche, hamesha poori dikhegi — patli strip me cut nahi hogi.
 - ↕️ Right column apna scroll (scrollbar dikhega), left/right dono alag scroll, preview+timeline+rating ek screen me fit.

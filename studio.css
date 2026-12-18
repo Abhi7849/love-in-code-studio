@@ -847,3 +847,56 @@ html,body{overflow-x:clip}
   .studio-card{max-height:none;overflow:visible}
   #judgereport{min-height:74px}
 }
+
+/* ===== v98 bada clear preview + patla dark scrollbar + improvement card =====
+   Root: v97 preview width (100dvh-560px)*16/9 se bandha tha, aam
+   screen par preview chhota/na-saaf lagta tha. Ab preview poori
+   right column width lega (dominant), rating neeche scroll par
+   poori dikhegi, scrollbar patla dark (screenshot jaisa). */
+.phone.desktop{width:100%;max-width:none;min-width:0;margin:0}
+.phone{width:100%}
+#pvwrap{width:100%}
+#judgereport{display:block;min-height:74px;max-height:none;overflow:visible}
+.judge-improve{margin-top:10px;padding:11px 12px;border-radius:13px;
+  border:1px solid rgba(255,209,102,.5);background:rgba(255,209,102,.08)}
+.judge-improve-ok{border-color:rgba(80,255,170,.5);background:rgba(80,255,170,.08)}
+.judge-improve b{display:block;font-size:13px}
+.judge-weak{margin:6px 0;color:var(--dim);font-size:12px;line-height:1.55}
+.judge-auto-fix{margin-top:8px;min-height:42px;width:100%;font-weight:800}
+@media(min-width:901px){
+  .phone.desktop{width:100%;max-width:none;min-width:0;margin:0}
+  .studio{overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    scrollbar-width:thin;scrollbar-color:#343949 transparent;
+    padding:1px 4px 10px 1px}
+  .studio::-webkit-scrollbar{display:block;width:5px}
+  .studio::-webkit-scrollbar-thumb{background:#343949;border-radius:99px}
+  .studio::-webkit-scrollbar-thumb:hover{background:#4a5068}
+  .studio::-webkit-scrollbar-track{background:transparent}
+  .col-controls{scrollbar-width:thin;scrollbar-color:#343949 transparent}
+  .col-controls::-webkit-scrollbar{width:5px}
+  .col-controls::-webkit-scrollbar-thumb{background:#343949;border-radius:99px}
+  .col-controls::-webkit-scrollbar-track{background:transparent}
+}
+@media(max-height:760px) and (min-width:901px){
+  .phone.desktop{width:100%;max-width:none;min-width:0;margin:0}
+}
+@media(max-width:900px){
+  .phone.desktop{width:100%;max-width:none;min-width:0;margin:0}
+  #judgereport{min-height:74px}
+}
+
+/* v98b Music Sync right column (preview/rating ke paas) + rating padding */
+.music-sync-box{margin-top:12px;padding:13px 14px;border:1px solid var(--line);
+  border-radius:14px;background:rgba(20,24,40,.55);box-sizing:border-box}
+.music-sync-box .step-head{margin-bottom:8px}
+.music-sync-box .row{flex-wrap:wrap;gap:7px}
+.music-sync-box .btn{min-height:38px;padding:7px 10px;font-size:12px}
+#syncdiag{max-height:150px;overflow-y:auto;scrollbar-width:thin;scrollbar-color:#343949 transparent}
+#syncdiag::-webkit-scrollbar{width:5px}
+#syncdiag::-webkit-scrollbar-thumb{background:#343949;border-radius:99px}
+#judgereport{box-sizing:border-box;margin-left:0;margin-right:0;padding:14px 16px;
+  width:auto;max-width:100%;overflow:visible;overflow-wrap:anywhere}
+#judgereport .judge-head{flex-wrap:wrap}
+#judgereport .judge-score{flex:0 0 auto}
+#judgereport ul{padding-left:20px;margin-left:2px}
+#judgereport li{overflow-wrap:anywhere}

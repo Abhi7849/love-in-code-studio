@@ -1,5 +1,21 @@
 # Changelog
 
+## v98 — Bada preview + patla scrollbar + improvement option + projected preflight
+- Preview shrink calc `(100dvh-560px)*16/9` hata: `.phone.desktop`
+  width 100% dominant, rating panel visible (right scroll par).
+- Right (aur left) scrollbar patla dark 5px `#343949`, screenshot jaisa.
+- Below-92 improvement card: weaknesses (category score/max),
+  safe auto-fix button (same-song repair, limit 3), original→final.
+- Export preflight projected measured: H.264/AAC encoder support,
+  audio buffer duration/sampleRate/channels clip-cover, dimensions,
+  duration/fps — max 8/10, 2 points final file reserved. Projected
+  92+ bhi NOT FULLY VERIFIED, READY/approved sirf final file par.
+  Unmeasured check par points nahi, cap 84 waise hi.
+
+- Music Sync right column timeline ke neeche/editor se pehle;
+  Judge auto-run project+lyrics+audio ready par (debounce+signature,
+  below-92 same-song auto-repair max 3); rating padding left-clip fix.
+
 ## v97 — Rating panel clipped fix
 - Root: v96 right studio/card `overflow:hidden` + viewport max-height
   se judge panel thin strip me cut hota tha, right scroll bhi nahi tha.
