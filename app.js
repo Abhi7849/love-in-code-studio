@@ -306,7 +306,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=96'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=97'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3795,10 +3795,15 @@ function renderJudgePlaceholder(msg) {
   head.append(title, score); box.appendChild(head);
   const p = document.createElement('p'); p.className = 'judge-honest'; p.textContent = msg;
   box.appendChild(p);
+  const actions = document.createElement('div'); actions.className = 'judge-actions';
+  const rerun = document.createElement('button');
+  rerun.type = 'button'; rerun.className = 'btn ghost'; rerun.dataset.judgeAction = 'rerun';
+  rerun.textContent = '🔁 Judge re-run';
+  actions.appendChild(rerun); box.appendChild(actions);
 }
 function renderJudgeReport(r) {
   const box = $('judgereport'); if (!box || !r) return;
-  box.hidden = false; // v96 rating hamesha ON, kabhi gayab nahi box.textContent = ''; box.classList.toggle('judge-timeout', !!r.timeout);
+  box.hidden = false; box.textContent = ''; box.classList.toggle('judge-timeout', !!r.timeout); // v97 rating ON, purana score clear
   const head = document.createElement('div'); head.className = 'judge-head';
   const title = document.createElement('b');
   title.textContent = '⚖️ Quality Judge (' + (r.phase === 'post-export' ? 'final file' : 'export se pehle') + ') — ' + r.decision;
@@ -5180,7 +5185,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '96';
+  var APP_VERSION = '97';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5279,7 +5284,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=96', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=97', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

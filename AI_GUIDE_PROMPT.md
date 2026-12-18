@@ -784,6 +784,9 @@ badalta hai; volume/mute/fade/text overlay export me bhi lagta hai;
 speed sirf preview ki hai. Design: preview bada, controls compact,
 toast corner me. Keys/sync/trending rules waise hi.
 
+## v97 — Rating clipped fix
+Judge rating export button ke neeche above-fold, right column overflow-y auto visible scrollbar, card overflow visible, preview viewport-fit, left/right independent scroll, placeholder Judge re-run, score clear. Keys safe.
+
 ## v96 — Compact agents + lyrics compress + rating ON + 92+ gate
 - Advanced Agents: 13 bade cards ki jagah compact icon buttons
   (Solver/Checker/Research/Coding/Best Editing/Memory/Planner/

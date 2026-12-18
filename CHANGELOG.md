@@ -1,5 +1,15 @@
 # Changelog
 
+## v97 — Rating panel clipped fix
+- Root: v96 right studio/card `overflow:hidden` + viewport max-height
+  se judge panel thin strip me cut hota tha, right scroll bhi nahi tha.
+- Judge rating export (make) button ke turant neeche above-fold;
+  right column `overflow-y:auto` visible scrollbar, studio-card
+  overflow visible, preview viewport-fit, left/right independent scroll.
+- Placeholder me bhi Judge re-run button; render par purana score clear.
+- Editor box default collapsed taaki rating fold ke andar rahe.
+
+
 ## v94 — Music Sync & Song Verification Engine + Judge hang fix
 - `music-sync.js` (`LCVMusicSync`): song identity verification —
   title/artist/track-video ID/version (original/remix/cover/live)/

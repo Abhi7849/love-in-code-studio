@@ -813,3 +813,37 @@ html,body{overflow-x:clip}
   .agent-grid{grid-template-columns:repeat(auto-fill,minmax(68px,1fr))}
 }
 @media(prefers-reduced-motion:reduce){.agent-icon-btn{transition:none}.agent-icon-btn:hover{transform:none}}
+
+/* ===== v97 rating panel clipped fix =====
+   Root: v96 .studio/.studio-card overflow:hidden + max-height viewport,
+   content taller -> judge thin strip me cut, right scroll bhi nahi.
+   Fix: right column khud scroll (visible scrollbar), card overflow
+   visible, judge export button ke turant neeche above-fold. */
+#judgereport{flex:0 0 auto;min-height:74px;max-height:none;overflow:visible;
+  position:relative;z-index:1}
+#judgereport .judge-actions .btn{min-height:40px;pointer-events:auto}
+@media(min-width:901px){
+  .studio{position:sticky;top:64px;height:auto;max-height:calc(100dvh - 78px);
+    overflow-y:auto;overflow-x:hidden;overscroll-behavior:contain;
+    scrollbar-width:thin;scrollbar-color:rgba(139,92,255,.65) transparent;
+    padding:1px 6px 10px 1px}
+  .studio::-webkit-scrollbar{display:block;width:8px}
+  .studio::-webkit-scrollbar-thumb{background:rgba(139,92,255,.55);border-radius:99px}
+  .studio::-webkit-scrollbar-track{background:transparent}
+  .studio-card{display:block;height:auto;max-height:none;overflow:visible}
+  .col-controls{max-height:calc(100dvh - 78px);overflow-y:auto;overscroll-behavior:contain}
+  /* preview+transport+timeline+export+rating ek screen me fit:
+     preview height viewport ke bache hisse se bandha */
+  .phone.desktop{width:min(100%,calc((100dvh - 560px)*16/9));
+    min-width:min(100%,360px);margin:0 auto}
+}
+@media(max-height:760px) and (min-width:901px){
+  .phone.desktop{width:min(100%,calc((100dvh - 520px)*16/9));min-width:min(100%,320px)}
+  .edtimeline{padding-top:16px}
+  .edtrack{min-height:28px}
+}
+@media(max-width:900px){
+  .studio{position:static;max-height:none;overflow:visible}
+  .studio-card{max-height:none;overflow:visible}
+  #judgereport{min-height:74px}
+}

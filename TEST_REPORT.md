@@ -1,3 +1,11 @@
+# Test Report — v97 rating clipped fix (local)
+
+`tools/v97_check.js` 17/17 PASS: judge after make/before variants+capmsg,
+right overflow-y auto + visible scrollbar, card overflow visible,
+judge min-height/no-clip, left independent scroll, preview viewport
+fit, editor collapsed, placeholder re-run, score clear, keys safe.
+Unverified: live v97 visual asal browser/device.
+
 # Test Report — v94 Music Sync (local, publish se pehle)
 
 `tools/music_sync_check.js` **46/46 PASS**: identity accept/wrong-song

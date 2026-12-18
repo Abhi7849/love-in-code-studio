@@ -2,6 +2,11 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v97
+- ⚖️ **Rating panel clipped fix:** Quality Judge rating export button ke turant neeche, hamesha poori dikhegi — patli strip me cut nahi hogi.
+- ↕️ Right column apna scroll (scrollbar dikhega), left/right dono alag scroll, preview+timeline+rating ek screen me fit.
+- 🔁 Judge re-run button rating placeholder me bhi visible/clickable; naya score purane ko saaf karke aayega. **Saved API keys waise ke waise**.
+
 ## v92
 - 🧩 **CIPHER V3 consolidation:** background ka **ek hi scheduler** (architecture orchestrator) — bg-engine/bg-skills ab sirf task producer hain, apna timer nahi.
 - 🙌 **Manual setting jeetegi:** background Romanize/particles force nahi karega, sirf report karega.
