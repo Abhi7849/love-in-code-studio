@@ -2,6 +2,13 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v90
+- 🧠 **Architecture + CIPHER CORE V2 backend:** poora tree (Core/Video/Cipher/Security/Background — 21 components) backend registry me map ho gaya, existing code hi reuse hua, duplicate engine nahi.
+- 📋 Central task manager (priority, status, verification), permission levels — delete/push/publish/keys bina approval kabhi auto nahi.
+- 🤖 10 agents, repo vetting checklist, video style recommendations, self-improvement pipeline sandbox compare ke saath (merge approval se hi).
+- 💾 Project memory (local, export/delete panel se), daily report din me ek baar app khulne par, recovery snapshot.
+- Upar chhota **AI READY** status dikhega, baaki sab backend me — frontend same simple, koi naya option nahi. **Saved API keys waise ke waise**.
+
 ## v89
 - ⏪ **Lyrics 1 second aage wala fix:** lyrics gaane se pehle aa rahe the — ab poora schedule **1 second peeche** kar diya hai (v88 se), taaki word gaate pal par hi dikhe, pehle nahi. Preview aur export dono me ek jaisa, video duration exact wahi.
 - ✨ Latest version par purana "Naya version aa gaya hai" banner ab atka nahi rahega.
