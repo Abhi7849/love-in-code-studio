@@ -243,7 +243,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=88'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=89'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3221,8 +3221,8 @@ function buildProjectFor(preset) {
   }
   if (!rel || !rel.length) rel = evenClipWords();
   if (!rel || !rel.length || !S.presets) return null;
-  // v88: lyrics ~1s late the (song pehle, lyrics baad me) — calibrated
-  // lead se poora schedule aage, preview+export dono isi project se.
+  // v89: lyrics ab bhi ~1s aage/speed hai (Abhishek 21:23) — schedule
+  // v88 se +1.0s peeche (LYRIC_DELAY 0.7), preview+export dono isi se.
   rel = LCVCore.applyLyricLead ? LCVCore.applyLyricLead(rel, S.len) : rel;
   const abs = rel.map((w) => ({ ...w, start: w.start + S.start, end: w.end + S.start }));
   const { W, H } = aspectSize();
@@ -4444,7 +4444,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '88';
+  var APP_VERSION = '89';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -4498,7 +4498,7 @@ if ($('agentgrid')) {
       .then(function (r) { return r.json(); })
       .then(function (v) {
         var el = document.getElementById('vermsg');
-        if (v && String(v.version) !== APP_VERSION) {
+        if (v && (+v.version > +APP_VERSION)) {
           var b = document.getElementById('updatebanner'); if (b) b.hidden = false;
           if (el) el.textContent = '✨ Naya version ' + v.version + ' available hai (tumhara version ' + APP_VERSION + '). Auto update ho raha hai…';
           try { if (sessionStorage.getItem('lcv_auto_reloaded') !== String(v.version)) {
@@ -4506,7 +4506,8 @@ if ($('agentgrid')) {
             setTimeout(function () { location.replace(location.pathname + '?v=' + v.version + '&t=' + Date.now()); }, 800);
           } } catch (e) {}
           logInfo('update', 'naya version ' + v.version + ' mila');
-        } else if (el) el.textContent = '✅ Tum latest version (' + APP_VERSION + ') par ho. Update auto-check on hai.';
+        } else { var b2 = document.getElementById('updatebanner'); if (b2) b2.hidden = true; // v89 stale banner latest par kabhi nahi
+          if (el) el.textContent = '✅ Tum latest version (' + APP_VERSION + ') par ho. Update auto-check on hai.'; }
       })
       .catch(function () {
         var el = document.getElementById('vermsg');

@@ -887,19 +887,27 @@
     return project;
   }
 
-  // v88 lyric lead: pehle lyrics ~1s late lage, phir Abhishek ne bola
-  // "ab ek sec aage hogaya" — full 1s lead galat hai. Target exact sync:
-  // word sung time par visible, na late na aage. Code delays hi asal
-  // wajah hain (burst complete +0.15s, frame 1/30=0.033s, AAC priming
-  // ~0.02-0.04s, preview heard-clock compensation pehle se) — isliye
-  // conservative LYRIC_LEAD=0.3s: typing sung-0.3s par shuru, pura word
-  // sung-0.15s tak visible (sung time ke ±0.2s andar). Backend-only, frontend
-  // par koi option nahi. Preview+export ek hi project schedule use karte
-  // hain, isliye dono par ek jaisa lagega. Segment start par clamp:
-  // pehla word 0 se pehle nahi, words monotonic (min 0.03s gap) rahenge.
-  const LYRIC_LEAD = 0.3;
+  // v89 lyric delay: Abhishek sequence 2026-12-18 — 21:14 lyrics ~1s
+  // late, 21:19 "ab ek sec aage hogaya", 21:23 "ab bhi 1 sec speed hi
+  // hai". Latest sach: lyrics ~1s AHEAD. Export chain audit: frames
+  // render(n/fps) timestamp n/fps, prepareAudio src.start(0,start,dur),
+  // AudioData timestamp off/48000, mux stts 1024/48000 — audio/frame
+  // dono clip t=0 se, koi 1s start offset nahi (AAC priming sirf
+  // ~0.021s). Preview heard-clock (getOutputTimestamp) bhi sahi hai.
+  // Matlab schedule/source timestamps hi gaane se aage hain.
+  // v88 me lead +0.3 tha (typing sung-0.3, word visible sung-0.15) aur
+  // phir bhi ~1s aage laga => poora schedule v88 se +1.0s peeche:
+  // LYRIC_LEAD = 0.3 - 1.0 = -0.7, yani LYRIC_DELAY 0.7s (typing
+  // sung+0.7 par shuru, pura word sung+0.85 tak — observed aage-pan
+  // cancel karke visible sung ke paas). Backend-only constant,
+  // frontend option nahi. Preview+export ek hi project schedule.
+  // Clamp: start>=0, monotonic min 0.03s gap, tail clip ke andar
+  // (last words duration se bahar nahi, end<=clipLen).
+  const LYRIC_LEAD = -0.7;
+  const LYRIC_DELAY = -LYRIC_LEAD;
   function applyLyricLead(words, clipLen, lead) {
-    const L = lead == null ? LYRIC_LEAD : Math.max(0, +lead || 0);
+    const raw = lead == null ? LYRIC_LEAD : +lead;
+    const L = isFinite(raw) ? Math.max(-2, Math.min(2, raw)) : 0;
     if (!words || !words.length || !L) return (words || []).map((w) => ({ ...w }));
     let prevStart = -0.03;
     return words.map((w) => {
@@ -1039,5 +1047,5 @@
     return { story, project: built.project, warnings: built.warnings };
   }
 
-  return { resolvePreset, draftStory, buildProject, alignLyrics, alignLyricsFuzzy, refineWordTimings, redistributeInactive, phoneticNorm, asrWindow, attachTypingSchedule, matchingBlocks, parseLyrics, linesOf, splitPhrases, wordsFromTaps, wordsEven, wordsEvenClip, clipAlignedWords, applyLyricLead, LYRIC_LEAD, makeProject, PyRandom, md5hex, round2 };
+  return { resolvePreset, draftStory, buildProject, alignLyrics, alignLyricsFuzzy, refineWordTimings, redistributeInactive, phoneticNorm, asrWindow, attachTypingSchedule, matchingBlocks, parseLyrics, linesOf, splitPhrases, wordsFromTaps, wordsEven, wordsEvenClip, clipAlignedWords, applyLyricLead, LYRIC_LEAD, LYRIC_DELAY, makeProject, PyRandom, md5hex, round2 };
 });

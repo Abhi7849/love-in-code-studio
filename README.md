@@ -2,6 +2,11 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v89
+- ⏪ **Lyrics 1 second aage wala fix:** lyrics gaane se pehle aa rahe the — ab poora schedule **1 second peeche** kar diya hai (v88 se), taaki word gaate pal par hi dikhe, pehle nahi. Preview aur export dono me ek jaisa, video duration exact wahi.
+- ✨ Latest version par purana "Naya version aa gaya hai" banner ab atka nahi rahega.
+- Frontend same simple, koi naya option nahi — sab backend me hai. **Saved API keys waise ke waise**.
+
 ## v88
 - ⏩ **Lyrics sync exact:** lyrics kabhi 1 second late, kabhi 1 second aage lag rahe the — ab schedule sirf **0.3 second** aage hai taaki pura word gaate pal par hi dikhe, na pehle na baad me. Preview aur export dono me ek jaisa lagega, segment ke pehle word 0 se pehle nahi jayega, video duration exact wahi rahegi.
 - Frontend same simple, koi naya option nahi — sab backend me hai. **Saved API keys waise ke waise**.
