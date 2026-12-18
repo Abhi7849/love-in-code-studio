@@ -1,3 +1,9 @@
+# Test Report — v104 backend integration (local)
+
+`tools/v104_check.js` 20/20 PASS: version 104/assets, index/sw me stale v103 nahi, storage keys preserve (`lcv_api_keys_v1`, `lcv_last_session_v103`), backend status+button sirf Advanced ke andar, script + SW precache wired, bubble Off, desktop default, client storage/secret-free, mock health ok supabase + URL/credentials-omit, 60s cache, force recheck, offline/503 graceful, render ok/down.
+Local serve smoke: index/backend-client/version/sw sab 200. Live backend `/health/ready` asal check: `{"ok":true,"store":"supabase"}`.
+Unverified: live v104 browser me Advanced kholkar status line, mobile device, heard sync (v104 me sync/audio code nahi badla).
+
 # Test Report — v103 (local)
 
 `tools/v103_check.js` 34/34 PASS: version/assets, boot par recent auto-pick nahi + exact session restore, ensure-audio me recent fallback nahi, Invidious/Piped multi-host + discovery + health/diag, alternate official version fallback, Play wait + rating after audio, editor grade/crop/transition IDs + preview/export wiring, auto-edit 6 buttons/presets, undo grade, judge stale on grade, CIPHER log runtime queue/running/completed + persist + reload + redaction + panel UI, keys safe, bubble Off.

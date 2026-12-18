@@ -1,5 +1,12 @@
 # Changelog
 
+## v104 — Backend live integration (Advanced status only)
+- Backend live hai: https://love-in-code-backend.vercel.app (Vercel) + Supabase, `/health/ready` = `{"ok":true,"store":"supabase"}`.
+- Naya `backend-client.js`: Advanced kholne par hi health check (6s timeout, 60s memory cache, app gate — hidden ho toh network nahi), status Advanced > Update me ek line + "Backend check" recheck button. Main frontend par koi naya button/tab/option nahi, simple waise hi.
+- Backend band/jawab na de toh honest status dikhega aur studio local waise hi chalega.
+- Client localStorage ko haath nahi lagata: saved keys (`lcv_api_keys_v1`) aur purane storage naam (`lcv_last_session_v103` aadi) bilkul preserve, koi secret frontend me nahi.
+- Bubble Off default, desktop 16:9 default, baaki sab preserve.
+
 ## v103 — Gaana auto-change band + audio multi-source + editor grade/crop/transition + CIPHER logs
 - Open par gaana apne aap change/load nahi hoga: v102 recent auto-load hata. Last selected gaana exactly restore hota hai (naam/lyrics/clip/look, `lcv_last_session_v103`) bina audio fetch ke; session na ho toh khaali. Recent sirf chip click par.
 - Audio diagnosis (asal check 2026-12-19): yt.chocolatemoo53 API 403, Piped streams par YouTube bot-block (LOGIN_REQUIRED), kuch instances band. Fix: kai Invidious (dynamic discovery api.invidious.io, sirf api+cors) + kai Piped instances parallel, source health yaad (`lcv_audio_source_health_v103`), fail source naam ke saath message, ek video fail ho toh usi gaane ka dusra official/topic version auto try. iTunes preview full audio ki jagah nahi liya (30s preview ka segment alag hota, lyrics mismatch hota).
