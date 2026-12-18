@@ -243,7 +243,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=91'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=92'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -4444,7 +4444,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '91';
+  var APP_VERSION = '92';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -4466,6 +4466,7 @@ if ($('agentgrid')) {
     if (seen[key]) return false; // same error baar-baar count nahi hoga
     seen[key] = 1;
     errors.push('[' + new Date().toLocaleTimeString() + '] ' + kind + ': ' + text);
+    if (window.__lcvRecordError) window.__lcvRecordError(kind, text); // v92 unified log
     if (errors.length > 30) errors.shift();
     renderLog();
     return true;
@@ -4517,17 +4518,20 @@ if ($('agentgrid')) {
   }
   // v64: update check / SW update sirf app open par; band app me koi network
   // ya timer nahi. Open hote hi check hoga, hidden hote hi interval rukega.
-  var updateIv = null, swReg = null;
+  var swReg = null, updateCheckedOnce = false;
+  // v92: periodic update check architecture orchestrator producer chalata
+  // hai (ek scheduler). Yahan sirf pehla check + manual button.
   function startUpdateWatch() {
-    if (document.visibilityState !== 'visible' || updateIv) return;
+    if (document.visibilityState !== 'visible' || updateCheckedOnce) return;
+    updateCheckedOnce = true;
     checkUpdate(false);
     if (swReg) swReg.update().catch(function () {});
-    updateIv = setInterval(function () {
-      checkUpdate(false);
-      if (swReg) swReg.update().catch(function () {});
-    }, 5 * 60 * 1000);
   }
-  function stopUpdateWatch() { if (updateIv) { clearInterval(updateIv); updateIv = null; } }
+  function stopUpdateWatch() { /* timer yahan hai hi nahi — orchestrator hidden par rukta hai */ }
+  window.__lcvCheckUpdate = function (manual) {
+    if (swReg) swReg.update().catch(function () {});
+    return checkUpdate(!!manual);
+  };
   document.addEventListener('visibilitychange', function () {
     if (document.visibilityState === 'visible') startUpdateWatch(); else stopUpdateWatch();
   });
@@ -4539,11 +4543,13 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=79', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=92', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
-        var b = document.getElementById('updatebanner'); if (b) b.hidden = false;
+        // v92: SW updatefound par banner blindly nahi — banner sirf tab
+        // jab version.json ka version APP_VERSION se bada ho (checkUpdate).
+        checkUpdate(false);
         var nw = reg.installing;
         if (nw) nw.addEventListener('statechange', function () {
           if (nw.state === 'installed' && navigator.serviceWorker.controller) nw.postMessage('SKIP_WAITING');
@@ -4664,10 +4670,24 @@ if ($('agentgrid')) {
     if (window.__lcvToast) window.__lcvToast('🔄 Naye ideas aa gaye — pasand na aaye toh phir Refresh dabao');
     return next;
   }
-  window.__lcvImprove = { queue: queue, refreshIdeas: refreshIdeas, ideaPool: IDEA_POOL.slice() };
+  window.__lcvImprove = { queue: queue, refreshIdeas: refreshIdeas, ideaPool: IDEA_POOL.slice() }; // runHealth neeche judta hai
   function check(id, label, ok, fix) { return { id: id, label: label, ok: !!ok, fix: fix }; }
   function keysCount() { try { var k = JSON.parse(localStorage.getItem('lcv_api_keys_v1') || '[]'); return Array.isArray(k) ? k.length : 0; } catch (e) { return 0; } }
+  var lastHealthSig = null;
+  function healthSig() {
+    var app = window.__lcvApp || {};
+    var lyrEl = document.getElementById('lyrics');
+    var make = document.getElementById('make');
+    return [!!app.buf, lyrEl ? lyrEl.value.trim().split('\n').filter(function (x) { return x.trim(); }).length : 0,
+      !!app.asrRel, (window.__lcvErrors || []).length, app.preset || '', !!(make && !make.disabled),
+      keysCount()].join('|');
+  }
   function run(manual) {
+    // v92 stale fix: auto health sirf state badalne par dobara banta hai,
+    // isliye audio aane ke baad 'audio nahi aaya' atka nahi rahega.
+    var sig = healthSig();
+    if (!manual && sig === lastHealthSig) return 'unchanged';
+    lastHealthSig = sig;
     var errs = window.__lcvErrors || [];
     var app = window.__lcvApp || {};
     var lyrEl = document.getElementById('lyrics');
@@ -4704,7 +4724,9 @@ if ($('agentgrid')) {
     var el = document.getElementById('improvesuggest');
     if (el) el.innerHTML = '<b>🚀 Auto Improve report</b>' + (applied.length ? '<p>Khud theek kiya: ' + applied.join(' · ') + '</p>' : '<p>Safe settings sab sahi hain, kuch badalna nahi pada.</p>') + sug.map(function (x) { return '<p>• ' + x.replace(/</g, '&lt;') + '</p>'; }).join('');
     if (manual && window.__lcvToast) window.__lcvToast('🚀 Auto Improve check ho gaya');
+    return sig;
   }
+  window.__lcvImprove.runHealth = run;
   var runBtn = document.getElementById('improverun');
   if (runBtn) { renderQueue();
     // v64: Auto Improve bhi sirf app open hone par chalega

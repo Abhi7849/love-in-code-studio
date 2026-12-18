@@ -1,3 +1,15 @@
+# Test Report — v92 consolidation (local, publish se pehle)
+
+`tools/consolidation_check.js` **32/32 PASS**: bg producers ke paas
+interval/fetch/force nahi, analyseAudioBuffer fix, ek orchestrator timer,
+SW banner blind nahi, health signature refresh, permission word-based
+(sender/publisher/keys-count safe, push/expose-keys approval), strong
+verification (evidence bina pass nahi), orchestrator due/dedupe/cost-0,
+unified error dedupe+count. Existing checks sab PASS (neeche v90 list +
+writing_visible v92).
+Unverified: live v92 badge/orb, asli device idle/mobile perf, heard sync,
+export validity — publish ke baad browser verify. 95+ remaining: V93-V100.
+
 # Test Report — v90 (local, publish se pehle)
 
 Custom architecture test (`/tmp/test90.js`) **58/58 PASS** + existing repo checks sab PASS

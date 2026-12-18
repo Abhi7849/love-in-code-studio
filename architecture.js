@@ -1,5 +1,5 @@
 /* ============================================================
-   LOVE IN CODE STUDIO — ARCHITECTURE + CIPHER CORE V2 (v90)
+   LOVE IN CODE STUDIO — ARCHITECTURE + CIPHER CORE V2/V3 consolidation (v92)
    Backend registry + central task manager + agents + security +
    background system. Frontend simple rehta hai: sirf ek chhota
    status indicator (AI READY / ANALYSING / ...) aur Advanced ke
@@ -27,13 +27,19 @@
   // Permission levels: har action ko level chahiye; upar wala level
   // bina approval ke kabhi auto nahi chalega.
   var PERMISSION_LEVELS = ['READ-ONLY', 'SUGGEST', 'SANDBOX', 'APPROVAL', 'APPLY'];
-  var APPROVAL_REQUIRED = ['delete', 'push', 'publish', 'install', 'keys', 'destructive', 'merge', 'send', 'pay'];
+  // v92: word/phrase based classifier — substring match band.
+  // "sender"/"publisher" approval nahi, "keys count" read-only hai;
+  // lekin "expose keys"/"delete keys"/"push" hamesha approval.
+  var APPROVAL_PHRASES = ['delete keys','expose keys','expose api key','read key value','show api key','clear keys','overwrite file','modify user settings','change user settings'];
+  var APPROVAL_WORDS = ['delete','remove','erase','push','publish','deploy','install','merge','send','pay','charge','expose','overwrite','destroy','destructive'];
   function permissionFor(action) {
-    var a = String(action || '').toLowerCase();
-    for (var i = 0; i < APPROVAL_REQUIRED.length; i++) if (a.indexOf(APPROVAL_REQUIRED[i]) >= 0) return 'APPROVAL';
-    if (/sandbox|experiment|simulate|compare/.test(a)) return 'SANDBOX';
-    if (/suggest|recommend|report|plan/.test(a)) return 'SUGGEST';
-    if (/apply|write|save|update-setting/.test(a)) return 'APPLY';
+    var a = ' ' + String(action || '').toLowerCase().replace(/[-_]+/g, ' ').replace(/[^a-z0-9 ]+/g, ' ').replace(/\s+/g, ' ') + ' ';
+    for (var i = 0; i < APPROVAL_PHRASES.length; i++) if (a.indexOf(' ' + APPROVAL_PHRASES[i] + ' ') >= 0) return 'APPROVAL';
+    var words = a.trim().split(' ');
+    for (var j = 0; j < APPROVAL_WORDS.length; j++) if (words.indexOf(APPROVAL_WORDS[j]) >= 0) return 'APPROVAL';
+    if (/\b(sandbox|experiment|simulate|compare|snapshot)\b/.test(a)) return 'SANDBOX';
+    if (/\b(suggest|recommend|report|plan|check|verify|analyse|analyze)\b/.test(a)) return 'SUGGEST';
+    if (/\b(apply|write|save|update setting|update settings)\b/.test(a)) return 'APPLY';
     return 'READ-ONLY';
   }
   function canAutoRun(action, approved) {
@@ -71,11 +77,11 @@
     ],
     'CIPHER CORE': [
       C('Research Agent', ['trending.js', 'app.js', 'architecture.js'], ['TrendingSongs', 'LCVArchitecture'], 'partial', 'Trending only-songs/no-repeat, trends.json refresh, repo vetting checklist (license/maintenance/security) — blind install kabhi nahi', 'Web research sirf app open par, user ke diye source/trend config se; khud repo install nahi karta'),
-      C('Quality Agent', ['cipher-core.js', 'bg-skills.js', 'architecture.js'], ['LCVCipher', 'LCVArchitecture'], 'live', 'Audio/frame quality decide + revert-if-worse, health/quality score'),
-      C('Error Detection Agent', ['app.js', 'bg-engine.js', 'architecture.js'], ['LCVArchitecture'], 'live', 'Error log (benign filter, dedupe), error ring buffer, auto-retry recovery'),
-      C('Auto Improvement Agent', ['architecture.js', 'bg-engine.js'], ['LCVArchitecture'], 'partial', '11-step pipeline: observe→…→approval; sandbox copy compare, suggestion queue', 'Khud code merge/push nahi kar sakta — approval + agent chahiye (static site)'),
+      C('Quality Agent', ['cipher-core.js', 'bg-skills.js (producer)', 'architecture.js (scheduler)'], ['LCVCipher', 'LCVArchitecture'], 'live', 'Audio/frame quality decide + revert-if-worse, health/quality score'),
+      C('Error Detection Agent', ['app.js', 'bg-engine.js (producer)', 'architecture.js (unified log)'], ['LCVArchitecture'], 'live', 'Error log (benign filter, dedupe), error ring buffer, auto-retry recovery'),
+      C('Auto Improvement Agent', ['architecture.js', 'bg-engine.js (producer)'], ['LCVArchitecture'], 'partial', '11-step pipeline: observe→…→approval; sandbox copy compare, suggestion queue', 'Khud code merge/push nahi kar sakta — approval + agent chahiye (static site)'),
       C('Testing Agent', ['architecture.js', 'tools/'], ['LCVArchitecture'], 'partial', 'In-browser pure self-tests + repo tools checks (1000-check aadi) ka evidence', 'Poora test suite browser me nahi chalta; tools/ checks publish se pehle agent chalata hai'),
-      C('Verification Agent', ['architecture.js', 'bg-skills.js'], ['LCVArchitecture'], 'live', 'Registry/version/keys-count/lyrics verify, evidence report, verify-before-done')
+      C('Verification Agent', ['architecture.js', 'bg-skills.js (producer)'], ['LCVArchitecture'], 'live', 'Registry/version/keys-count/lyrics verify, evidence report, verify-before-done')
     ],
     'SECURITY': [
       C('API Key Manager', ['app.js', 'agents-api.js', 'keystore-fallback.js'], ['LCVAgentsApi'], 'live', 'Keys sirf browser localStorage (lcv_api_keys_v1), kabhi delete nahi, ek full ho toh agli auto, cooldown yaad'),
@@ -84,7 +90,7 @@
     ],
     'BACKGROUND SYSTEM': [
       C('Idle Detection', ['index.html', 'architecture.js'], ['LCVArchitecture'], 'live', 'App gate: sirf open/foreground par active, hidden = sab band, open par resume'),
-      C('Task Scheduler', ['architecture.js', 'bg-engine.js', 'bg-skills.js'], ['LCVArchitecture', 'LCVBgEngine'], 'live', 'Central task manager: priority queue, idle-only, dedupe/debounce/cache/cancel, budget limits'),
+      C('Task Scheduler', ['architecture.js', 'bg-engine.js (producer)', 'bg-skills.js (producer)'], ['LCVArchitecture'], 'live', 'v92 EK scheduler: architecture orchestrator hi timer/queue chalata hai; bg-engine/bg-skills sirf task producer hain, apna interval nahi'),
       C('Resource Manager', ['architecture.js'], ['LCVArchitecture'], 'live', 'Device memory/CPU/network se tier + quality suggestion; manual setting kabhi override nahi'),
       C('Recovery System', ['architecture.js', 'app.js'], ['LCVArchitecture'], 'live', 'Safe settings snapshot/restore (keys kabhi nahi), error auto-retry, state restore')
     ]
@@ -120,7 +126,7 @@
         description: redact(spec.description || ''), priority: spec.priority || 5,
         status: 'IDLE', agent: spec.agent || 'Automation Agent',
         permission: spec.permission || permissionFor(spec.action || spec.name),
-        action: spec.action || '', resources: spec.resources || {},
+        action: spec.action || '', resources: spec.resources || {}, cost: spec.cost != null ? spec.cost : 1,
         retries: 0, createdAt: now(), startedAt: null, completedAt: null,
         verification: null, result: null, error: null, _fn: spec.fn || null,
         _approved: !!spec.approved, _cancelled: false
@@ -154,7 +160,7 @@
         running = true;
         idle(function () {
           if (!isOpen() || t._cancelled) { running = false; return resolve({ ran: false, why: 'gate band/cancel' }); }
-          spent++; t.startedAt = now(); t.status = t.agent === 'Research Agent' ? 'RESEARCHING' : 'EXECUTING'; emit(t);
+          spent += t.cost; t.startedAt = now(); t.status = t.agent === 'Research Agent' ? 'RESEARCHING' : 'EXECUTING'; emit(t);
           Promise.resolve().then(function () { return t._fn ? t._fn(t) : null; }).then(function (r) {
             t.status = 'VERIFYING'; emit(t);
             t.verification = verifyResult(r);
@@ -173,14 +179,31 @@
       });
     }
     function verifyResult(r) {
-      if (r && r.ok === false) return { ok: false, why: redact(r.why || 'result ok nahi') };
-      return { ok: true, why: 'result sane hai', evidence: r && r.evidence ? redact(JSON.stringify(r.evidence)).slice(0, 300) : '' };
+      // v92 strong evidence: sirf ok!=false kaafi nahi. Task ko
+      // ok:true + non-empty evidence (ya checks) dena hi hoga,
+      // warna FAILED/not-run — fake pass kabhi nahi.
+      if (!r || typeof r !== 'object') return { ok: false, status: 'not-run', why: 'koi result/evidence nahi mila' };
+      if (r.ok === false) return { ok: false, status: 'failed', why: redact(r.why || 'result ok nahi') };
+      if (r.ok !== true) return { ok: false, status: 'not-run', why: 'result me ok:true evidence nahi hai' };
+      var ev = r.evidence;
+      var hasEv = (typeof ev === 'string' && ev.trim().length > 0) ||
+        (Array.isArray(ev) && ev.length > 0) ||
+        (ev && typeof ev === 'object' && Object.keys(ev).length > 0);
+      var checks = Array.isArray(r.checks) ? r.checks : null;
+      if (checks) {
+        var bad = checks.filter(function (c) { return !c || c.ok !== true; });
+        if (!checks.length || bad.length) return { ok: false, status: 'failed', why: 'checks evidence adhura/fail hai', checks: checks.length };
+        hasEv = true;
+      }
+      if (!hasEv) return { ok: false, status: 'not-run', why: 'evidence khaali hai — pass claim nahi hoga' };
+      return { ok: true, status: 'passed', why: 'evidence ke saath verified',
+        evidence: redact(typeof ev === 'string' ? ev : JSON.stringify(ev || { checks: checks.length })).slice(0, 300) };
     }
     function publicTask(t) {
       var o = {}; Object.keys(t).forEach(function (k) { if (k[0] !== '_') o[k] = t[k]; }); return o;
     }
     return {
-      add: add, approve: approve, cancel: cancel, runOnce: runOnce,
+      add: add, approve: approve, cancel: cancel, runOnce: runOnce, verifyResult: verifyResult,
       list: function () { return tasks.map(publicTask); },
       onChange: function (fn) { listeners.push(fn); },
       cacheGet: function (k) { var c = cache[k]; return c && (now() - c.at < (c.ttl || 60000)) ? c.value : undefined; },
@@ -309,7 +332,10 @@
   function recordError(storage, kind, msg) {
     try {
       var a = JSON.parse((storage && storage.getItem(ERROR_KEY)) || '[]');
-      a.push({ at: new Date().toISOString(), kind: String(kind).slice(0, 40), msg: redact(msg).slice(0, 200) });
+      var clean = redact(msg).slice(0, 200), k2 = String(kind).slice(0, 40);
+      var dup = a.filter(function (x) { return x.kind === k2 && x.msg === clean; })[0];
+      if (dup) { dup.count = (dup.count || 1) + 1; dup.at = new Date().toISOString(); }
+      else a.push({ at: new Date().toISOString(), kind: k2, msg: clean, count: 1 });
       a = a.slice(-30);
       if (storage) storage.setItem(ERROR_KEY, JSON.stringify(a));
       return a;
@@ -324,7 +350,7 @@
     { name: 'Video Quality Agent', files: ['cipher-core.js', 'filters.js', 'engine.js'], job: 'Frame stats → style-wise filter suggestion, preview pehle, original safe', permission: 'SUGGEST' },
     { name: 'Audio Intelligence Agent', files: ['cipher-core.js', 'exporter.js'], job: 'RMS/peak → gain decide, clip ho toh revert', permission: 'SANDBOX' },
     { name: 'Lyrics Intelligence Agent', files: ['synced.js', 'roman.js', 'lcv-core.js'], job: 'Synced timing, spelling, uncertain word -------, delay calibration note', permission: 'SUGGEST' },
-    { name: 'Automation Agent', files: ['bg-engine.js', 'bg-skills.js', 'architecture.js'], job: 'Idle queue, debounce/cache/cancel, app-open gate', permission: 'SANDBOX' },
+    { name: 'Automation Agent', files: ['architecture.js', 'bg-engine.js (producer)', 'bg-skills.js (producer)'], job: 'v92 ek orchestrator: idle queue, producer registry, app-open gate, manual settings kabhi force nahi', permission: 'SANDBOX' },
     { name: 'Testing Agent', files: ['architecture.js', 'tools/'], job: 'Pure self-tests + evidence, fail ho toh report (chhupana nahi)', permission: 'READ-ONLY' },
     { name: 'Self-Improvement Agent', files: ['architecture.js'], job: '11-step pipeline, sandbox compare, approval bina merge nahi, retry/budget limit', permission: 'SANDBOX' },
     { name: 'Security Agent', files: ['architecture.js', 'agents-api.js', 'keystore-fallback.js'], job: 'Secrets redact, permission levels, keys local-only check', permission: 'READ-ONLY' }
@@ -378,6 +404,42 @@
     var diffs = Object.keys(keys).filter(function (k) { return JSON.stringify(before[k]) !== JSON.stringify(after[k]); })
       .map(function (k) { return { key: k, before: before[k], after: after[k] }; });
     return { changed: diffs.length, diffs: diffs, verdict: diffs.length ? 'SUGGEST: approval ke baad hi apply' : 'koi farak nahi, apply mat karo' };
+  }
+
+  /* ---------- v92 ORCHESTRATOR: ek scheduler, producer registry ----------
+     bg-engine/bg-skills ab sirf producer definition dete hain
+     (window.__lcvBgProducers); timer/queue sirf yahi chalata hai.
+     Producer kabhi manual setting force nahi karega — sirf report. */
+  function createOrchestrator(tm, opts) {
+    opts = opts || {};
+    var now = opts.now || function () { return Date.now(); };
+    var producers = [], lastRun = {}, runCount = {};
+    function register(p) {
+      if (!p || !p.name || typeof p.fn !== 'function') return null;
+      if (producers.some(function (x) { return x.name === p.name; })) return null; // duplicate producer band
+      var prod = { name: p.name, agent: p.agent || 'Automation Agent', priority: p.priority || 6,
+        everyMs: Math.max(10000, p.everyMs || 60000), initialDelayMs: p.initialDelayMs || 0,
+        action: p.action || 'report ' + p.name, fn: p.fn, registeredAt: now() };
+      producers.push(prod); return prod;
+    }
+    function due() {
+      var t = now();
+      return producers.filter(function (p) {
+        if (t - p.registeredAt < p.initialDelayMs) return false;
+        return !lastRun[p.name] || (t - lastRun[p.name] >= p.everyMs);
+      });
+    }
+    function tick() {
+      var added = [];
+      due().forEach(function (p) {
+        lastRun[p.name] = now(); runCount[p.name] = (runCount[p.name] || 0) + 1;
+        added.push(tm.add({ name: 'producer:' + p.name, agent: p.agent, priority: p.priority,
+          action: p.action, cost: 0, fn: p.fn }).name);
+      });
+      return added;
+    }
+    return { register: register, tick: tick, due: due,
+      producers: function () { return producers.map(function (p) { return { name: p.name, everyMs: p.everyMs, runs: runCount[p.name] || 0 }; }); } };
   }
 
   /* ---------- DAILY INTELLIGENCE (din me ek baar, app open par) ---------- */
@@ -437,7 +499,7 @@
     snapshotState: snapshotState, restoreState: restoreState, recordError: recordError, SAFE_KEYS: SAFE_KEYS,
     vetRepo: vetRepo, videoRecommendations: videoRecommendations,
     PIPELINE_STEPS: PIPELINE_STEPS, improvementPlan: improvementPlan, sandboxCompare: sandboxCompare,
-    dailyReport: dailyReport, verifyArchitecture: verifyArchitecture, selfCheck: selfCheck
+    dailyReport: dailyReport, verifyArchitecture: verifyArchitecture, selfCheck: selfCheck, createOrchestrator: createOrchestrator
   };
   root.LCVArchitecture = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
@@ -454,6 +516,10 @@
       };
       var tm = createTaskManager({ isOpen: gate.isOpen, idle: idleFn, budget: 20, maxRetries: 2 });
       var memory = createMemory(storage);
+      var orch = createOrchestrator(tm, {});
+      // v92 unified error log: app/bg sab yahi likhenge (dedupe+count, redact)
+      window.__lcvRecordError = function (kind, msg) { return recordError(storage, kind, msg); };
+      window.__lcvUnifiedLog = window.__lcvRecordError;
       var statusEl = document.getElementById('cipherstatus');
       function setStatus(s) { if (statusEl) statusEl.textContent = s; }
       tm.onChange(function (t) {
@@ -465,32 +531,65 @@
         try { var k = JSON.parse((storage && storage.getItem('lcv_api_keys_v1')) || '[]'); return Array.isArray(k) ? k.length : 0; }
         catch (e) { return 0; }
       }
+      var booted = false, orchIv = null, draining = false;
+      function drain() {
+        if (draining || !gate.isOpen()) return;
+        draining = true;
+        tm.runOnce().then(function (r) {
+          draining = false;
+          if (r.ran && gate.isOpen()) drain(); else if (gate.isOpen()) setStatus('AI READY');
+        });
+      }
+      function registerProducers() {
+        // bg-engine/bg-skills ke producer (apna timer nahi hai unke paas)
+        (window.__lcvBgProducers || []).forEach(function (p) { orch.register(p); });
+        orch.register({ name: 'health-refresh', agent: 'Quality Agent', priority: 6, everyMs: 15000,
+          action: 'report health refresh',
+          fn: function () {
+            var sig = window.__lcvImprove && window.__lcvImprove.runHealth ? window.__lcvImprove.runHealth(false) : 'unavailable';
+            return { ok: true, evidence: { health: String(sig).slice(0, 120) } };
+          } });
+        orch.register({ name: 'update-check', agent: 'Verification Agent', priority: 7, everyMs: 5 * 60 * 1000,
+          initialDelayMs: 5 * 60 * 1000, action: 'check update version',
+          fn: function () {
+            if (!window.__lcvCheckUpdate) return { ok: true, evidence: { update: 'checker unavailable, skip' } };
+            return Promise.resolve(window.__lcvCheckUpdate(false)).then(function () {
+              return { ok: true, evidence: { update: 'version.json checked, banner sirf naya version ho tabhi' } };
+            });
+          } });
+      }
       function boot() {
         if (!gate.isOpen()) return;
-        setStatus('AI ANALYSING');
-        restoreState(storage);
-        tm.add({ name: 'self-check', agent: 'Testing Agent', priority: 2, action: 'report self check',
-          fn: function () {
-            var r = selfCheck({ keysCount: keysCount(), version: '91',
-              resources: { deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency,
-                saveData: !!(navigator.connection && navigator.connection.saveData),
-                effectiveType: navigator.connection && navigator.connection.effectiveType } });
-            window.__lcvCipherReport = r;
-            return { ok: r.ok, evidence: { status: r.status, components: r.registry.components } };
-          } });
-        tm.add({ name: 'recovery-snapshot', agent: 'Automation Agent', priority: 3, action: 'sandbox snapshot',
-          fn: function () { snapshotState(storage); return { ok: true, evidence: { snapshot: 'safe settings only' } }; } });
-        tm.add({ name: 'daily-intelligence', agent: 'Research Agent', priority: 4, action: 'report daily intelligence',
-          fn: function () {
-            var r = dailyReport(memory, null, null);
-            if (r.due) window.__lcvDailyReport = r;
-            return { ok: true, evidence: { daily: r.due ? r.what : r.why } };
-          } });
-        // Queue idle me ek-ek karke; app band hote hi ruk jayega.
-        (function drain() {
-          tm.runOnce().then(function (r) { if (r.ran && gate.isOpen()) drain(); else setStatus('AI READY'); });
-        })();
-        buildPanel();
+        if (!booted) {
+          booted = true;
+          setStatus('AI ANALYSING');
+          restoreState(storage);
+          registerProducers();
+          tm.add({ name: 'self-check', agent: 'Testing Agent', priority: 2, action: 'report self check',
+            fn: function () {
+              var r = selfCheck({ keysCount: keysCount(), version: '92',
+                resources: { deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency,
+                  saveData: !!(navigator.connection && navigator.connection.saveData),
+                  effectiveType: navigator.connection && navigator.connection.effectiveType } });
+              window.__lcvCipherReport = r;
+              return { ok: r.ok, evidence: { status: r.status, components: r.registry.components }, checks: r.checks };
+            } });
+          tm.add({ name: 'recovery-snapshot', agent: 'Automation Agent', priority: 3, action: 'sandbox snapshot',
+            fn: function () { snapshotState(storage); return { ok: true, evidence: { snapshot: 'safe settings only' } }; } });
+          tm.add({ name: 'daily-intelligence', agent: 'Research Agent', priority: 4, action: 'report daily intelligence',
+            fn: function () {
+              var r = dailyReport(memory, null, null);
+              if (r.due) window.__lcvDailyReport = r;
+              return { ok: true, evidence: { daily: r.due ? r.what : r.why } };
+            } });
+          buildPanel();
+        }
+        // v92 EK timer poore background ke liye; hidden = band.
+        orch.tick(); drain();
+        if (!orchIv) orchIv = setInterval(function () {
+          if (!gate.isOpen()) { clearInterval(orchIv); orchIv = null; return; }
+          orch.tick(); drain();
+        }, 15000);
       }
       // Collapsed panel Advanced ke andar — report/memory asal me kaam karega.
       function buildPanel() {
@@ -523,7 +622,7 @@
           if (rep) rep.textContent = 'Project memory saaf ho gayi. Saved API keys ko haath nahi laga.';
         });
       }
-      window.__lcvCipher = { tasks: tm, memory: memory, gate: gate };
+      window.__lcvCipher = { tasks: tm, memory: memory, gate: gate, orchestrator: orch };
       gate.onOpen(boot);
     } catch (e) { /* backend kabhi UI nahi rokega */ }
   }

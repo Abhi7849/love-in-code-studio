@@ -1,5 +1,13 @@
 # Changelog
 
+## v92 — CIPHER V3 consolidation (ek scheduler)
+- architecture.js orchestrator hi background timer/queue chalata hai;
+  bg-engine/bg-skills sirf producer, manual settings force band.
+- LCVCipher.analyseAudioBuffer fix, unified error log (dedupe+count).
+- Stale update banner + Auto Improve health refresh fix.
+- Strong verification evidence, word-based permission classifier.
+- Saved API keys waise ke waise.
+
 ## v90 — Architecture + CIPHER CORE V2 backend
 - Architecture tree (5 groups, 21 components) backend registry me mapped,
   existing modules reuse, duplicate engine nahi.
