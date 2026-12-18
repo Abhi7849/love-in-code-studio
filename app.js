@@ -4407,7 +4407,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '105', signature: autoJudgeSignature(),
+    appVersion: '106', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -4426,6 +4426,33 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
       beatBpm: S.beatTrack ? S.beatTrack.bpm : null,
       beatConfidence: S.beatTrack ? S.beatTrack.confidence : null }
   };
+  // v106 recovery confidence + final-render validation (fail-closed)
+  try {
+    if (window.LCVRecovery && input.lyricsValidation)
+      input.recovery = LCVRecovery.classifyAll((input.lyricsValidation.segments || []).map((sg) => ({
+        index: sg.index, start: sg.start, end: sg.end, confidence: sg.confidence,
+        mismatch: sg.status === 'MISMATCH',
+        evidence: { identityOk: !!(S.syncIdentity && S.syncIdentity.verdict === 'accept'),
+          asrMatch: null, alignConfidence: null, audioCoverage: null } })));
+  } catch (e) { input.recovery = null; }
+  try {
+    if (window.LCVFinalValidate) {
+      const words = S.judgeWords || [];
+      const subs = [];
+      for (let i = 0; i < words.length; i += 3) {
+        const g = words.slice(i, i + 3);
+        subs.push({ start: g[0].t != null ? g[0].t : g[0].start, end: (g[g.length - 1].t != null ? g[g.length - 1].t : g[g.length - 1].start) + 0.4,
+          text: g.map((w) => w.w || w.text || '').join(' ') });
+      }
+      const proj = { audioId: S.songTitle || '', lyrics: words.map((w) => w.w || w.text || '').join(' '),
+        clipStart: S.clipStart, clipEnd: S.clipEnd, durationSec: S.project.duration, subtitles: subs };
+      input.finalValidation = LCVFinalValidate.validate({ project: proj,
+        final: phase === 'post-export' && probe && probe.playable
+          ? { inspected: true, hasAudio: !!($('inclaudio').checked && !editorState.muted),
+              durationSec: probe.duration, subtitles: subs, signature: LCVFinalValidate.signature(proj) }
+          : null });
+    }
+  } catch (e) { input.finalValidation = null; }
   const report = LCVQualityJudge.judge(input);
   if (gen != null && gen !== S.judgeGen) return report; // timeout ke baad orphan: UI nahi badlega
   S.judgeReport = report; S.judgeOverride = false; judgeRepairNote(report);
@@ -5678,7 +5705,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '105';
+  var APP_VERSION = '106';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

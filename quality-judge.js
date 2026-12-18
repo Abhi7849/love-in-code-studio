@@ -796,6 +796,22 @@
     else if (!lvVerified && !lv.wrongSong) probs.push(problem('lyrics', 'major', null,
       'Lyrics validation ' + (lv.status || 'UNVERIFIED') + ' hai — overall 92+ APPROVED nahi milega (cap ' + lvCap + ')',
       'Independent ASR + forced alignment evidence ke baad hi VERIFIED hoga', null));
+    // v106 final-render validation + unresolved segments fail-closed
+    var fv = input.finalValidation || null;
+    var fvOk = !!(fv && fv.ok && fv.status === 'FINAL_VALIDATED' && fv.inspected);
+    if (input.phase === 'post-export' && !fvOk) {
+      lvCap = Math.min(lvCap, 89);
+      probs.push(problem('export', 'major', null,
+        'Final rendered validation ' + (fv ? fv.status : 'missing') + ' — APPROVED nahi (pre-render final nahi hota)',
+        'Final file probe/subtitle validation chalakar re-judge karo', 'rerun'));
+    }
+    var rec = input.recovery || null;
+    if (rec && (rec.unresolved > 0 || rec.blocksApproval)) {
+      lvCap = Math.min(lvCap, rec.unresolved > 0 ? 79 : 89);
+      probs.push(problem('lyrics', 'major', null,
+        'Segment confidence: ' + (rec.unresolved||0) + ' unresolved, ' + (rec.uncertain||0) + ' uncertain — 92+ APPROVED nahi',
+        'Recovery/ASR evidence se segment resolve karo (same gaana)', null));
+    }
     if (total > lvCap) total = lvCap;
     var notInspected = cats.filter(function (c) { return !c.inspected; }).map(function (c) { return c.key; });
     var capped = false;
@@ -832,7 +848,7 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '105', appVersion: input.appVersion || '105', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
+      agent: 'CIPHER Quality Judge', version: '106', appVersion: input.appVersion || '106', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       ratings: { editing: editing.total, audioVideoSync: syncTotal, overall: total },
@@ -842,10 +858,10 @@
       strengths: strengths, deductions: probs,
       previousRating: prev, ratingChange: prev ? round1(total - prev.total) : null,
       critical: critical, decision: decision, canDownload: canDownload,
-      gateState: gateState, approvalState: (canDownload && total >= 92 && lvVerified && finalFileVerified && !critical.length && !notInspected.length) ? 'APPROVED' : 'NOT_APPROVED',
-      qualityApproved: !!(canDownload && total >= 92 && lvVerified && finalFileVerified && !critical.length && !notInspected.length),
+      gateState: gateState, approvalState: (canDownload && total >= 92 && lvVerified && finalFileVerified && fvOk && !critical.length && !notInspected.length) ? 'APPROVED' : 'NOT_APPROVED',
+      qualityApproved: !!(canDownload && total >= 92 && lvVerified && finalFileVerified && fvOk && !critical.length && !notInspected.length),
       targetScore: 92,
-      projected: projected, finalFileVerified: finalFileVerified, lyricsValidation: lv,
+      projected: projected, finalFileVerified: finalFileVerified, lyricsValidation: lv, finalValidation: fv, recovery: rec,
       projectedTotal: projected ? round1(clamp(Math.min(total - cats[7].score + 5, lvCap, notInspected.length > 1 ? 84 : 100), 0, 100)) : null,
       improvement: {
         needed: total < 92,
@@ -884,7 +900,7 @@
     return plan;
   }
   function reportText(r) {
-    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '105') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
+    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '106') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
     if (r.ratings) lines.push('Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · Audio-Video Sync: ' + r.ratings.audioVideoSync + '/100 · Overall: ' + r.ratings.overall + '/100');
     if (r.previousRating) lines.push('Previous ' + r.previousRating.total + '/100 → New ' + r.total + '/100 (' + (r.ratingChange >= 0 ? '+' : '') + r.ratingChange + ')');
     if (r.strengths && r.strengths.length) lines.push('Strengths: ' + r.strengths.map(function (x) { return x.label + ' ' + x.score + '/' + x.max; }).join(' · '));
@@ -911,7 +927,7 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '105', appVersion: '105', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
+    return { agent: 'CIPHER Quality Judge', version: '106', appVersion: '106', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
       phase: phase || 'pre-export', total: null, previousTotal: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
@@ -925,7 +941,7 @@
   }
 
   function errorReport(err, phase) {
-    return { agent: 'CIPHER Quality Judge', version: '105', appVersion: '105',
+    return { agent: 'CIPHER Quality Judge', version: '106', appVersion: '106',
       at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: null, stale: true,
       phase: phase || 'pre-export', total: null, max: 100, error: true, categories: [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,

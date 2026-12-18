@@ -1,1 +1,1 @@
-{"version": "105", "note": "v105 Phase1 P0: false VERIFIED band, Judge fail-closed (missing/timeout/error = NOT APPROVED), timing method per-word sach, unverified lyrics cap 89 — 92+ sirf asal evidence par; saved keys safe"}
+{"version": "106", "note": "v106 Phase2+: backend CRUD + Supabase magic-link auth (Advanced only, offline queue, keys safe), segment recovery/confidence, final-render validation fail-closed — auth/evidence bina fake VERIFIED/APPROVED nahi"}

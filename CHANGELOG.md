@@ -1,5 +1,12 @@
 # Changelog
 
+## v106 — Phase 2+ backend CRUD/auth + recovery/confidence + final validation (local, publish baaki)
+- Backend: `GET /api/public-config` (sirf publishable anon key + URL, service/encryption secret kabhi nahi), lyrics cross-user project guard 403, HS256 JWT alg/iss/aud check.
+- Frontend `backend-client.js`: Supabase email magic-link sign-in (Advanced only), session sessionStorage me, CRUD projects/lyrics/presets/settings/history/usage/cipher, unauth write local queue (dedupe) + sign-in ke baad sync, read unauth honest fail. Saved keys kabhi touch nahi.
+- Naya `recovery.js`: segment confidence HIGH/MEDIUM/LOW/UNRESOLVED evidence-based, bounded recovery (default 2 attempts), correction sirf strong evidence par, original history me preserve.
+- Naya `final-validate.js`: final rendered file validation (duration/audio/subtitle coverage/overlap/clipping/instrumental/stale signature), final inspect nahi = NOT_APPROVED. Judge post-export approval ke liye finalValidation + unresolved segment gate.
+- Honest: live backend par `/api/public-config` abhi 404 hai (backend deploy update baaki) — magic-link/CRUD live tabhi chalega jab backend redeploy hoga. Independent ASR/forced alignment/fingerprint provider abhi bhi blocked, lyrics UNVERIFIED hi rahega.
+
 ## v105 — Phase 1 P0 verification repair (local, publish baaki)
 - False VERIFIED band: lyrics VERIFIED sirf identity + audio windows + independent ASR match + forced alignment evidence par. Evidence missing = UNVERIFIED, overall cap 89 (92+ APPROVED nahi milega jab tak Phase 2 evidence wired nahi).
 - Timing attribution sach: per-word timingMethod (line-timestamp-interpolated / asr-timestamp / interpolated-estimate / manual), syncedTiming hone se infer nahi.

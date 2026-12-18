@@ -1,3 +1,7 @@
+# Test Report — v106 Phase 2+ (local)
+
+`tools/v106_check.js` 21/21 PASS, `tools/v105_check.js` 41/41, `tools/v104_check.js` 20/20 (obsolete version/storage assertions update), `tools/music_sync_check.js` 46/46, backend `node --test tests/backend.test.js` 10/10 (public-config secret-free, lyrics cross-user 403, iss/aud/alg). Live backend `/health/ready` 200 supabase; `/api/public-config` live 404 (deploy baaki — CRUD live unverified). Unverified: magic-link asal email flow, Supabase CRUD asal project par, final MP4 validation asal export par, heard sync, mobile.
+
 # Test Report — v105 Phase 1 P0 (local)
 
 `tools/v105_check.js` 41/41 PASS — false VERIFIED loopholes, timing tags, Judge fail-closed, audio engine local analysis + provider-blocked regression. `tools/music_sync_check.js` 46/46 PASS. Local serve smoke index/audio-engine/version 200. Existing checks: reel1000/trending/filters/spelling PASS; quality/v100/v101/v102/v103/v104/consolidation me sirf purane version-number assertions fail (obsolete, logic fail nahi). Unverified: live v105, real ASR/alignment provider, heard sync, mobile, backend CRUD.
