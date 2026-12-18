@@ -154,12 +154,32 @@
     // v68 1000-check skill: exact lyric word kabhi gayab na ho. Roman
     // upstream aata hai, phir bhi Unicode letters preserve karo; number
     // se shuru word ko valid Python identifier banao (24/7 -> n24_7).
-    const pyWord = (w) => {
+    const pyWordRaw = (w) => {
       const x = strip(w).toLowerCase().replace(/['’]/g, '')
         .replace(/[^\p{L}\p{M}\p{N}_]+/gu, '_').replace(/^_+|_+$/g, '');
       if (!x) return '_';
       return /^\p{N}/u.test(x) ? 'n' + x : x;
     };
+    // v84 ERROR effect (Abhishek): jis word ki spelling pakki sahi nahi
+    // ho sakti (garbled transliteration / bacha hua non-Roman / triple
+    // letter / bina-vowel lamba token / juda hua bahut lamba token),
+    // woh galat spelling me nahi dikhega — uski jagah ------- type hoga
+    // red wavy error underline ke saath, bilkul code editor jaisa.
+    // Sahi words (gotta/fill/wanna/hello/miss) bilkul waise hi rahenge.
+    const NO_VOWEL_OK = new Set(['rhythm','hymn','gypsy','myth','lynx','shy','sky','try','cry','fly','dry','by','my','mr','dr','st','dj','mc']);
+    const isBadSpelling = (w) => {
+      const raw = strip(w);
+      if (!raw) return false;
+      if (/�/.test(raw)) return true;                       // replacement char
+      if (/[^\u0000-\u024F\s\d\p{P}\p{S}]/u.test(raw)) return true; // Roman me nahi badla
+      const x = pyWordRaw(w);
+      if (/(.)\1\1/.test(x)) return true;                    // triple letter garble
+      if (/^(tt|dd|nn|rr)[a-z]/.test(x)) return true;        // ttashan type shuru-double
+      if (x.length >= 28 && !x.includes('_')) return true;   // juda hua garble token (lambe sahi words safe)
+      if (x.length >= 4 && !/[aeiouy]/.test(x) && !NO_VOWEL_OK.has(x)) return true;
+      return false;
+    };
+    const pyWord = (w) => (isBadSpelling(w) ? '-------' : pyWordRaw(w));
     const hexid = (k) => md5hex(`${seed}-${k}`).slice(0, 7);
 
     // group into lyric lines
@@ -233,7 +253,12 @@
       let indent = 1;
       let lineError = null;
       const wordText = (wi) => pyWord(allw[wi]);
-      const wc = (pos, prefix) => ({ text: (prefix || '') + wordText(idx[pos]), w: [idx[pos], idx[pos]] });
+      const wc = (pos, prefix) => {
+        const bad = isBadSpelling(allw[idx[pos]]);
+        const c = { text: (prefix || '') + wordText(idx[pos]), w: [idx[pos], idx[pos]] };
+        if (bad) c.err = true; // ------- par red wavy error underline (engine .e)
+        return c;
+      };
       const snakeChunks = (a, b) => {
         const out = [];
         for (let pos = a; pos < b; pos++) { if (pos > a) out.push({ text: '_' }); out.push(wc(pos)); }

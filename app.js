@@ -243,7 +243,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=84'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=85'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -317,7 +317,7 @@ function autoMoodLook(){
   if(text.trim().length<4) return;
   const m=SongMood.detect(text); S.mood=m.mood;
   const before=S.preset;
-  const fx=applyBestEffects(m.mood);
+  const fx=applyBestEffects(m.mood); applyAutoFilter(); fitPreview();
   if(S.preset!==before) rebuild();
   moodStatus('🎵 Song mood: '+m.label+' — look + effects automatic best lag gaye'+(fx?' ('+fx.label+')':'')+'. Badalna ho toh koi look tap karo.'); showTrendSuggestion();
 }
@@ -3239,7 +3239,15 @@ function previewStartT() {
   return 0;
 }
 let waveTimer = null;
-function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; $('root').style.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)'; } // v54 balanced grade // auto colour grade preview (export same in exporter.js)
+function applyAutoFilter() { // v85: filter background me auto, frontend par kuch naya nahi
+  if (!window.LCVFilters) return;
+  const text = [($('songname')||{}).value, ($('title')||{}).value, ($('lyrics')||{}).value, S.songTitle||'', S.songArtist||''].join(' ');
+  const f = LCVFilters.setCurrent(LCVFilters.autoPick(text, S.mood));
+  const ov = $('fxoverlay');
+  if (ov) { ov.style.background = LCVFilters.overlayCss(f); ov.style.backgroundSize = LCVFilters.overlaySize(f); }
+  return f;
+}
+function fitPreview() { if (!S.project) return; const k = $('pvwrap').clientWidth / S.project.width; $('root').style.transform = `scale(${k})`; const f = window.LCVFilters ? LCVFilters.getCurrent() : null; $('root').style.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)' + (f && f.css !== 'none' ? ' ' + f.css : ''); } // v54 balanced grade // auto colour grade preview (export same in exporter.js)
 window.addEventListener('resize', () => { fitPreview(); clearTimeout(waveTimer); waveTimer = setTimeout(drawWave, 120); });
 var lastShownFrame = -1;
 function showAt(t) {
@@ -4385,7 +4393,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '84';
+  var APP_VERSION = '85';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

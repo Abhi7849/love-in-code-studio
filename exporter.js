@@ -44,7 +44,7 @@
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${W}" height="${H}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
-  async function drawStage(ctx, stage, W, H, filter) {
+  async function drawStage(ctx, stage, W, H, filter, t) {
     const url = snapshotURL(stage, W, H);
     const img = new Image();
     const loaded = new Promise((resolve, reject) => {
@@ -59,9 +59,11 @@
     try { const cs = getComputedStyle(stage); if (cs.backgroundColor && cs.backgroundColor !== 'rgba(0, 0, 0, 0)') bg = cs.backgroundColor; } catch (e) {}
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // CIPHER CORE visual filter (export canvas only, original stage safe)
-    try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)' + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {} // auto colour grade
+    const vf = (typeof root !== 'undefined' && root.LCVFilters) ? root.LCVFilters.getCurrent() : null; // v85 auto filter, preview jaisa hi export me
+    try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)' + (vf && vf.css !== 'none' ? ' ' + vf.css : '') + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {}
     ctx.drawImage(img, 0, 0, W, H);
     try { ctx.filter = 'none'; } catch (e) {}
+    if (vf && root.LCVFilters) root.LCVFilters.drawOverlay(ctx, W, H, vf, t || 0, img);
   }
   // CIPHER CORE: ek chhoti sample frame se analyse, sirf zaroorat par filter.
   async function cipherFilter(stage, render, W, H, duration) {
@@ -177,7 +179,7 @@
       if (signal && signal.aborted) throw new Error('ABORTED');
       if (err) throw err;
       render(n / fps);
-      try { await drawStage(ctx, stage, W, H, cipher.filter); }
+      try { await drawStage(ctx, stage, W, H, cipher.filter, n / fps); }
       catch (e) { // ek retry bina filter ke, phir saaf error (hang nahi)
         if (signal && signal.aborted) throw new Error('ABORTED');
         await drawStage(ctx, stage, W, H, 'none').catch(() => { throw new Error((e && e.message || 'EXPORT_FRAME') + ' frame ' + (n + 1) + '/' + frames); });

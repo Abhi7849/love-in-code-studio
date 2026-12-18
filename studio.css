@@ -529,3 +529,6 @@ input,select,textarea{font-size:16px}
 /* v81 segment highlight: chune hisse ki lyrics lines */
 .editor-nums .seg{color:#38e8ff;font-weight:700}
 .editor-map i.seg{opacity:1!important;box-shadow:0 0 6px rgba(56,232,255,.8)}
+
+/* v85 auto video filter overlay (backend-selected, no UI) */
+#fxoverlay{position:absolute;inset:0;pointer-events:none;z-index:3;border-radius:inherit}
