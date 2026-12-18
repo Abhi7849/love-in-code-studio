@@ -551,7 +551,7 @@
       for (let k = i; k < j; k++) { t0[k] = round2(left + step * (k - i)); t1[k] = round2(left + step * (k - i + 1) - 0.03); }
       i = j;
     }
-    const words = lyric.map(([w, l], k) => ({ w, start: round2(t0[k]), end: round2(Math.max(t1[k], t0[k] + 0.1)), line: l }));
+    const words = lyric.map(([w, l], k) => ({ w, start: round2(t0[k]), end: round2(Math.max(t1[k], t0[k] + 0.1)), line: l, anchored: t0[k] !== null && asr.some((a) => Math.abs(a.start - t0[k]) < 0.001), timingMethod: 'asr-aligned-or-interpolated' }));
     return { words, matched, total: B.length };
   }
 
@@ -689,7 +689,7 @@
       t1[k] = Math.max(t0[k] + 0.1, t1[k] == null ? t0[k] + 0.3 : t1[k]);
       if (k + 1 < B.length && t0[k + 1] != null) t1[k] = Math.min(t1[k], Math.max(t0[k] + 0.1, t0[k + 1] - 0.01));
     }
-    const words = lyric.map(([w, l], k) => ({ w, start: round2(t0[k]), end: round2(Math.max(t1[k], t0[k] + 0.1)), line: l, anchored: anchored.has(k) }));
+    const words = lyric.map(([w, l], k) => ({ w, start: round2(t0[k]), end: round2(Math.max(t1[k], t0[k] + 0.1)), line: l, anchored: anchored.has(k), timingMethod: anchored.has(k) ? 'asr-timestamp' : 'interpolated-estimate' }));
     return { words, matched, total: B.length, fuzzy: true };
   }
 
@@ -800,6 +800,7 @@
       const ns = best * hop / sampleRate;
       if (Math.abs(ns - s) > maxShift) return;
       w.start = Math.max(0, Math.min(dur, ns));
+      if (Math.abs(ns - s) > 0.005) w.timingMethod = (w.timingMethod || 'unknown') + '+onset-refined';
     });
     let prevStart = -1;
     for (const w of out) {
@@ -979,12 +980,12 @@
     } return out;
   }
   // words get proportional slices of [start, end] (weighted by letters)
-  function spreadWords(ws, lineNo, start, end, into) {
+  function spreadWords(ws, lineNo, start, end, into, timingMethod) {
     const wt = ws.map((w) => w.length + 1), tot = wt.reduce((a, b) => a + b, 0);
     let cur = start;
     ws.forEach((w, k) => {
       const d = (end - start) * wt[k] / tot;
-      into.push({ w, start: round2(cur), end: round2(Math.max(cur + d - 0.03, cur + 0.1)), line: lineNo });
+      into.push({ w, start: round2(cur), end: round2(Math.max(cur + d - 0.03, cur + 0.1)), line: lineNo, timingMethod: timingMethod || 'interpolated-estimate' });
       cur += d;
     });
   }
@@ -997,7 +998,7 @@
       const natural = taps[i] + ws.length * 0.5;
       let end = nextTap != null ? Math.min(nextTap - 0.08, natural) : Math.min(clipDur - 0.2, natural);
       if (end < taps[i] + 0.3) end = taps[i] + 0.3;
-      spreadWords(ws, i, taps[i], end, out);
+      spreadWords(ws, i, taps[i], end, out, 'manual-line-interpolated');
     });
     return out;
   }
@@ -1008,7 +1009,7 @@
     const out = []; let cur = lead;
     lines.forEach((ws, i) => {
       const d = avail * wts[i] / tot;
-      spreadWords(ws, i, cur, cur + d * 0.92, out);
+      spreadWords(ws, i, cur, cur + d * 0.92, out, 'interpolated-estimate');
       cur += d;
     });
     return out;

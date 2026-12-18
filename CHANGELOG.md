@@ -1,5 +1,12 @@
 # Changelog
 
+## v105 — Phase 1 P0 verification repair (local, publish baaki)
+- False VERIFIED band: lyrics VERIFIED sirf identity + audio windows + independent ASR match + forced alignment evidence par. Evidence missing = UNVERIFIED, overall cap 89 (92+ APPROVED nahi milega jab tak Phase 2 evidence wired nahi).
+- Timing attribution sach: per-word timingMethod (line-timestamp-interpolated / asr-timestamp / interpolated-estimate / manual), syncedTiming hone se infer nahi.
+- Quality Judge fail-closed: Judge missing/timeout/error, validation missing, final MP4 parse/probe adhoora = NOT APPROVED, download/share block. Bypass sirf final-file non-critical report par, NOT QUALITY APPROVED label ke saath.
+- Advanced Audio Engine: capability matrix + local PCM/spectral/chroma analysis + provider adapters honest blocked (fingerprint/separation/independent ASR/alignment fake nahi), Advanced me ek line.
+- Phase 0 audit: V105_AUDIT.md (P0-P4 inventory). Saved keys, bubble Off, desktop default preserve.
+
 ## v104 — Backend live integration (Advanced status only)
 - Backend live hai: https://love-in-code-backend.vercel.app (Vercel) + Supabase, `/health/ready` = `{"ok":true,"store":"supabase"}`.
 - Naya `backend-client.js`: Advanced kholne par hi health check (6s timeout, 60s memory cache, app gate — hidden ho toh network nahi), status Advanced > Update me ek line + "Backend check" recheck button. Main frontend par koi naya button/tab/option nahi, simple waise hi.

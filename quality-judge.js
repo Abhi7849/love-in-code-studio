@@ -1,5 +1,5 @@
 /* ============================================================
-   CIPHER QUALITY JUDGE v101 — accurate/trustworthy rating engine — final export judge, download se pehle.
+   CIPHER QUALITY JUDGE v105 — accurate/trustworthy rating engine — final export judge, download se pehle.
    Overall (documented, no double-count): Audio sync 20 / Video
    effects 15 / Beat sync 15 / Visual 15 / Emoji sync 10 / Lyrics
    sync 10 / Transitions 10 / Rendering 5 = 100. Editing Quality
@@ -316,9 +316,10 @@
     var score = 25, notes = [];
     var src = input.timingSource || 'unknown';
     // Timing source honesty: even/unknown = asal sync measure nahi hua.
-    if (src === 'even') { score -= 8; probs.push(problem('lyrics', 'major', words[0].start, 'Timing barabar (even) baanti gayi hai — gaane se asal sync measure nahi hua', 'Synced lyrics ya Whisper sync lagao, phir re-run karo', null)); }
-    else if (src === 'unknown') { score -= 5; probs.push(problem('lyrics', 'minor', null, 'Timing source pakka nahi — sync confidence kam hai', 'Synced/Whisper timing se dobara banao', null)); }
-    else notes.push('timing source: ' + src);
+    if (src === 'even' || src === 'interpolated-estimate') { score -= 8; probs.push(problem('lyrics', 'major', words[0].start, 'Timing interpolated/barabar baanti gayi hai — gaane se asal sync measure nahi hua', 'Synced lyrics ya Whisper sync lagao, phir re-run karo', null)); }
+    else if (src === 'unknown' || src === 'asr-labelled-unverified') { score -= 5; probs.push(problem('lyrics', 'major', null, 'Timing method evidence pakka nahi (' + src + ') — sync VERIFIED nahi', 'Per-word timing method + alignment evidence ke saath dobara banao', null)); }
+    else if (src === 'synced' || src === 'captions' || src === 'line-timestamp-interpolated') { score -= 3; notes.push('line timestamp hai, word timing interpolated — word-level verified nahi'); }
+    else notes.push('timing method: ' + src);
     // monotonic / overlap / bahar
     var bad = 0, firstBad = null;
     for (var i = 0; i < words.length; i++) {
@@ -552,8 +553,15 @@
       if (probe.playable) ev.push('video element probe: playable ' + probe.videoWidth + 'x' + probe.videoHeight + ', ' + (probe.duration || 0).toFixed(1) + 's');
       else { score -= 6; probs.push(problem('export', 'critical', null, 'Export file browser me play/probe nahi hui — corrupt ho sakti hai', 'Dobara export karo', 'reexport')); }
     } else if (mp4) ev.push('probe nahi hua, sirf box parse measured hai');
-    var fin = catResult('export', score, true, ev.join('; '), probs);
-    fin.preflight = false; fin.finalFile = true;
+    // v105 fail-closed: final file verified sirf tab jab MP4 parse
+    // bhi hua ho aur playable probe bhi. Sirf blobSize/type se
+    // finalFileVerified kabhi nahi.
+    var finalInspected = !!(mp4 && mp4.ok && probe && probe.playable);
+    if (!mp4) { score = Math.min(score, 5); probs.push(problem('export', 'major', null, 'Final MP4 parse nahi hua — final file verification adhoora hai, NOT APPROVED', 'Judge re-run karo; parse fail ho toh dobara export karo', 'reexport')); }
+    else if (!probe || !probe.playable) { score = Math.min(score, 6); probs.push(problem('export', 'major', null, 'Final MP4 playable probe nahi hua — final file verification adhoora hai, NOT APPROVED', 'Judge re-run karo; probe fail ho toh dobara export karo', 'reexport')); }
+    var fin = catResult('export', score, finalInspected, ev.join('; ') +
+      (finalInspected ? '; final MP4 parse+probe verified' : '; final file inspection adhoora'), probs);
+    fin.preflight = false; fin.finalFile = finalInspected;
     return fin;
   }
 
@@ -775,7 +783,20 @@
         (x.severity==='critical'||x.severity==='major') ? 'lyrics-refetch' : null));
     });
     var total = cats.reduce(function (s, c) { return s + c.score; }, 0);
-    if (lv && lv.hardCap != null && total > lv.hardCap) total = lv.hardCap; // mismatch par 92+ kabhi nahi
+    // v105 fail-closed: lyrics validation missing/unverified/mismatch
+    // ho toh 92+ APPROVED kabhi nahi, chahe baaki score kitna bhi ho.
+    var lvVerified = !!(lv && lv.verified === true && lv.status === 'VERIFIED');
+    var lvCap = !lv ? 89 : lv.wrongSong ? 39
+      : lv.status === 'MISMATCH' ? 79
+      : !lvVerified ? 89 : 100;
+    if (lv && lv.hardCap != null) lvCap = Math.min(lvCap, lv.hardCap);
+    if (!lv) probs.push(problem('lyrics', 'major', null,
+      'Lyrics validation report hi nahi hai — NOT APPROVED (missing Judge/validation = pass nahi)',
+      'Music Sync validation chalakar Judge re-run karo', 'rerun'));
+    else if (!lvVerified && !lv.wrongSong) probs.push(problem('lyrics', 'major', null,
+      'Lyrics validation ' + (lv.status || 'UNVERIFIED') + ' hai — overall 92+ APPROVED nahi milega (cap ' + lvCap + ')',
+      'Independent ASR + forced alignment evidence ke baad hi VERIFIED hoga', null));
+    if (total > lvCap) total = lvCap;
     var notInspected = cats.filter(function (c) { return !c.inspected; }).map(function (c) { return c.key; });
     var capped = false;
     if (notInspected.length && total > 84) { total = 84; capped = true; } // bina inspect Excellent/Ready claim nahi
@@ -789,6 +810,7 @@
     // approved nahi — 92+ sirf asal final file check ke baad milega.
     if (lv && lv.wrongSong) { decision = 'FAILED — lyrics dusre gaane ke hain'; canDownload = false; gateState = 'FAILED'; }
     else if (critical.length) { decision = 'BLOCKED — critical technical failure'; canDownload = false; gateState = 'BLOCKED'; }
+    else if (!lvVerified) { decision = 'NOT FULLY VERIFIED — lyrics ' + (lv ? lv.status : 'validation missing') + ', ' + total + '/100 (cap ' + lvCap + ')'; canDownload = false; gateState = 'NOT FULLY VERIFIED'; }
     else if (projected && total >= 92) { decision = 'Projected ' + total + '/100 — final file check baaki (92+ final par hi READY)'; canDownload = false; gateState = 'NOT FULLY VERIFIED'; }
     else if (!projected && total >= 95) { decision = 'Excellent — READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
     else if (!projected && total >= 92) { decision = 'READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
@@ -810,20 +832,21 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '104', appVersion: input.appVersion || '102', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
+      agent: 'CIPHER Quality Judge', version: '105', appVersion: input.appVersion || '105', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       ratings: { editing: editing.total, audioVideoSync: syncTotal, overall: total },
-      editing: editing, editingLevel: editing.level + (projected || notInspected.length ? ' (provisional)' : ''),
+      editing: editing, editingLevel: editing.level + (projected || notInspected.length || !lvVerified ? ' (provisional, lyrics unverified)' : ''),
       syncFormula: '(AudioSync20+Beat15+Lyrics10)/45*100 diagnostic — overall me dobara add nahi',
       overallFormula: 'AudioSync20+Effects15+Beat15+Visual15+Emoji10+Lyrics10+Transitions10+Rendering5=100',
       strengths: strengths, deductions: probs,
       previousRating: prev, ratingChange: prev ? round1(total - prev.total) : null,
       critical: critical, decision: decision, canDownload: canDownload,
-      gateState: gateState, qualityApproved: canDownload && total >= 92 && !critical.length,
+      gateState: gateState, approvalState: (canDownload && total >= 92 && lvVerified && finalFileVerified && !critical.length && !notInspected.length) ? 'APPROVED' : 'NOT_APPROVED',
+      qualityApproved: !!(canDownload && total >= 92 && lvVerified && finalFileVerified && !critical.length && !notInspected.length),
       targetScore: 92,
       projected: projected, finalFileVerified: finalFileVerified, lyricsValidation: lv,
-      projectedTotal: projected ? round1(clamp(total - cats[7].score + 5, 0, 100)) : null,
+      projectedTotal: projected ? round1(clamp(Math.min(total - cats[7].score + 5, lvCap, notInspected.length > 1 ? 84 : 100), 0, 100)) : null,
       improvement: {
         needed: total < 92,
         weaknesses: cats.filter(function (c) { return c.max && c.score / c.max < 0.92; })
@@ -832,7 +855,7 @@
           .map(function (p) { return { category: p.category, severity: p.severity, atLabel: p.atLabel, what: p.what, fix: p.fix, action: p.action }; }),
         safeActions: repairPlan({ total: total, problems: probs }).filter(function (p) { return p.safeAuto; })
       },
-      overrideAllowed: !critical.length && !canDownload && finalFileVerified,
+      overrideAllowed: !critical.length && !canDownload && (input.phase === 'post-export' || !!(input.exportInfo && input.exportInfo.blobSize)),
       notInspected: notInspected, cappedForUninspected: capped,
       honesty: 'Score measured checks par hai; visual sundarta subjective hai. Jo inspect nahi hua (' +
         (notInspected.join(', ') || 'kuch nahi') + ') woh pass claim nahi hua. ' +
@@ -861,7 +884,7 @@
     return plan;
   }
   function reportText(r) {
-    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '104') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
+    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '105') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
     if (r.ratings) lines.push('Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · Audio-Video Sync: ' + r.ratings.audioVideoSync + '/100 · Overall: ' + r.ratings.overall + '/100');
     if (r.previousRating) lines.push('Previous ' + r.previousRating.total + '/100 → New ' + r.total + '/100 (' + (r.ratingChange >= 0 ? '+' : '') + r.ratingChange + ')');
     if (r.strengths && r.strengths.length) lines.push('Strengths: ' + r.strengths.map(function (x) { return x.label + ' ' + x.score + '/' + x.max; }).join(' · '));
@@ -888,20 +911,32 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '104', appVersion: '104', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
-      phase: phase || 'pre-export', total: old, max: 100, timeout: true,
+    return { agent: 'CIPHER Quality Judge', version: '105', appVersion: '105', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
+      phase: phase || 'pre-export', total: null, previousTotal: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
         what: 'Judge check ' + Math.round((ms || 8000) / 1000) + 's me pura nahi hua — timeout, purana score' +
           (old == null ? ' nahi hai' : ' (' + old + '/100) waisa hi rakha, naya pass claim nahi'),
         fix: 'Judge re-run dabao; phir bhi atke toh gaana dobara select karo', action: null, measured: true }],
       fixes: [], critical: prev && prev.critical ? prev.critical : [],
-      decision: 'Judge timeout — naya score nahi bana',
-      canDownload: false, overrideAllowed: false, notInspected: ['judge-timeout'],
+      decision: 'Judge timeout — NOT APPROVED, naya score nahi bana',
+      canDownload: false, overrideAllowed: false, qualityApproved: false, approvalState: 'NOT_APPROVED', gateState: 'NOT FULLY VERIFIED', notInspected: ['judge-timeout'],
       honesty: 'Timeout honest hai: jo check pura nahi hua uska pass/score claim nahi kiya gaya.' };
   }
 
-  var api = { WEIGHTS: WEIGHTS, LABELS: LABELS, judge: judge, reportText: reportText,
+  function errorReport(err, phase) {
+    return { agent: 'CIPHER Quality Judge', version: '105', appVersion: '105',
+      at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: null, stale: true,
+      phase: phase || 'pre-export', total: null, max: 100, error: true, categories: [],
+      problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
+        what: 'Judge error — NOT APPROVED: ' + String((err && err.message) || err || 'unknown').slice(0, 160),
+        fix: 'Judge re-run karo; phir bhi fail ho toh export ruka rahega', action: null, measured: true }],
+      fixes: [], critical: [], decision: 'Judge error — NOT APPROVED',
+      canDownload: false, overrideAllowed: false, qualityApproved: false,
+      approvalState: 'NOT_APPROVED', gateState: 'NOT FULLY VERIFIED', notInspected: ['judge-error'],
+      honesty: 'Judge fail hua toh pass claim nahi — fail-closed.' };
+  }
+  var api = { WEIGHTS: WEIGHTS, LABELS: LABELS, judge: judge, reportText: reportText, errorReport: errorReport,
     analyzeAudioSamples: analyzeAudioSamples, detectBeats: detectBeats, analyzeFramePixels: analyzeFramePixels,
     parseMp4: parseMp4, fmtT: fmtT, repairPlan: repairPlan, isStale: isStale, EDITING_WEIGHTS: EDITING_WEIGHTS, EDITING_LABELS: EDITING_LABELS, withDeadline: withDeadline, timeoutReport: timeoutReport };
   root.LCVQualityJudge = api;

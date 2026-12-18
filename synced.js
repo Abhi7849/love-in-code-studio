@@ -109,7 +109,8 @@
       for (let k = startIdx; k < ws.length; k++) {
         const span = (b - a) * wts[k - startIdx] / wsum;
         words.push({ w: ws[k], start: Math.round(cur * 1000) / 1000,
-                     end: Math.round(Math.min(clipLen, cur + span) * 1000) / 1000, line: lineNo });
+                     end: Math.round(Math.min(clipLen, cur + span) * 1000) / 1000, line: lineNo,
+                     timingMethod: 'line-timestamp-interpolated' }); // v105 line stamp trusted, word interpolated
         cur += span;
       }
       lineNo++; usedLines++;
