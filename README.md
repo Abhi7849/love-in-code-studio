@@ -2,6 +2,13 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v91
+- 🌌 **Premium 3D futuristic UI:** deep black, electric purple, neon blue, halka pink, glassmorphism — 3D hero logo, floating particles, parallax.
+- 🔮 **CIPHER orb:** asal backend status par rang/state badlega (IDLE/THINKING/PROCESSING/COMPLETED/ERROR) — fake activity nahi.
+- 🃏 6 tilt cards (Lyrics/Music/Video/Audio/Effects/CIPHER) seedha existing sections par le jate hain, naya tab/option nahi.
+- 🎚️ Music viz asal waveform data se; preview dabaye rakho toh bina-filter (before), chhodo toh filter (after).
+- 📱 Mobile par halka, reduced-motion respect, slow device par effects khud kam. Logic same, **saved API keys waise ke waise**.
+
 ## v90
 - 🧠 **Architecture + CIPHER CORE V2 backend:** poora tree (Core/Video/Cipher/Security/Background — 21 components) backend registry me map ho gaya, existing code hi reuse hua, duplicate engine nahi.
 - 📋 Central task manager (priority, status, verification), permission levels — delete/push/publish/keys bina approval kabhi auto nahi.

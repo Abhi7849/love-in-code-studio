@@ -471,7 +471,7 @@
         restoreState(storage);
         tm.add({ name: 'self-check', agent: 'Testing Agent', priority: 2, action: 'report self check',
           fn: function () {
-            var r = selfCheck({ keysCount: keysCount(), version: '90',
+            var r = selfCheck({ keysCount: keysCount(), version: '91',
               resources: { deviceMemory: navigator.deviceMemory, hardwareConcurrency: navigator.hardwareConcurrency,
                 saveData: !!(navigator.connection && navigator.connection.saveData),
                 effectiveType: navigator.connection && navigator.connection.effectiveType } });
