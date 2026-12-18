@@ -66,7 +66,7 @@
     'CORE ENGINE': [
       C('Lyrics Engine', ['synced.js', 'roman.js', 'lcv-core.js', 'app.js'], ['SyncedLyrics', 'RomanLyrics', 'LCVCore'], 'live', 'Synced/plain lyrics dhundhna, Roman spelling (Hindi correct, English safe), uncertain word ------- red underline'),
       C('Audio Engine', ['app.js', 'exporter.js', 'cipher-core.js'], ['LCVExport', 'LCVCipher'], 'live', 'Audio load/waveform/clip, export audio gain normalize (copy par), silent-export rok'),
-      C('Timing Engine', ['lcv-core.js', 'synced.js'], ['LCVCore'], 'live', 'Word timing, burst typing, LYRIC_DELAY 0.7s (v89), segment clamp, exact duration'),
+      C('Timing Engine', ['lcv-core.js', 'synced.js'], ['LCVCore'], 'live', 'Word timing, burst typing, per-track sync calibration (v94, fixed delay nahi), segment clamp, exact duration'),
       C('Animation Engine', ['engine.js'], ['LCV'], 'live', 'Code-editor scene, camera push/pan, karaoke glow, typing animation, loop ending')
     ],
     'VIDEO ENGINE': [

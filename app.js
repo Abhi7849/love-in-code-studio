@@ -178,7 +178,7 @@ function beginNewSong(title) {
   try { aud.pause(); aud.removeAttribute('src'); if (aud.load) aud.load(); } catch (e) {}
   S.buf = null; S.peaks = null; S.fileName = ''; S.songDur = 0;
   S.autoAudio = false; S.streamUrl = ''; S.audioLoading = true; S.cipher = null;
-  S.project = null; S.segLines = []; S.taps = []; S.songKey = ''; S.judgeReport = null; S.judgeOverride = false; S.judgeGainFactor = 1; if ($('judgereport')) $('judgereport').hidden = true;
+  S.project = null; S.segLines = []; S.taps = []; S.songKey = ''; S.syncIdentity = null; S.syncSource = ''; S.syncErrors = []; S.judgeReport = null; S.judgeOverride = false; S.judgeGainFactor = 1; if ($('judgereport')) $('judgereport').hidden = true;
   S.songTitle = ''; S.songArtist = ''; S.artwork = '';
   S.start = 0; S.pickedStart = false; S.clipResetPending = true;
   if (S.durMode !== 'full' && S.durMode !== 'custom') S.len = +(S.durMode || 30) || 30;
@@ -209,6 +209,66 @@ function beginNewSong(title) {
 window.__lcvSongGen = () => songGen;
 window.__lcvBeginNewSong = beginNewSong;
 window.__lcvIsCurrentSong = isCurrentSong;
+
+// ---- v94 Music Sync & Song Verification Engine ----
+// Song identity verify, per-track calibration (global fixed delay nahi),
+// diagnostics. Keys storage ko haath nahi — offset alag key me hai.
+function syncOffsetStore() {
+  return window.LCVMusicSync ? LCVMusicSync.parseOffsetStore(localStorageGet('lcv_sync_offsets_v1')) : {};
+}
+function syncIdentitySong() {
+  return { trackName: S.songTitle || '', artistName: S.songArtist || '',
+    duration: S.songDur || (typeof lyricsSongDur !== 'undefined' ? lyricsSongDur : 0) || 0,
+    id: (typeof ytLastId !== 'undefined' && ytLastId) || '' };
+}
+function syncTrackKey() {
+  return window.LCVMusicSync ? LCVMusicSync.identityKey(syncIdentitySong()) : '';
+}
+function syncManualOffset() {
+  if (!window.LCVMusicSync || !S.songTitle) return 0;
+  return LCVMusicSync.getTrackOffset(syncOffsetStore(), syncTrackKey());
+}
+function updateSyncDiag() {
+  const el = $('syncdiag'); if (!el || !window.LCVMusicSync) return;
+  const words = S.judgeWords || [];
+  const d = LCVMusicSync.diagnostics({
+    title: S.songTitle, artist: S.songArtist, identity: S.syncIdentity || null,
+    lyricsSource: S.syncSource || '', timingSource: S.judgeTimingSource || (syncedTiming ? 'synced' : 'unknown'),
+    clipStart: S.start, clipLen: S.len, songDuration: S.songDur || knownSongDur(),
+    autoOffset: (typeof syncedOffset !== 'undefined' ? syncedOffset : 0),
+    manualOffset: syncManualOffset(),
+    firstWordAt: words.length ? words[0].start : null,
+    lastWordAt: words.length ? words[words.length - 1].start : null,
+    currentTime: aud && isFinite(aud.currentTime) ? aud.currentTime : null,
+    errors: S.syncErrors || []
+  });
+  if (el.textContent !== d.text) el.textContent = d.text;
+  const val = $('syncoffsetval');
+  if (val) val.textContent = (syncManualOffset() > 0 ? '+' : '') + syncManualOffset().toFixed(2) + 's';
+}
+function adjustSyncOffset(delta) {
+  if (!window.LCVMusicSync) return;
+  if (!S.songTitle) { toast('🎵 Pehle gaana select karo, phir sync calibration'); return; }
+  const key = syncTrackKey();
+  const next = LCVMusicSync.clampOffset(syncManualOffset() + delta);
+  const store = LCVMusicSync.setTrackOffset(syncOffsetStore(), key, next);
+  localStorageSet('lcv_sync_offsets_v1', JSON.stringify(store));
+  toast('🎚️ Is gaane ka sync offset: ' + (next > 0 ? '+' : '') + next.toFixed(2) + 's (sirf ye gaana)');
+  rebuild(); updateSyncDiag();
+}
+function resetSyncOffset() {
+  if (!window.LCVMusicSync || !S.songTitle) return;
+  const store = LCVMusicSync.setTrackOffset(syncOffsetStore(), syncTrackKey(), 0);
+  localStorageSet('lcv_sync_offsets_v1', JSON.stringify(store));
+  toast('🎚️ Sync offset reset (0s) — sirf is gaane ka');
+  rebuild(); updateSyncDiag();
+}
+[['syncearly5', -0.5], ['syncearly1', -0.1], ['synclate1', 0.1], ['synclate5', 0.5]].forEach(([id, d]) => {
+  const b = $(id); if (b) b.addEventListener('click', () => adjustSyncOffset(d));
+});
+if ($('syncreset')) $('syncreset').addEventListener('click', resetSyncOffset);
+window.__lcvSyncDiag = () => { updateSyncDiag(); return $('syncdiag') ? $('syncdiag').textContent : ''; };
+
 
 // ------------------------------------------------------------------ i18n
 function setLabel(id, text) {
@@ -243,7 +303,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=93'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=94'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -941,7 +1001,7 @@ let asrWorker = null, asrPending = null, asrRunId = 0;
 let onsetCache = { key: '', env: null, hop: 0.05 };
 function songOnsetEnv() {
   if (!S.buf) return null;
-  const key = S.fileName + '|' + S.songDur;
+  const key = syncTrackKey() + '|' + S.fileName + '|' + S.songDur + '|' + (S.buf ? S.buf.length : 0);
   if (onsetCache.key === key && onsetCache.env) return onsetCache;
   try {
     const ch = S.buf.getChannelData(0), sr = S.buf.sampleRate, hopS = 0.05;
@@ -1011,7 +1071,13 @@ function trySyncedTiming() {
   let lines = syncedTiming.lines;
   syncedOffset = 0;
   const oe = songOnsetEnv();
-  if (oe && SyncedLyrics.estimateOffset) {
+  if (oe && window.LCVMusicSync) {
+    // v94 wide estimate: dusri release ka intro fark 11s tak ja sakta hai,
+    // purana +-2.5s search use pakad hi nahi sakta tha. Confident ho tabhi.
+    const est = LCVMusicSync.estimateOffsetWide(lines, oe.env, oe.hop);
+    S.syncAutoEvidence = est.evidence;
+    if (est.offset) { syncedOffset = est.offset; lines = shiftedSyncedLines(); }
+  } else if (oe && SyncedLyrics.estimateOffset) {
     const off = SyncedLyrics.estimateOffset(lines, oe.env, oe.hop);
     if (off) { syncedOffset = off; lines = shiftedSyncedLines(); }
   }
@@ -1187,8 +1253,13 @@ $('asrgo').addEventListener('click', async () => {
     if (hint && hint !== 'song') {
       const m0 = $('asrmsg'); m0.className = 'hint'; m0.textContent = '🎵 Sahi lyrics online dhoondh raha hu…';
       try {
+        const gen0 = songGen;
         const got = await fetchLyricsSmart(hint);
-        if (got) { setLyrics(got.plain, got.title, got.synced, got.duration); if (trySyncedTiming()) return; }
+        if (!isCurrentSong(gen0)) return; // v94 beech me gaana badla toh purane lyrics nahi
+        if (got) { setLyrics(got.plain, got.title, got.synced, got.duration,
+          { track: got.track, artist: got.artist, source: got.source,
+            selected: { trackName: hint, artistName: S.songArtist || '', duration: S.songDur || 0 } });
+          if (trySyncedTiming()) return; }
       } catch (e) {}
     }
   }
@@ -1402,7 +1473,31 @@ $('tapply').addEventListener('click', () => applyTimeRange());
 // ---- Step 2: Auto Generate lyrics (any language -> Roman) / Paste yourself ----
 let lyrOriginal = '', lyrAutoBusy = false;
 function romanOn() { const c = $('romanize'); return !c || c.checked; }
-function setLyrics(text, sourceName, syncedText, songDuration) {
+function setLyrics(text, sourceName, syncedText, songDuration, meta) {
+  // v94 song identity verification: galat gaane ke lyrics chup-chaap nahi
+  // lagenge. Reject = lyrics apply nahi, warning + manual verify ka raasta.
+  if (meta && window.LCVMusicSync && (meta.track || sourceName)) {
+    const selected = meta.selected || syncIdentitySong();
+    if (selected.trackName || selected.title) {
+      const v = LCVMusicSync.verifyIdentity(selected, {
+        trackName: meta.track || sourceName, artistName: meta.artist || '',
+        duration: songDuration || 0, id: meta.id || '', lyrics: text });
+      S.syncIdentity = v; S.syncSource = meta.source || S.syncSource || '';
+      if (v.verdict === 'reject') {
+        S.syncErrors = ['Lyrics identity match nahi hua (' + v.confidence + '/100): ' +
+          v.reasons.join('; ') + ' — galat gaane ke lyrics roke gaye, khud verify karke paste karo'];
+        toast('⚠️ Lyrics dusre gaane ke lagte hain — roke gaye, Advanced me sync report dekho');
+        const lm = $('lyrmsg');
+        if (lm) { lm.className = 'hint err'; lm.textContent = '⚠️ ' + S.syncErrors[0]; }
+        updateSyncDiag();
+        return false;
+      }
+      if (v.verdict === 'warn') {
+        S.syncErrors = ['Identity confidence kam hai (' + v.confidence + '/100): ' + v.reasons.join('; ')];
+        toast('⚠️ Gaana/lyrics match pakka nahi (' + v.confidence + '/100) — preview sun ke verify karo');
+      } else S.syncErrors = [];
+    }
+  }
   lyricsSongDur = +songDuration || 0;
   syncedTiming = syncedText && window.SyncedLyrics
     ? { lines: SyncedLyrics.cleanSyncedLines(SyncedLyrics.parseSyncedLyrics(syncedText), +songDuration || S.songDur || 0), title: sourceName || '', duration: +songDuration || 0 } : null;
@@ -1425,6 +1520,8 @@ function setLyrics(text, sourceName, syncedText, songDuration) {
   }
   if (S.trendingPart) { applyTrendingSegment(); S.clipResetPending = false; } // v74 lyrics aate hi trending lambai
   applyRangeLyrics('songselect'); // v81 gaana select = clip + lyrics segment saath
+  updateSyncDiag();
+  return true;
 }
 function updateLyrNums() {
   const lines = $('lyrics').value.split('\n');
@@ -1756,7 +1853,7 @@ async function fetchCaptionsLyrics(parsed, raw) {
             return '[' + mm + ':' + ss + ']' + l.text;
           }).join('\n');
           return { plain, synced, duration: (meta && meta.lengthSeconds) || v.duration || 0,
-                   track: song.trackName, title: (meta && meta.title) || raw, source: 'captions' };
+                   track: song.trackName, artist: song.artistName || '', title: (meta && meta.title) || raw, source: 'captions' };
         } catch (e) { /* next caption */ }
       }
     }
@@ -1808,7 +1905,7 @@ async function fetchLyricsSmart(raw, authorHint) {
         const plain = hit.plainLyrics || hit.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
         return { plain, synced: hit.syncedLyrics || '', duration: hit.duration || 0,
                  track: hit.trackName || parsed.tracks[0],
-                 title: [hit.artistName, hit.trackName].filter(Boolean).join(' - ') || raw, source: 'LRCLIB' };
+                 title: [hit.artistName, hit.trackName].filter(Boolean).join(' - ') || raw, artist: hit.artistName || '', source: 'LRCLIB' };
       }
     }
   }
@@ -1828,7 +1925,7 @@ async function fetchLyricsSmart(raw, authorHint) {
   if (best && bestScore >= need && (best._titleScore || 0) >= 38) {
     const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
     return { plain, synced: best.syncedLyrics || '', duration: best.duration || 0, track: best.trackName || parsed.tracks[0],
-             title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw,
+             title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw, artist: best.artistName || '',
              source: 'LRCLIB' };
   }
   // Fallback: lyrics.ovh (free, no key) with each artist/track combo
@@ -1841,14 +1938,14 @@ async function fetchLyricsSmart(raw, authorHint) {
       .then((j) => ({ artist, track, plain: j && String(j.lyrics || '').trim() }))));
   for (const r of ovhResults) {
     if (r.plain && r.plain.split('\n').filter((l) => l.trim()).length >= 4)
-      return { plain: r.plain, track: r.track, title: r.artist + ' - ' + r.track, source: 'lyrics.ovh' };
+      return { plain: r.plain, track: r.track, artist: r.artist, title: r.artist + ' - ' + r.track, source: 'lyrics.ovh' };
   }
   // v47: relaxed LRCLIB — title pakka match ho toh artist alag hone par bhi lo
   if (best && bestScore >= 58 && (best._titleScore || 0) >= 42 &&
       (best._artistMatch || !(parsed.confidentArtists && parsed.confidentArtists.length))) {
     const plain = best.plainLyrics || best.syncedLyrics.replace(/\[\d+:\d+(?:\.\d+)?\]/g, '');
     return { plain, synced: best.syncedLyrics || '', duration: best.duration || 0, track: best.trackName || parsed.tracks[0],
-             title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw, source: 'LRCLIB' };
+             title: [best.artistName, best.trackName].filter(Boolean).join(' - ') || raw, artist: best.artistName || '', source: 'LRCLIB' };
   }
   // v47: aakhri online fallback — YouTube captions (synced timing ke saath)
   const cap = await fetchCaptionsLyrics(parsed, raw);
@@ -2070,7 +2167,8 @@ async function autoGenerateLyrics(nameHint) {
     const got = await fetchLyricsSmart(name);
     if (!isCurrentSong(gen)) return;
     if (!got) { if (!autoWhisperLyrics()) { msg.className = 'hint'; msg.textContent = T('lyr_notfound'); } return; }
-    setLyrics(got.plain, got.title, got.synced, got.duration);
+    setLyrics(got.plain, got.title, got.synced, got.duration,
+      { track: got.track, artist: got.artist, source: got.source, selected: { trackName: name } });
     $('title').value = (got.track || name).slice(0, 28);
     msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title);
     // v43: gaana milte hi YouTube link bhi automatic box me aa jaye
@@ -2735,7 +2833,8 @@ function pickSuggestion(hit, opts) {
     return !!ok;
   };
   if (plain.trim()) {
-    setLyrics(plain, title, hit.syncedLyrics || '', hit.duration || 0);
+    setLyrics(plain, title, hit.syncedLyrics || '', hit.duration || 0,
+      { track: cleanTrack, artist: hit.artistName || '', id: hit._ytId || '', source: 'search' });
     if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', title); }
     toast('🎵 ' + title);
     if (hit._ytId) {
@@ -2764,7 +2863,8 @@ function pickSuggestion(hit, opts) {
     .then((got) => {
       if (!isCurrentSong(gen)) return false; // purane gaane ke lyrics naye par nahi
       if (got && got.plain && got.plain.trim()) {
-        setLyrics(got.plain, got.title || title, got.synced || '', got.duration || hit.duration || 0);
+        setLyrics(got.plain, got.title || title, got.synced || '', got.duration || hit.duration || 0,
+          { track: got.track, artist: got.artist, source: got.source });
         if (msg) { msg.className = 'hint ok'; msg.textContent = T('lyr_found', got.title || title); }
         return true;
       }
@@ -3106,13 +3206,16 @@ async function ytFetchLyrics() {
       : { trackName: q.replace(/\s+official\s*$/i, ''), artistName: '', duration: 0, title: q };
     if ($('lyrics').value.trim()) { await autoFillYouTubeLink(song); return; }
     msg.className = 'hint'; msg.textContent = T('ytsearch');
+    const gen0 = songGen;
     const [got] = await Promise.all([
       fetchLyricsSmart(q).catch(() => null),
       autoFillYouTubeLink(song),
     ]);
+    if (!isCurrentSong(gen0)) return; // v94 purane search ke lyrics naye gaane par nahi
     if (!got) { if (!autoWhisperLyrics()) { msg.className = 'hint'; msg.textContent = T('ytnolyrics'); } return; }
     $('title').value = (got.track || 'song').slice(0, 28);
-    setLyrics(got.plain, got.title, got.synced, got.duration);
+    setLyrics(got.plain, got.title, got.synced, got.duration,
+      { track: got.track, artist: got.artist, source: got.source, selected: { trackName: q } });
     msg.className = 'hint ok'; msg.textContent = '✅ ' + got.title + (S.buf ? '' : ' · mp3 chuno');
     return;
   }
@@ -3143,7 +3246,10 @@ async function ytFetchLyrics() {
     $('romanize').checked = true;
     const trendBtn = document.querySelector('#templates button[data-tpl="trend"]');
     if (trendBtn) trendBtn.click();
-    setLyrics(got.plain, got.title, got.synced, got.duration);
+    S.songTitle = got.track || cleanSongTitle(oe.title); S.songArtist = oe.author_name || got.artist || '';
+    setLyrics(got.plain, got.title, got.synced, got.duration,
+      { track: got.track, artist: got.artist, source: got.source, id,
+        selected: { title: oe.title, artistName: oe.author_name || '', id } });
     const synced = trySyncedTiming();
     rebuild(); scheduleAuto();
     msg.className = 'hint ok';
@@ -3221,9 +3327,11 @@ function buildProjectFor(preset) {
   }
   if (!rel || !rel.length) rel = evenClipWords();
   if (!rel || !rel.length || !S.presets) return null;
-  // v89: lyrics ab bhi ~1s aage/speed hai (Abhishek 21:23) — schedule
-  // v88 se +1.0s peeche (LYRIC_DELAY 0.7), preview+export dono isi se.
-  rel = LCVCore.applyLyricLead ? LCVCore.applyLyricLead(rel, S.len) : rel;
+  // v94: fixed global 0.7s delay hata diya. Correction sirf per-track:
+  // auto onset offset (syncedOffset, lines par pehle se) + manual
+  // calibration is gaane ke liye. Preview+export ek hi schedule.
+  const manualOff = syncManualOffset();
+  if (manualOff && window.LCVMusicSync) rel = LCVMusicSync.applyOffset(rel, manualOff, S.len);
   // v93 Quality Judge ke liye asal schedule + timing source yaad rakho
   S.judgeWords = rel.map((w) => ({ w: w.w, start: w.start, end: w.end, line: w.line }));
   S.judgeTimingSource = S.method === 'even' ? 'even' : S.method === 'tap' ? 'tap'
@@ -3389,16 +3497,26 @@ async function judgeSampleStageFrames() {
   if (!S.project || !S.lcv || !S.stage || !window.LCVExport || !window.LCVQualityJudge) return [];
   const dur = S.project.duration, times = [0.5, dur * 0.25, dur * 0.5, dur * 0.75, Math.max(0.5, dur - 0.5)];
   const frames = [];
-  try {
-    for (const t of times) {
+  // v94 hang fix: pehle 5 frame sequential the, har drawStage 8s tak
+  // atak sakta tha aur overall deadline thi hi nahi — Judge re-run
+  // PROCESSING me atka rehta tha. Ab per-frame 1.8s + kul 6s deadline,
+  // ek frame fail ho toh baaki chalenge, judge not-inspected bolega.
+  const deadline = Date.now() + 6000;
+  for (const t of times) {
+    if (Date.now() > deadline) break;
+    try {
       S.lcv.renderFrame(Math.min(t, dur - 0.05)); updateOverlay(Math.min(t, dur - 0.05));
       const c = document.createElement('canvas'); c.width = 160; c.height = Math.max(2, Math.round(160 * S.project.height / S.project.width));
       const x = c.getContext('2d', { willReadFrequently: true });
-      await LCVExport.drawStage(x, S.stage, c.width, c.height, 'none', t);
+      const ok = await withTimeout(
+        LCVExport.drawStage(x, S.stage, c.width, c.height, 'none', t).then(() => true).catch(() => false),
+        1800, false);
+      if (!ok) continue;
       const f = LCVQualityJudge.analyzeFramePixels(x.getImageData(0, 0, c.width, c.height).data, t);
       if (f) frames.push(f);
-    }
-  } catch (e) { /* frame sample fail = judge not-inspected bolega, fake pass nahi */ }
+    } catch (e) { /* ek frame fail, baaki chalenge */ }
+    await new Promise((r) => setTimeout(r, 0)); // UI ko saans
+  }
   try { showAt(previewStartT()); } catch (e) {}
   return frames;
 }
@@ -3413,7 +3531,7 @@ async function judgeProbeExport(url, dur) {
     v.addEventListener(ev, () => { clearTimeout(to); res(true); }, { once: true });
   });
   try {
-    const okMeta = await waitEv('loadedmetadata', 5000);
+    const okMeta = await waitEv('loadedmetadata', 3000);
     if (!okMeta || !v.videoWidth) { out.probe = { playable: false }; return out; }
     out.probe = { playable: true, duration: isFinite(v.duration) ? v.duration : dur,
       videoWidth: v.videoWidth, videoHeight: v.videoHeight };
@@ -3421,10 +3539,12 @@ async function judgeProbeExport(url, dur) {
     c.height = Math.max(2, Math.round(160 * v.videoHeight / v.videoWidth));
     const x = c.getContext('2d', { willReadFrequently: true });
     const total = out.probe.duration || dur || 30;
+    const probeDeadline = Date.now() + 8000; // v94 kul deadline, hang nahi
     for (const frac of [0.05, 0.3, 0.55, 0.8, 0.97]) {
+      if (Date.now() > probeDeadline) break;
       try {
         v.currentTime = Math.min(total - 0.1, Math.max(0, total * frac));
-        if (!(await waitEv('seeked', 2500))) continue;
+        if (!(await waitEv('seeked', 1200))) continue;
         x.drawImage(v, 0, 0, c.width, c.height);
         const f = LCVQualityJudge.analyzeFramePixels(x.getImageData(0, 0, c.width, c.height).data, v.currentTime);
         if (f) out.frames.push(f);
@@ -3484,6 +3604,20 @@ function renderJudgeReport(r) {
 }
 async function runQualityJudge(phase, exportInfo) {
   if (!window.LCVQualityJudge || !S.project) return null;
+  if (S.judgeRunning) return S.judgeReport || null; // v94 double re-run hang nahi
+  S.judgeRunning = true;
+  try {
+    return await withTimeout(runQualityJudgeInner(phase, exportInfo), 15000, null)
+      || S.judgeReport || null;
+  } finally {
+    S.judgeRunning = false;
+    // v94: judge khatm = PROCESSING stuck nahi (expbox sirf asal export par)
+    if (!S.exporting && $('expbox')) $('expbox').hidden = true;
+    const rb = document.querySelector('[data-judge-action="rerun"]');
+    if (rb) rb.disabled = false;
+  }
+}
+async function runQualityJudgeInner(phase, exportInfo) {
   let frames = [], probe = null;
   if (phase === 'post-export' && exportInfo && exportInfo.url) {
     const p = await judgeProbeExport(exportInfo.url, S.project.duration);
@@ -3519,7 +3653,7 @@ if ($('judgereport')) $('judgereport').addEventListener('click', async (e) => {
   if (!btn || S.exporting) return;
   const action = btn.dataset.judgeAction;
   // Har fix sirf is approval click par lagega, original kabhi auto nahi.
-  if (action === 'rerun') { toast('⚖️ Judge dobara check kar raha hai…'); await runQualityJudge(S.judgeReport && S.judgeReport.phase === 'post-export' && S.outUrl ? 'post-export' : 'pre-export', S.judgeExportInfo || null); return; }
+  if (action === 'rerun') { btn.disabled = true; toast('⚖️ Judge dobara check kar raha hai…'); try { await runQualityJudge(S.judgeReport && S.judgeReport.phase === 'post-export' && S.outUrl ? 'post-export' : 'pre-export', S.judgeExportInfo || null); } finally { btn.disabled = false; } return; }
   if (action === 'override') {
     if (!S.judgeReport || S.judgeReport.critical.length) { toast('⛔ Critical failure hai — download block rahega'); return; }
     S.judgeOverride = true;
@@ -3618,6 +3752,7 @@ $('make').addEventListener('click', async () => {
     $('expmsg').className = 'hint err';
     $('expmsg').textContent = '⛔ Quality Judge ' + preJudge.total + '/100 — critical problem hai, download block. Neeche report + fix dekho.';
     if ($('judgereport')) $('judgereport').scrollIntoView({ behavior: 'smooth', block: 'center' });
+    $('expbox').hidden = true; // v94 report dikh raha hai, PROCESSING atka nahi rahega
     doneExport(); return;
   }
   if (preJudge && preJudge.total < 70) toast('⚠️ Quality Judge ' + preJudge.total + '/100 — improvements recommended, final check download se pehle hoga');
@@ -4668,7 +4803,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '93';
+  var APP_VERSION = '94';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -4767,7 +4902,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=93', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=94', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

@@ -887,7 +887,7 @@
     return project;
   }
 
-  // v89 lyric delay: Abhishek sequence 2026-12-18 — 21:14 lyrics ~1s
+  // v89 lyric delay (v94 me hata diya, history): Abhishek sequence 2026-12-18 — 21:14 lyrics ~1s
   // late, 21:19 "ab ek sec aage hogaya", 21:23 "ab bhi 1 sec speed hi
   // hai". Latest sach: lyrics ~1s AHEAD. Export chain audit: frames
   // render(n/fps) timestamp n/fps, prepareAudio src.start(0,start,dur),
@@ -903,11 +903,11 @@
   // frontend option nahi. Preview+export ek hi project schedule.
   // Clamp: start>=0, monotonic min 0.03s gap, tail clip ke andar
   // (last words duration se bahar nahi, end<=clipLen).
-  const LYRIC_LEAD = -0.7;
+  const LYRIC_LEAD = 0; // v94: fixed global delay hata diya — per-track calibration (music-sync.js)
   const LYRIC_DELAY = -LYRIC_LEAD;
   function applyLyricLead(words, clipLen, lead) {
     const raw = lead == null ? LYRIC_LEAD : +lead;
-    const L = isFinite(raw) ? Math.max(-2, Math.min(2, raw)) : 0;
+    const L = isFinite(raw) ? Math.max(-15, Math.min(15, raw)) : 0; // v94 per-track offset range
     if (!words || !words.length || !L) return (words || []).map((w) => ({ ...w }));
     let prevStart = -0.03;
     return words.map((w) => {

@@ -1,3 +1,18 @@
+# Test Report — v94 Music Sync (local, publish se pehle)
+
+`tools/music_sync_check.js` **46/46 PASS**: identity accept/wrong-song
+reject/same-title-diff-artist reject/original-vs-remix warn, fixed
+LYRIC_DELAY=0, per-track offset store/reset/clamp, 1s ahead/behind
+aur 11s behind correction, trim rebasing + partial line, seek
+fwd/back, pause/resume, slow/fast active word, switch-while-loading
+stale guard, wide onset estimate (11s/1s/synced/silent), energy
+alignment, app wiring (identity in setLyrics, per-track applyOffset,
+stale guards, calibration UI, keys untouched), judge hang guards
+(frame/probe deadlines, re-entrancy, overall timeout, expbox reset),
+diagnostics honesty.
+Unverified: live v94 badge, asal gaane par heard vocal sync (browser
+measure nahi kar sakta), mobile calibration UI, judge re-run live.
+
 # Test Report — v93 Quality Judge (local, publish se pehle)
 
 `tools/quality_judge_check.js` **36/36 PASS**: weights 25/15/15/15/

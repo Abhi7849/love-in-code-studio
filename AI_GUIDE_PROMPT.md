@@ -751,3 +751,27 @@ Static GitHub Pages par jo sach me possible hai, wahi laga hai:
   lyrics score timing source + schedule + audio-energy par hai.
 - CIPHER architecture task manager me judge evidence record hota
   hai (duplicate manager nahi). Frontend simple, saved keys safe.
+
+## v94 — Music Sync & Song Verification Engine + Judge hang fix
+- `music-sync.js` (`LCVMusicSync`): song identity verification —
+  title/artist/track-video ID/version (original/remix/cover/live)/
+  language/duration/lyrics-content confidence 0-100. Accept >=70,
+  warn 45-69 (warning dikhega), reject <45 (galat gaane ke lyrics
+  apply nahi honge, manual verify ka raasta). Same title + alag
+  artist = dusra gaana, reject. Original vs remix silent accept nahi.
+- Fixed global 0.7s lyric delay hata diya (default offset 0).
+  Correction sirf per-track: auto onset offset + Advanced ke
+  Music Sync box se manual calibration (−0.5/−0.1/+0.1/+0.5/reset),
+  offset sirf usi gaane par (`lcv_sync_offsets_v1`, keys alag safe).
+- Wide onset offset estimate ±15s: dusri release ka intro fark
+  (11s peeche wala case) bhi pakdega, sirf confident improvement
+  par lagega. Ye estimate hai, fake 100% sync claim nahi —
+  line-level/word-estimated/estimated timing alag likha hai.
+- Stale async guards: gaana badalne par purane lyrics/audio result
+  ignore (generation token har lyrics path par). Sync diagnostics
+  Advanced me: identity, source, segment, correction, errors.
+- Quality Judge re-run hang fix: frame sampling per-frame 1.8s +
+  kul 6s deadline, export probe 8s deadline, judge re-entrancy
+  guard + 15s overall timeout, khatm hone par PROCESSING stuck nahi.
+- Trending history/filter, judge, filters, spelling same.
+  Saved API keys waise ke waise.

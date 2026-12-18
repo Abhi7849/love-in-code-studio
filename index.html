@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=93">
-<link rel="icon" href="icon.svg?v=93" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=93">
-<link rel="preload" as="script" href="engine.js?v=93">
-<link rel="preload" as="script" href="app.js?v=93">
+<link rel="manifest" href="manifest.json?v=94">
+<link rel="icon" href="icon.svg?v=94" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=94">
+<link rel="preload" as="script" href="engine.js?v=94">
+<link rel="preload" as="script" href="app.js?v=94">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -32,7 +32,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v93</span>
+      <span class="local-badge" id="appversion" title="App version">v94</span>
       <span class="local-badge" id="cipherstatus" title="CIPHER CORE backend status">AI READY</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
@@ -298,7 +298,7 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail" aria-live="polite"></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v93</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v94</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
           <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
           <label class="l" for="apiprovider">Provider</label>
@@ -325,7 +325,7 @@
           <p class="hint secure-key-warn" id="apikeywarn">⚠️ Key sirf is browser me. Kisi ko mat bhejo.</p>
         </div>
         <div class="agent-task-box" aria-label="Agent ko task do">
-          <div class="secure-key-head"><span>▶️ Task <small>v93</small></span></div>
+          <div class="secure-key-head"><span>▶️ Task <small>v94</small></span></div>
           <label class="l" for="tasktext">Task</label>
           <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
           <div class="row" style="margin-top:10px">
@@ -334,6 +334,20 @@
           </div>
           <div id="taskout" class="agent-task-out" aria-live="polite"></div>
         </div>
+      </section>
+
+      <section class="card step" id="ssync">
+        <div class="step-head"><span class="step-num">🎚️</span><h2><i>Music Sync</i></h2><span class="step-check" aria-hidden="true">✓</span></div>
+        <p class="hint">Lyrics gaane se aage/peeche lage toh yahan is gaane ke liye theek karo. Offset sirf isi gaane par lagega, baaki gaane safe.</p>
+        <div class="row" style="margin-top:8px;align-items:center">
+          <button class="btn ghost" id="syncearly5" type="button">⏪ Lyrics pehle −0.5s</button>
+          <button class="btn ghost" id="syncearly1" type="button">−0.1s</button>
+          <b id="syncoffsetval">0.00s</b>
+          <button class="btn ghost" id="synclate1" type="button">+0.1s</button>
+          <button class="btn ghost" id="synclate5" type="button">Lyrics baad me +0.5s ⏩</button>
+          <button class="btn ghost" id="syncreset" type="button">Reset</button>
+        </div>
+        <div id="syncdiag" class="error-log" style="margin-top:10px;white-space:pre-wrap" aria-live="polite">Gaana select karne par sync report yahan aayegi.</div>
       </section>
 
       <section class="card step" id="shealth">
@@ -475,25 +489,26 @@
   document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
 })();
 </script>
-<script defer src="engine.js?v=93"></script>
-<script defer src="lcv-core.js?v=93"></script>
-<script defer src="roman.js?v=93"></script>
-<script defer src="synced.js?v=93"></script>
-<script defer src="mp4mux.js?v=93"></script>
-<script defer src="exporter.js?v=93"></script>
-<script defer src="mood.js?v=93"></script>
-<script defer src="trending.js?v=93"></script>
-<script defer src="filters.js?v=93"></script>
-<script defer src="quality-judge.js?v=93"></script>
-<script defer src="app.js?v=93"></script>
-<script defer src="ui3d.js?v=93"></script>
+<script defer src="engine.js?v=94"></script>
+<script defer src="lcv-core.js?v=94"></script>
+<script defer src="roman.js?v=94"></script>
+<script defer src="synced.js?v=94"></script>
+<script defer src="mp4mux.js?v=94"></script>
+<script defer src="exporter.js?v=94"></script>
+<script defer src="mood.js?v=94"></script>
+<script defer src="trending.js?v=94"></script>
+<script defer src="filters.js?v=94"></script>
+<script defer src="quality-judge.js?v=94"></script>
+<script defer src="music-sync.js?v=94"></script>
+<script defer src="app.js?v=94"></script>
+<script defer src="ui3d.js?v=94"></script>
 <script>
 /* v26 speed + v65 gate: agents/skills scripts sirf app OPEN hone par load
    honge. App band/background me khula ho toh kuch load/run nahi hoga. */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js", "architecture.js"],started=false;
 function load(){if(started)return;
   if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(load);return;}
-  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=93';sc.async=false;document.body.appendChild(sc);});}
+  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=94';sc.async=false;document.body.appendChild(sc);});}
 function idle(){if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(idle);return;}
   ('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
