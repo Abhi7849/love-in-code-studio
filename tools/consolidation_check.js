@@ -18,9 +18,9 @@ t('analyseAudioBuffer fix', /analyseAudioBuffer/.test(bgE) && !/LCVCipher\.analy
 t('architecture one interval', (arch.match(/setInterval/g) || []).length === 1);
 t('app no update interval', !/updateIv/.test(app));
 t('sw banner not blind', !/updatefound[\s\S]{0,200}updatebanner[\s\S]{0,60}hidden = false/.test(app));
-t('sw register v93', /sw\.js\?v=93/.test(app));
+t('sw register v94', /sw\.js\?v=94/.test(app));
 t('health signature refresh', /healthSig/.test(app) && /runHealth/.test(app));
-t('badge v93', /APP_VERSION = '93'/.test(app));
+t('badge v94', /APP_VERSION = '94'/.test(app));
 
 // Permission classifier word-based
 t('sender not approval', A.permissionFor('report sender list') === 'SUGGEST');

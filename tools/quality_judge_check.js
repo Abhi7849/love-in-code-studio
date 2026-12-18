@@ -1,4 +1,4 @@
-/* v93 Quality Judge regression check — node tools/quality_judge_check.js */
+/* v94 Quality Judge regression check — node tools/quality_judge_check.js */
 'use strict';
 const fs = require('fs'), path = require('path');
 const root = path.join(__dirname, '..');
@@ -145,10 +145,10 @@ t('app critical block download', /judgeOk/.test(app) && /removeAttribute\('href'
 t('app dl guard', /Quality Judge: critical failure, download block/.test(app));
 t('app fix approval click only', /Approve fix:/.test(app) && /judgeGainFactor/.test(app));
 t('app task manager record', /quality-judge-/.test(app) && /__lcvCipher\.tasks/.test(app));
-t('index judge script+report', /quality-judge\.js\?v=93/.test(index) && /id="judgereport"/.test(index));
-t('sw precache judge v93', /quality-judge\.js\?v=93/.test(sw) && /cache-v93/.test(sw));
+t('index judge script+report', /quality-judge\.js\?v=94/.test(index) && /id="judgereport"/.test(index));
+t('sw precache judge v94', /quality-judge\.js\?v=94/.test(sw) && /cache-v94/.test(sw));
 t('architecture judge mapped', /quality-judge\.js/.test(arch) && /Quality Judge/.test(arch));
-t('badge v93', /APP_VERSION = '93'/.test(app));
+t('badge v94', /APP_VERSION = '94'/.test(app));
 t('keys storage untouched by judge', !/lcv_api_keys/.test(read('quality-judge.js')));
 
 console.log(`quality_judge_check ${pass}/${pass + fail} PASS`);
