@@ -159,3 +159,6 @@
 - Known: tempo subdivision ambiguity (hat-heavy gaano me BPM
   estimate idhar-udhar ho sakta hai, confidence kam dikhta hai);
   heard vocal sync browser measure nahi karta.
+
+## v102 — Strict validation, fresh trending, normal-open audio (local)
+Wrong-song FAILED/hard caps, segment confidence, regional trending cache/refresh, recent audio auto-load, Play retry, Judge auto after audio.

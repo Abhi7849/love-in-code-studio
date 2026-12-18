@@ -1,5 +1,5 @@
 /* ============================================================
-   MUSIC SYNC & SONG VERIFICATION ENGINE (v94)
+   MUSIC SYNC & SONG VERIFICATION ENGINE (v102)
    Song identity verify + per-track calibration + diagnostics.
    Pure logic: browser (window.LCVMusicSync) + Node tests.
    HONESTY: line-level LRC timing word-level nahi hoti; audio
@@ -377,7 +377,99 @@
       totalOffset: round3((d.autoOffset || 0) + (d.manualOffset || 0)) };
   }
 
-  var api = { norm: norm, cleanTitle: cleanTitle, versionOf: versionOf,
+
+  /* v102 strict lyrics-audio validation. Identity + timing source +
+     vocal-activity proxy (audio windows; vocal-specific ASR nahi) +
+     segment confidence. Wrong song = FAILED, mismatch/unverified =
+     hard cap below 92. Rare cases flag hote hain, chhupte nahi. */
+  function validateLyricsAudio(input) {
+    input = input || {};
+    var words = input.words || [], identity = input.identity || null;
+    var windows = (input.audio && input.audio.windows) || input.windows || [];
+    var winSec = input.winSec || 0.25, dur = +input.duration || 0;
+    var issues = [], segments = [];
+    var title = input.title || '', version = versionOf(title);
+    if (version !== 'original') issues.push({ kind:'version', severity:'major', at:null,
+      what:'Version ' + version + ' hai — original lyrics timing alag ho sakti hai, verify zaroori' });
+    if (!words.length) return { status:'FAILED', verified:false, confidence:0, hardCap:59,
+      wrongSong:false, unverified:true, issues:[{kind:'missing',severity:'critical',at:0,what:'Lyrics missing hain'}],
+      segments:[], evidence:'0 lyric words' };
+    var wrongSong = !!(identity && (identity.verdict === 'reject' || identity.confidence < 45));
+    if (wrongSong) issues.push({kind:'wrong-song',severity:'critical',at:null,
+      what:'Lyrics dusre gaane ke lagte hain (identity ' + identity.confidence + '/100)'});
+    else if (!identity) issues.push({kind:'unverified',severity:'major',at:null,
+      what:'Lyrics identity verify nahi hua — unverified maana jayega'});
+    else if (identity.verdict === 'warn' || identity.confidence < 70)
+      issues.push({kind:'identity-low',severity:'major',at:null,
+        what:'Identity confidence kam hai (' + identity.confidence + '/100)'});
+    var src = input.timingSource || 'unknown';
+    if (src === 'even' || src === 'unknown') issues.push({kind:'timing-unverified',severity:'major',at:words[0].start,
+      what:'Timing source ' + src + ' hai — asal vocal alignment verified nahi'});
+    // line segments (line field ya 1.2s gap se)
+    var lines=[], cur=[];
+    words.forEach(function(w,i){ if(i && (w.line!==words[i-1].line || w.start-words[i-1].end>1.2)){lines.push(cur);cur=[];} cur.push(w); });
+    if(cur.length)lines.push(cur);
+    var mean = windows.length ? windows.reduce(function(a,w){return a+(w.rms||0);},0)/windows.length : 0;
+    var quietWords=0, checked=0, vocalActiveNoLyric=0, activeWins=0;
+    var lineTextCount={};
+    lines.forEach(function(line){
+      var txt=norm(line.map(function(w){return w.w;}).join(' '));
+      lineTextCount[txt]=(lineTextCount[txt]||0)+1;
+    });
+    var repeated=Object.keys(lineTextCount).filter(function(k){return k && lineTextCount[k]>1;}).length;
+    lines.forEach(function(line,li){
+      var start=line[0].start, end=line[line.length-1].end;
+      var span=Math.max(0.1,end-start), density=line.length/span;
+      var q=0,c=0;
+      line.forEach(function(w){ var win=windows[Math.floor(w.start/winSec)]; if(win&&mean>0.005){c++;checked++; if(win.rms<mean*0.12){q++;quietWords++;}} });
+      var conf=identity?identity.confidence:45;
+      if(src==='synced'||src==='captions')conf=Math.min(100,conf+10);
+      if(src==='asr'||src==='whisper')conf=Math.min(100,conf+8);
+      if(src==='even'||src==='unknown')conf=Math.min(conf,55);
+      if(c)conf-=Math.round(q/c*45);
+      if(density>4.5){conf-=8;issues.push({kind:'fast-rap',severity:'minor',at:start,what:'Fast/dense vocals ('+density.toFixed(1)+' words/s) — segment confidence kam'});}
+      conf=clamp(Math.round(conf),0,100);
+      var status=wrongSong?'FAILED':conf>=75?'verified':conf>=55?'uncertain':'mismatch';
+      segments.push({index:li,start:round3(start),end:round3(end),words:line.length,confidence:conf,status:status,
+        quietRatio:c?round3(q/c):null,density:round3(density)});
+      if(status==='mismatch')issues.push({kind:'segment-mismatch',severity:'major',at:start,
+        what:'Segment '+(li+1)+' confidence sirf '+conf+'/100 — lyrics/audio mismatch possible'});
+      else if(status==='uncertain')issues.push({kind:'segment-uncertain',severity:'minor',at:start,
+        what:'Segment '+(li+1)+' uncertain hai ('+conf+'/100) — additional verification chahiye'});
+    });
+    // instrumental/vocal activity bina lyric: lambe active windows gaps me
+    if(windows.length&&mean>0.005){
+      windows.forEach(function(w,i){ var t=i*winSec; if(w.rms>mean*0.55){activeWins++;
+        var covered=words.some(function(x){return t>=x.start-0.3&&t<=x.end+0.3;});
+        if(!covered)vocalActiveNoLyric++; }});
+      var uncovered=activeWins?vocalActiveNoLyric/activeWins:0;
+      if(uncovered>0.35)issues.push({kind:'missing-segment',severity:'major',at:null,
+        what:Math.round(uncovered*100)+'% active audio par lyric nahi — missing lines/instrumental verify karo'});
+    }
+    // gaps / instrumental
+    for(var i=1;i<words.length;i++){var gap=words[i].start-words[i-1].end;
+      if(gap>6)issues.push({kind:'instrumental-gap',severity:'minor',at:words[i-1].end,
+        what:gap.toFixed(1)+'s lyric gap — instrumental/pause verify karo'});}
+    if(repeated)issues.push({kind:'repeated-chorus',severity:'minor',at:null,
+      what:repeated+' repeated line(s) — chorus timing har baar alag verify hua'});
+    var quietRatio=checked?quietWords/checked:null;
+    if(quietRatio!=null&&quietRatio>0.45)issues.push({kind:'timing-shift',severity:'major',at:words[0].start,
+      what:Math.round(quietRatio*100)+'% words khaamosh audio par — lyrics ahead/behind lagte hain'});
+    var avgConf=segments.length?Math.round(segments.reduce(function(a,x){return a+x.confidence;},0)/segments.length):0;
+    var major=issues.some(function(x){return x.severity==='major'||x.severity==='critical';});
+    var unverified=!identity||src==='even'||src==='unknown'||avgConf<75;
+    var status=wrongSong?'FAILED':(major||avgConf<65)?'MISMATCH':unverified?'UNVERIFIED':'VERIFIED';
+    var hardCap=wrongSong?39:status==='MISMATCH'?79:status==='UNVERIFIED'?89:100;
+    return {status:status,verified:status==='VERIFIED',confidence:avgConf,hardCap:hardCap,
+      wrongSong:wrongSong,unverified:unverified,issues:issues,segments:segments,
+      quietRatio:quietRatio==null?null:round3(quietRatio),repeatedLines:repeated,
+      evidence:'identity '+(identity?identity.confidence+'/100 '+identity.verdict:'nahi')+
+        ', timing '+src+', '+segments.length+' segments, avg confidence '+avgConf+
+        '/100, vocal-activity proxy '+(checked?checked+' words checked':'audio windows nahi')+
+        ' (ASR/forced alignment nahi — uncertain ko verified nahi bola)'};
+  }
+
+  var api = { validateLyricsAudio: validateLyricsAudio, norm: norm, cleanTitle: cleanTitle, versionOf: versionOf,
     languageGuess: languageGuess, titleScore: titleScore, artistScore: artistScore,
     identityKey: identityKey, verifyIdentity: verifyIdentity,
     clampOffset: clampOffset, parseOffsetStore: parseOffsetStore,

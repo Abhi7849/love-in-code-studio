@@ -665,3 +665,6 @@ hain, lyric timestamps nahi badalte. Judge beat score =
 detector confidence 3 + visual beat events 7 + lyric line phase 5,
 distance-weighted aur random-phase baseline calibrated — score
 fake nahi badhta, misaligned events par sach me kam aata hai.
+
+## v102 Strict lyrics validation + fresh trending + normal-open audio
+Lyrics identity/timing/vocal-activity segment validation: wrong song FAILED, mismatch/unverified hard cap below 92, repair same-song refetch/realign. Trending Apple IN/US + iTunes Kannada/Hindi/Telugu/Tamil/English + YouTube Music, 6h cache, manual fresh refresh, source+timestamp, ISRC/title-artist dedupe, returning-trend label. Normal open recent song audio auto-load; Play audio retry/autoplay handling; Judge reason placeholder and auto rating after audio.

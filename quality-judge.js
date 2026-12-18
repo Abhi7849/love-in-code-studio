@@ -767,7 +767,15 @@
     var cats = [scaledCat(raw.audio, 'audioSync'), judgeEffects(input, probs), judgeBeat(input, probs),
       scaledCat(raw.visual, 'visual'), judgeEmoji(input, probs), scaledCat(raw.lyrics, 'lyrics'),
       scaledCat(raw.transitions, 'transitions'), rendering];
+    var lv = input.lyricsValidation || null;
+    if (lv && lv.issues) lv.issues.slice(0,8).forEach(function(x){
+      probs.push(problem('lyrics', x.severity || 'minor', x.at,
+        'Lyrics validation ' + lv.status + ': ' + x.what,
+        lv.wrongSong ? 'Sahi gaane ke lyrics dobara laao (same gaana)' : 'Lyrics realign/refetch karke dobara validate karo (same gaana)',
+        (x.severity==='critical'||x.severity==='major') ? 'lyrics-refetch' : null));
+    });
     var total = cats.reduce(function (s, c) { return s + c.score; }, 0);
+    if (lv && lv.hardCap != null && total > lv.hardCap) total = lv.hardCap; // mismatch par 92+ kabhi nahi
     var notInspected = cats.filter(function (c) { return !c.inspected; }).map(function (c) { return c.key; });
     var capped = false;
     if (notInspected.length && total > 84) { total = 84; capped = true; } // bina inspect Excellent/Ready claim nahi
@@ -779,7 +787,8 @@
     var projected = !finalFileVerified;
     // v98: pre-export projected score kitna bhi ho, READY/quality-
     // approved nahi — 92+ sirf asal final file check ke baad milega.
-    if (critical.length) { decision = 'BLOCKED — critical technical failure'; canDownload = false; gateState = 'BLOCKED'; }
+    if (lv && lv.wrongSong) { decision = 'FAILED — lyrics dusre gaane ke hain'; canDownload = false; gateState = 'FAILED'; }
+    else if (critical.length) { decision = 'BLOCKED — critical technical failure'; canDownload = false; gateState = 'BLOCKED'; }
     else if (projected && total >= 92) { decision = 'Projected ' + total + '/100 — final file check baaki (92+ final par hi READY)'; canDownload = false; gateState = 'NOT FULLY VERIFIED'; }
     else if (!projected && total >= 95) { decision = 'Excellent — READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
     else if (!projected && total >= 92) { decision = 'READY FOR EXPORT'; canDownload = true; gateState = 'READY FOR EXPORT'; }
@@ -796,12 +805,12 @@
     probs.forEach(function (p) {
       if (p.fix && !fixes.some(function (f) { return f.fix === p.fix; })) {
         fixes.push({ fix: p.fix, action: p.action, severity: p.severity, category: p.category,
-          safeAuto: ['reexport', 'gain-down', 'gain-up', 'rebuild'].indexOf(p.action) >= 0,
+          safeAuto: ['reexport', 'gain-down', 'gain-up', 'rebuild', 'lyrics-refetch'].indexOf(p.action) >= 0,
           needsApproval: true });
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '101', appVersion: input.appVersion || '101', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
+      agent: 'CIPHER Quality Judge', version: '102', appVersion: input.appVersion || '102', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       ratings: { editing: editing.total, audioVideoSync: syncTotal, overall: total },
@@ -813,7 +822,7 @@
       critical: critical, decision: decision, canDownload: canDownload,
       gateState: gateState, qualityApproved: canDownload && total >= 92 && !critical.length,
       targetScore: 92,
-      projected: projected, finalFileVerified: finalFileVerified,
+      projected: projected, finalFileVerified: finalFileVerified, lyricsValidation: lv,
       projectedTotal: projected ? round1(clamp(total - cats[7].score + 5, 0, 100)) : null,
       improvement: {
         needed: total < 92,
@@ -838,7 +847,7 @@
     visual: 'Design Agent', effects: 'Best Editing', emoji: 'Best Editing', smoothness: 'Video Agent',
     text: 'Lyrics Agent', transitions: 'Best Editing', export: 'Video Agent', rendering: 'Video Agent' };
   function repairPlan(r) {
-    if (!r || r.total == null || r.total >= 92) return [];
+    if (!r || r.total == null || (r.total >= 92 && !(r.lyricsValidation && !r.lyricsValidation.verified))) return [];
     var seen = {}, plan = [];
     (r.problems || []).forEach(function (p) {
       var action = p.action;
@@ -847,12 +856,12 @@
       plan.push({ action: action, category: p.category,
         agent: REPAIR_AGENTS[p.category] || 'Checker/Verify',
         fix: p.fix, severity: p.severity,
-        safeAuto: ['gain-down', 'gain-up', 'rebuild', 'reexport'].indexOf(action) >= 0 });
+        safeAuto: ['gain-down', 'gain-up', 'rebuild', 'reexport', 'lyrics-refetch'].indexOf(action) >= 0 });
     });
     return plan;
   }
   function reportText(r) {
-    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '101') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
+    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '102') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
     if (r.ratings) lines.push('Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · Audio-Video Sync: ' + r.ratings.audioVideoSync + '/100 · Overall: ' + r.ratings.overall + '/100');
     if (r.previousRating) lines.push('Previous ' + r.previousRating.total + '/100 → New ' + r.total + '/100 (' + (r.ratingChange >= 0 ? '+' : '') + r.ratingChange + ')');
     if (r.strengths && r.strengths.length) lines.push('Strengths: ' + r.strengths.map(function (x) { return x.label + ' ' + x.score + '/' + x.max; }).join(' · '));
@@ -879,7 +888,7 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '101', appVersion: '101', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
+    return { agent: 'CIPHER Quality Judge', version: '102', appVersion: '102', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
       phase: phase || 'pre-export', total: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,

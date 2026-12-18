@@ -834,3 +834,6 @@ confidence3+visual7+lyric-phase5 mat badlo score badhane ke liye;
 misaligned par kam score sach hai. Typing burst sirf 80ms ke andar
 wale beat par snap hota hai, lyric timestamps kabhi beat ke liye
 mat kheecho. Soft gaane par beat invent mat karo.
+
+## v102
+Lyrics mismatch kabhi 92+ nahi; wrong song FAILED. Trending source+time/cache/refresh. Normal open recent audio, Play retry, Judge reason/auto.

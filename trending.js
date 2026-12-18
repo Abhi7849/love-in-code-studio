@@ -393,7 +393,58 @@
     return ordered.map((x) => ({ ...x.c, _trendScore: x.sc, _trendKey: x.key }));
   }
 
+  const TREND_CACHE_MS = 6 * 60 * 60 * 1000;
+  function parseITunes(json, source, region) {
+    const rows = (json && json.results) || [];
+    return rows.map((r,i)=>({
+      trackName: cleanTitle(r && r.trackName), artistName: String((r&&r.artistName)||'').trim(),
+      albumName: String((r&&r.collectionName)||''), duration: Math.round(((r&&r.trackTimeMillis)||0)/1000),
+      artwork: String((r&&r.artworkUrl100)||'').replace('100x100','600x600'),
+      plainLyrics:'', syncedLyrics:'', _genre:String((r&&r.primaryGenreName)||''),
+      _src:source||'trending-itunes', _region:region||'IN', _rank:i+1,
+      _trackId:String((r&&r.trackId)||''), _isrc:String((r&&r.isrc)||''),
+      _releaseDate:String((r&&r.releaseDate)||''), _fetchedAt:Date.now()
+    })).filter(c=>c.trackName);
+  }
+  function dedupeKey(c){ return c&&c._isrc ? 'isrc:'+norm(c._isrc) : keyOf(c); }
+  function dedupeCandidates(list){
+    const by=new Map();
+    for(const c of list||[]){ if(!c)continue; const k=dedupeKey(c), prev=by.get(k);
+      if(!prev){by.set(k,{...c,_sources:[c._src].filter(Boolean)});continue;}
+      const keep=(c.syncedLyrics?4:0)+(c._ytId?2:0)>(prev.syncedLyrics?4:0)+(prev._ytId?2:0)?{...c}:prev;
+      const other=keep===prev?c:prev;
+      keep._sources=[...new Set([...(prev._sources||[]),c._src].filter(Boolean))];
+      keep._rank=Math.min(+keep._rank||99,+other._rank||99);
+      keep._releaseDate=keep._releaseDate||other._releaseDate||'';
+      keep._isrc=keep._isrc||other._isrc||''; keep._trackId=keep._trackId||other._trackId||'';
+      keep.duration=keep.duration||other.duration||0; keep._ytId=keep._ytId||other._ytId||'';
+      by.set(k,keep);
+    }
+    return [...by.values()];
+  }
+  // Freshness/recency/source-count ranking — koi fabricated views/growth nahi.
+  // Growth sirf pichle snapshot rank se measured hoga jab caller de.
+  function rankFresh(list, opts){
+    opts=opts||{}; const now=+opts.now||Date.now(), prev=opts.previousRanks||{};
+    return dedupeCandidates(list).map(c=>{
+      const rel=Date.parse(c._releaseDate||''); const ageDays=isFinite(rel)?Math.max(0,(now-rel)/86400000):null;
+      const recency=ageDays==null?0:Math.max(0,30-ageDays)*1.2;
+      const sourceCount=(c._sources||[c._src]).filter(Boolean).length;
+      const growth=(prev[dedupeKey(c)]&&c._rank)?Math.max(-20,Math.min(30,(prev[dedupeKey(c)]-c._rank)*2)):0;
+      const seen=(opts.history||[]).some(e=>(e.key||e)===keyOf(c)||(e.key||e)===dedupeKey(c));
+      return {...c,_freshScore:Math.round((100-Math.min(60,((+c._rank||20)-1)*3)+recency+sourceCount*8+growth)*10)/10,
+        _ageDays:ageDays==null?null:Math.round(ageDays),_growthMeasured:!!prev[dedupeKey(c)],
+        _returningTrend:!!seen,_trendLabel:seen?'returning trend':'fresh'};
+    }).sort((a,b)=>b._freshScore-a._freshScore);
+  }
+  function cacheState(cache, now){
+    now=+now||Date.now(); const at=+(cache&&cache.at)||0;
+    return {fresh:!!at&&now-at<TREND_CACHE_MS, stale:!at||now-at>=TREND_CACHE_MS,
+      ageMs:at?now-at:null, expiresAt:at?at+TREND_CACHE_MS:null,
+      label:at?new Date(at).toISOString():'kabhi nahi'};
+  }
+
   return { FALLBACK, BAD_WORDS, NON_SONG, HISTORY_MAX, norm, keyOf, cleanTitle, hasBadWord,
     isSpamCandidate, isNonSong, isOnlySong, hasLyrics, musicSignal, sameSong, normalizeHistory, recordHistory,
-    parseAppleRss, parseVideoItems, scoreCandidate, choose };
+    parseAppleRss, parseVideoItems, parseITunes, dedupeCandidates, rankFresh, cacheState, scoreCandidate, choose, TREND_CACHE_MS };
 });

@@ -143,3 +143,6 @@ editor_design 45/45, filters 32, music_sync 46/46, quality_judge
 v97 17/17, v98 41/41, v99 20/20, v100 16/16, writing_visible
 v101), saari JS node --check pass. Unverified: live v101 badge,
 asal gaane par beat score (91.9 wala case), mobile, heard sync.
+
+## v102 local verification
+`tools/v102_check.js` 18/18 PASS. Live/browser/heard sync unverified locally.

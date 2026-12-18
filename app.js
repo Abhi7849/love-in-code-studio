@@ -306,7 +306,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=101'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=102'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -577,7 +577,7 @@ async function loadAudioFile(f, gen) {
   $('partbox').hidden = false; $('wavecard').hidden = false; $('songinfo').className = 'hint';
   S.taps = []; clearAsrResult();
   $('result').hidden = true;
-  updateSongInfo(); updateRanges(); updateTimeMsg(); rebuild(); scheduleAuto();
+  updateSongInfo(); updateRanges(); updateTimeMsg(); rebuild(); scheduleAuto(); if(typeof scheduleAutoJudge==='function') scheduleAutoJudge();
   // CIPHER CORE (invisible): background audio analyse, original file/buffer
   // kabhi overwrite nahi hota; gain sirf export copy par lagega, woh bhi
   // sirf jab zaroorat ho. Status existing capmsg area me chhota sa.
@@ -2646,28 +2646,38 @@ function recordTrendingHistory(pick) {
   } catch (e) {}
 }
 let trendingBusy = false;
-async function fetchTrendingCandidates() {
+const TRENDING_CACHE_KEY='lcv_trending_cache_v102';
+async function fetchTrendingCandidates(force) {
   const T9 = window.TrendingSongs;
   if (!T9) return [];
+  if (!force) {
+    try { const cache=JSON.parse(localStorageGet(TRENDING_CACHE_KEY)||'null');
+      if(cache && T9.cacheState(cache).fresh && Array.isArray(cache.items) && cache.items.length){
+        S.trendingSourceInfo='Cache · '+new Date(cache.at).toLocaleString('en-IN')+' · sources: '+(cache.sources||[]).join(', ');
+        return cache.items;
+      } } catch(e){}
+  }
+  const itunes=(term,region,label)=>fetchJsonSignal('https://itunes.apple.com/search?'+new URLSearchParams({term,country:'IN',media:'music',entity:'song',limit:'25',lang:'en_in'}),null,8000)
+    .then(j=>T9.parseITunes(j,'trending-itunes-'+label,region)).catch(()=>[]);
   const jobs = [
     fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/in/music/most-played/50/songs.json', null, 8000)
       .then((j) => T9.parseAppleRss(j, 'trending-apple-in')).catch(() => []),
     fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/us/music/most-played/50/songs.json', null, 8000)
       .then((j) => T9.parseAppleRss(j, 'trending-apple-us')).catch(() => []),
-    // v87: Piped general trending (region=IN, type bina) hata diya —
-    // wahan se faltu non-song audio (vlog/meme/scene/ASMR) ghusta tha.
-    // Trending sirf Apple music chart + YouTube Music type + fallback.
+    itunes('Kannada song','Kannada','kannada'), itunes('Hindi song','Hindi','hindi'),
+    itunes('Telugu song','Telugu','telugu'), itunes('Tamil song','Tamil','tamil'),
+    itunes('English song','English','english'),
     fetchJsonSignal('https://yt.chocolatemoo53.com/api/v1/trending?region=IN&type=Music', null, 8000)
       .then((j) => T9.parseVideoItems(Array.isArray(j) ? j : (j && j.items) || [], 'trending-youtube')).catch(() => []),
-    // NOTE: 'trending hindi song new song' search source hata diya —
-    // wahan se AI-jukebox spam ("New Song 2026", "Sagar Bairagi - New
-    // trend") auto-select ho gaya tha aur audio/lyrics match nahi hue
-    // (2026-12-17). Trending sirf chart sources + fallback se aayega.
   ];
   const lists = await Promise.all(jobs);
-  return lists.flat();
+  let items=T9.rankFresh(lists.flat(),{history:trendingHistory()});
+  const at=Date.now(), sources=[...new Set(items.map(x=>x._src).filter(Boolean))];
+  S.trendingSourceInfo='Live refresh · '+new Date(at).toLocaleString('en-IN')+' · sources: '+sources.join(', ');
+  try{localStorageSet(TRENDING_CACHE_KEY,JSON.stringify({at,sources,items:items.slice(0,120)}));}catch(e){}
+  return items;
 }
-async function autoSelectTrendingSong() {
+async function autoSelectTrendingSong(force) {
   if (trendingBusy) return false;
   const T9 = window.TrendingSongs;
   const btn = $('trendingbtn'), msg = $('trendingmsg');
@@ -2681,7 +2691,7 @@ async function autoSelectTrendingSong() {
     const lastKey = localStorageGet(TRENDING_LAST_KEY) || '';
     const history = trendingHistory(); // v86 last 30 trending gaane, reload ke baad bhi
     let pool = [];
-    try { pool = await withTimeout(fetchTrendingCandidates(), 12000, []); } catch (e) { pool = []; }
+    try { pool = await withTimeout(fetchTrendingCandidates(force), 15000, []); } catch (e) { pool = []; }
     let ranked = T9.choose(pool.concat(T9.FALLBACK), { recentKeys, lastKey, history });
     if (!ranked.length) ranked = T9.choose(T9.FALLBACK, {});
     // Upar ke candidates ko lyrics se enrich karo (synced wala jeetega) —
@@ -2730,7 +2740,7 @@ async function autoSelectTrendingSong() {
       recordTrendingHistory(pick); // v86 attempt bhi history me — agla press alag gaana
       S.trendingPart = true; S.trendingPending = true; S.trendingSeg = null; S.trendingSegKey = ''; S.pickedStart = false;
       const title = [pick.artistName, pick.trackName].filter(Boolean).join(' - ');
-      if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select ho gaya: ' + title + ' — lyrics/link/audio automatic aa raha hai'; }
+      if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select: ' + title + (pick._returningTrend?' (returning trend)':'') + ' — '+(S.trendingSourceInfo||'source time nahi')+' — lyrics/link/audio automatic'; }
       toast('🔥 Trending: ' + title);
       const audioOk = await pickSuggestion(pick, { audioTimeout: 30000 });
       const seg = applyTrendingSegment();
@@ -2752,7 +2762,7 @@ async function autoSelectTrendingSong() {
     if (btn) { btn.disabled = false; btn.textContent = '🔥 Trending gaana auto select'; }
   }
 }
-{ const tb = $('trendingbtn'); if (tb) tb.addEventListener('click', autoSelectTrendingSong); }
+{ const tb = $('trendingbtn'); if (tb) tb.addEventListener('click', () => autoSelectTrendingSong(false)); const rb=$('trendingrefresh'); if(rb) rb.addEventListener('click',()=>autoSelectTrendingSong(true)); }
 // ---- v58: duet / 2 singer alag colour (auto detect + manual toggle) ----
 function duetDetect(artist, lyrics) {
   const a = String(artist || '');
@@ -2829,6 +2839,7 @@ function pickSuggestion(hit, opts) {
     let id = hit._ytId || ytVideoId(url || '');
     if (!id) { const u2 = await autoFillYouTubeLink(songObj, gen).catch(() => null); id = ytVideoId(u2 || ''); }
     if (!isCurrentSong(gen)) return false;
+    if(id) saveRecentSong({...hit,_ytId:id,plainLyrics:plain,syncedLyrics:hit.syncedLyrics||''});
     let ok = id && await autoFetchAudio(songObj, id, gen, audioTimeout);
     if (!ok && id && isCurrentSong(gen) && audioTimeout > 30000) { await new Promise((r) => setTimeout(r, 2500)); ok = await autoFetchAudio(songObj, id, gen, audioTimeout); }
     if (ok && isCurrentSong(gen) && !$('lyrics').value.trim()) autoWhisperLyrics();
@@ -3387,7 +3398,7 @@ function rebuild() {
   if (typeof scheduleMood==='function') scheduleMood();
   stopPreview();
   $('result').hidden = true;
-  if (!S.exporting && !S.judgeAutoRunning && typeof renderJudgePlaceholder === 'function') renderJudgePlaceholder(S.buf && $('lyrics').value.trim() ? 'Judge rating: video ready hote hi auto check hoga, rating yahin aayegi (92+ = READY FOR EXPORT).' : 'Judge rating: gaana + lyrics + audio aate hi Judge auto chalega, rating yahin dikhegi.');
+  if (!S.exporting && !S.judgeAutoRunning && typeof renderJudgePlaceholder === 'function') renderJudgePlaceholder(typeof judgePlaceholderReason==='function'?judgePlaceholderReason():'Judge rating: gaana + lyrics + audio aate hi Judge auto chalega.');
   S.project = null;
   try { S.project = buildProjectFor(S.preset); } catch (e) { console.error(e); }
   S.projectStart = S.start; S.projectLen = S.len;
@@ -3467,7 +3478,14 @@ function showAt(t) {
   if (typeof updateTimelinePlayhead === 'function') updateTimelinePlayhead(t);
 }
 $('scrub').addEventListener('input', () => { stopPreview(); showAt(+$('scrub').value / 1000 * S.project.duration); });
-$('play').addEventListener('click', () => { if (S.playing === 'play') return stopPreview(); if (!S.project) rebuild(); startPreview(); });
+$('play').addEventListener('click', async () => { if (S.playing === 'play') return stopPreview();
+  try{ const C=window.AudioContext||window.webkitAudioContext; if(C){const c=new C(); await c.resume(); c.close&&c.close();} }catch(e){}
+  if(!S.buf){ renderJudgePlaceholder('Judge rating: audio la raha hu — aate hi rating auto banegi.'); toast('🎵 Audio la raha hu…');
+    const ok=await ensureNormalAudio().catch(()=>false);
+    if(!ok||!S.buf){ renderJudgePlaceholder(judgePlaceholderReason()); toast('🔇 Audio nahi aaya — gaana dobara select karo ya mp3 chuno',3600); if(!S.project)rebuild(); startPreview(); return; }
+    scheduleAutoJudge();
+  }
+  if (!S.project) rebuild(); startPreview(); });
 function startPreview() {
   stopAll(); if (!S.project) return; let t0 = +$('scrub').value / 1000 * S.project.duration; if (t0 > S.project.duration - 0.3) t0 = 0;
   S.playing = 'play'; applyLang();
@@ -3490,7 +3508,7 @@ function startPreview() {
         return aud.currentTime; };
       const tick = () => { if (S.playing !== 'play') return; const t = heard() - S.start; if (t >= S.project.duration) return stopPreview(); if (t >= -0.05) showAt(Math.max(0, t)); requestAnimationFrame(tick); };
       tick();
-    }).catch(() => { if (S.playing === 'play') stopPreview(); });
+    }).catch(() => { if (S.playing === 'play'){ stopPreview(); toast('▶️ Browser ne autoplay roka — Play dobara dabao, audio ready hai',3600); renderJudgePlaceholder(judgePlaceholderReason()); } });
   };
   if (aud.seeking) {
     let done = false;
@@ -3841,6 +3859,24 @@ async function judgePreflight() {
     : { present: false, duration: 0, sampleRate: 0, channels: 0, clipStart: S.start, clipDuration: S.len };
   return pf;
 }
+function judgePlaceholderReason(){
+  if(S.audioLoading) return 'Judge rating: audio aa raha hai — audio aate hi rating auto banegi.';
+  if(!S.songTitle && !recentSongs().length) return 'Judge rating: pehle gaana select/trending dabao — audio+lyrics aate hi rating auto banegi.';
+  if(!S.buf) return 'Judge rating: audio nahi aaya isliye rating ruki hai — Play dabao, audio dobara laakar rating auto banegi.';
+  if(!$('lyrics').value.trim()) return 'Judge rating: lyrics nahi aaye isliye rating ruki hai.';
+  return 'Judge rating: video ready hote hi auto check hoga.';
+}
+async function ensureNormalAudio(){
+  if(S.buf) return true;
+  const recent=recentSongs()[0];
+  if(S.songTitle){ const id=ytVideoId(($('yturl')&&$('yturl').value)||'')||ytLastId;
+    if(id) return autoFetchAudio(ytSelectedSong||{title:S.songTitle,trackName:S.songTitle,artistName:S.songArtist},id,songGen,60000);
+    const url=await autoFillYouTubeLink({trackName:S.songTitle,artistName:S.songArtist,title:[S.songArtist,S.songTitle].filter(Boolean).join(' - ')},songGen).catch(()=>null);
+    const id2=ytVideoId(url||''); if(id2) return autoFetchAudio({title:S.songTitle},id2,songGen,60000);
+  }
+  if(recent){ toast('🎵 Recent gaana audio la raha hu…'); return pickSuggestion(recent); }
+  return false;
+}
 function renderJudgePlaceholder(msg) {
   const box = $('judgereport'); if (!box) return;
   box.hidden = false; box.textContent = ''; box.classList.remove('judge-timeout'); if (!S.judgeAutoRunning) S.judgeOriginalScore = null;
@@ -3872,6 +3908,9 @@ function renderJudgeReport(r) {
     cats.appendChild(d);
   }
   box.appendChild(cats);
+  if (r.lyricsValidation) { const vp=document.createElement('p'); vp.className='judge-honest judge-lyrics-validation';
+    vp.textContent='🎤 Lyrics validation: '+r.lyricsValidation.status+' · confidence '+r.lyricsValidation.confidence+'/100 · '+
+      r.lyricsValidation.evidence; box.appendChild(vp); }
   if (r.ratings) {
     const rr = document.createElement('p'); rr.className = 'judge-honest judge-three-ratings';
     rr.textContent = '🎬 Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · 🔊 Audio-Video Sync: ' +
@@ -3982,6 +4021,18 @@ function judgeSameSong(snap) {
     now.artist === snap.artist && now.start === snap.start && now.len === snap.len &&
     now.lyricsHash === snap.lyricsHash;
 }
+async function refetchSameSongLyrics() {
+  const title=[S.songArtist,S.songTitle].filter(Boolean).join(' - ') || $('songname').value.trim();
+  if(!title) return false;
+  const gen=songGen;
+  try{ const got=await fetchLyricsSmart(title,S.songArtist||'');
+    if(!isCurrentSong(gen)||!got||!got.plain) return false;
+    const ok=setLyrics(got.plain,got.title||title,got.synced||'',got.duration||S.songDur||0,
+      {track:got.track||S.songTitle,artist:got.artist||S.songArtist,source:got.source||'refetch'});
+    if(ok){ rebuild(); scheduleAutoJudge(); }
+    return !!ok;
+  }catch(e){ return false; }
+}
 function judgeAutoRepair(report) {
   if (!report || report.total == null || report.total >= 92 || !window.LCVQualityJudge) return null;
   // v96 same-song guarantee: repair sirf ISI gaane/project par.
@@ -4008,6 +4059,7 @@ function judgeAutoRepair(report) {
   } else if (step.action === 'gain-up') {
     S.judgeGainFactor = Math.min(1.6, (S.judgeGainFactor || 1) * 1.25);
   } else if (step.action === 'rebuild') { try { rebuild(); } catch (e) {} }
+  else if (step.action === 'lyrics-refetch') { refetchSameSongLyrics(); }
   // reexport: kuch badalna nahi, dobara render hi repair hai
   toast('🔧 Auto-repair #' + entry.attempt + ': ' + step.agent + ' → ' + step.action + ' (92+ target)', 2600);
   return entry;
@@ -4041,7 +4093,7 @@ function scheduleAutoJudge() {
   clearTimeout(autoJudgeTimer);
   autoJudgeTimer = setTimeout(async () => {
     if (S.exporting || S.judgeAutoRunning || document.hidden) return;
-    if (!S.project || !S.buf || !$('lyrics').value.trim()) return; // audio aane par rebuild phir schedule karega
+    if (!S.project || !S.buf || !$('lyrics').value.trim()) { renderJudgePlaceholder(judgePlaceholderReason()); return; }
     const sig = autoJudgeSignature();
     if (sig === S.judgeAutoSig) return;
     S.judgeAutoRunning = true;
@@ -4100,7 +4152,11 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '101', signature: autoJudgeSignature(),
+    appVersion: '102', signature: autoJudgeSignature(),
+    lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
+      words: S.judgeWords || [], identity: S.syncIdentity || null,
+      timingSource: S.judgeTimingSource || 'unknown', title: S.songTitle || '',
+      duration: S.project.duration, audio: judgeAudioInput() }) : null,
     previousRating: S.judgeReport && S.judgeReport.total != null
       ? { total: S.judgeReport.total, at: S.judgeReport.evaluatedAt || S.judgeReport.at, version: S.judgeReport.version }
       : (S.judgePreviousRating || null),
@@ -4930,7 +4986,10 @@ window.__lcvEditDirector = { state: editState, localPlan: localEditPlan, apply: 
 
 // ------------------------------------------------------------------ boot
 markMethod(); updateLyrNums(); applyLayoutMode(); // v70: khulte hi Desktop default
-{ const savedRes = localStorageGet('lcv_res'); if (savedRes && $('res') && [...$('res').options].some((o) => o.value === savedRes)) $('res').value = savedRes; markQuality(); markDuetBtn(); markBubbleBtn(); markCodeLangBtns(); renderRecentSongs(); } fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
+{ const savedRes = localStorageGet('lcv_res'); if (savedRes && $('res') && [...$('res').options].some((o) => o.value === savedRes)) $('res').value = savedRes; markQuality(); markDuetBtn(); markBubbleBtn(); markCodeLangBtns(); renderRecentSongs(); const __recent=recentSongs()[0];
+  if(__recent && !S.buf && !S.songTitle){ setTimeout(()=>{ if(!S.buf&&!S.songTitle) pickSuggestion(__recent).catch(()=>{}); },600); }
+  else if(typeof renderJudgePlaceholder==='function') renderJudgePlaceholder(judgePlaceholderReason());
+ } fillRange($('start')); fillRange($('len')); fillRange($('shift')); fillRange($('scrub')); applyLang();
 loadPresets().then(() => { rebuild(); }).catch((e) => { console.error(e); $('pvempty').textContent = 'Could not load presets.json: ' + e.message; });
 window.__lcvApp = S; window.__lcvRebuild = rebuild; window.__lcvToast = toast;   // error-finder recovery hooks
 })();
@@ -5355,7 +5414,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '101';
+  var APP_VERSION = '102';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5454,7 +5513,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=101', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=102', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
