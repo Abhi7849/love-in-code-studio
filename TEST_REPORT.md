@@ -1,3 +1,17 @@
+# Test Report — v93 Quality Judge (local, publish se pehle)
+
+`tools/quality_judge_check.js` **36/36 PASS**: weights 25/15/15/15/
+10/10/10 sum 100, good input Excellent >=95, MP4 box parse
+(ftyp/moov/mdat/vide/soun/duration/fps), critical block (no audio
+stream, silent audio, all black frames, duration mismatch — override
+nahi), uninspected cap 84 + category half, even-timing deduct +
+timestamp, clipping/silence-interruption timestamps, gain-down fix
+approval-gated, missing text, frame pixel inspector, app wiring
+(pre+post judge, download block/guard, task-manager record, SW
+precache, badge v93, keys untouched).
+Unverified: live v93 badge, asal browser export par judge report/
+probe, heard vocal sync (browser measure nahi kar sakta), mobile.
+
 # Test Report — v92 consolidation (local, publish se pehle)
 
 `tools/consolidation_check.js` **32/32 PASS**: bg producers ke paas

@@ -539,3 +539,29 @@ Link/mp3 daalo → lyrics/look/timing/effects automatic → preview → download
 
 ## v33 — Auto download + awaaz saaf
 Export complete hote hi MP4 khud device me download hota hai (dusra tap nahi; iOS par Share/save, kyunki Safari auto-download nahi karta). Bina mp3 video bina awaaz banta hai — YouTube link se browser me gaana nahi aa sakta, sirf lyrics; awaaz ke liye mp3 chuno button result me bhi dikhta hai.
+
+## v93 — CIPHER Quality Judge Agent (download se pehle final check)
+- `quality-judge.js` (`LCVQualityJudge`): Creative Director + Final
+  Export Judge. Score 100 = Lyrics sync 25, Audio 15, Visual 15,
+  Smoothness 15, Text 10, Transitions 10, Export integrity 10.
+  95–100 Excellent, 85–94 Ready, 70–84 Improvements, <70 Not ready,
+  critical technical failure = download BLOCK (score chahe jo ho).
+- Pre-export: project schedule/timing source, asal audio buffer
+  windows (silence/clipping/interruption/duration), stage frame
+  samples (black/frozen/contrast), text rendered/missing/uncertain.
+  Post-export: asal MP4 bytes box-parse (ftyp/moov/mdat, vide/soun
+  streams, duration, fps, resolution, AV duration match) + video
+  element probe/frame samples — download uske baad hi khulta hai.
+- Report export area me compact: total, category scores, problems
+  exact timestamps ke saath, recommended fixes, final decision.
+  Fix sirf suggest hota hai; apply sirf user ke "Approve fix" click
+  par (gain kam/zyada, rebuild, re-export — export copy par, original
+  safe). Not-ready (non-critical) par user override de sakta hai,
+  critical par override nahi. Judge re-run button bhi hai.
+- Honesty: jo inspect nahi hua woh pass nahi — category
+  not-inspected, aadhe se zyada points nahi, total cap 84. Visual
+  sundarta subjective hai, measured contrast/brightness se alag
+  likha hai. Heard vocal sync browser measure nahi kar sakta —
+  lyrics score timing source + schedule + audio-energy par hai.
+- CIPHER architecture task manager me judge evidence record hota
+  hai (duplicate manager nahi). Frontend simple, saved keys safe.

@@ -1,5 +1,17 @@
 # Changelog
 
+## v93 — CIPHER Quality Judge Agent
+- Download se pehle 100-point final check: lyrics 25, audio 15,
+  visual 15, smoothness 15, text 10, transitions 10, export 10.
+- Critical failure (silent/no audio stream, corrupt MP4, all black,
+  bada duration mismatch) par download block; improvements par
+  warning ke saath download; not-ready par user override (critical
+  par nahi).
+- Report: category scores, problem timestamps, fixes — fix sirf
+  approval par apply, original safe. Measured vs subjective alag,
+  inspect nahi hua toh pass claim nahi (cap 84).
+- Saved API keys waise ke waise.
+
 ## v92 — CIPHER V3 consolidation (ek scheduler)
 - architecture.js orchestrator hi background timer/queue chalata hai;
   bg-engine/bg-skills sirf producer, manual settings force band.

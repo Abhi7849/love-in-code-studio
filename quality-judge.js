@@ -1,0 +1,434 @@
+/* ============================================================
+   CIPHER QUALITY JUDGE (v93) — final export judge, download se pehle.
+   Creative Director + Final Export Judge: lyrics sync, audio, video,
+   visual, transitions, text, export integrity — 100 points.
+   Lyrics 25 / Audio 15 / Visual 15 / Smoothness 15 / Text 10 /
+   Transitions 10 / Export 10. 95+ Excellent, 85+ Ready,
+   70+ Improvements, <70 Not ready, critical = download BLOCK.
+   HONESTY: jo inspect nahi hua woh pass nahi — category
+   'not-inspected' rahegi, points aadhe se zyada nahi milenge aur
+   total 84 se upar nahi jayega jab tak sab measured na ho.
+   Measured technical check aur subjective design judgement alag
+   rakhe hain. Original kabhi auto-modify nahi — fix sirf suggest,
+   apply sirf user approval par (app.js safe actions).
+   Pure logic Node me test hota hai; browser inspectors neeche hain.
+   ============================================================ */
+(function (root) {
+  'use strict';
+  var clamp = function (v, a, b) { return Math.max(a, Math.min(b, v)); };
+  var round1 = function (v) { return Math.round(v * 10) / 10; };
+  function fmtT(t) {
+    if (t == null || !isFinite(t)) return '--:--';
+    var s = Math.max(0, t), m = Math.floor(s / 60), sec = s - m * 60;
+    return m + ':' + (sec < 10 ? '0' : '') + sec.toFixed(1);
+  }
+
+  var WEIGHTS = { lyrics: 25, audio: 15, visual: 15, smoothness: 15, text: 10, transitions: 10, export: 10 };
+  var LABELS = { lyrics: 'Lyrics synchronization', audio: 'Audio quality', visual: 'Visual design',
+    smoothness: 'Video smoothness', text: 'Text accuracy', transitions: 'Transitions', export: 'Export integrity' };
+
+  function problem(cat, severity, at, what, fix, action) {
+    return { category: cat, severity: severity, at: at == null ? null : round1(at),
+      atLabel: at == null ? null : fmtT(at), what: what, fix: fix || '', action: action || null,
+      measured: true };
+  }
+  function catResult(key, score, inspected, evidence, problems, subjective) {
+    var max = WEIGHTS[key];
+    var s = clamp(score, 0, max);
+    if (!inspected) s = Math.min(s, max * 0.5); // bina inspect aadhe se zyada kabhi nahi
+    return { key: key, label: LABELS[key], max: max, score: round1(s),
+      inspected: !!inspected, evidence: evidence || 'inspect nahi hua',
+      subjective: !!subjective, problems: problems || [] };
+  }
+
+  /* ---------- audio inspector: samples -> windows/silence/clip ---------- */
+  // channels: [Float32Array,...] ya ek Float32Array; clipStart/dur seconds.
+  function analyzeAudioSamples(channels, sampleRate, clipStart, clipDur) {
+    if (!channels) return null;
+    var chans = Array.isArray(channels) ? channels : [channels];
+    chans = chans.filter(function (c) { return c && c.length; });
+    if (!chans.length || !(sampleRate > 0)) return null;
+    var start = Math.max(0, Math.floor((clipStart || 0) * sampleRate));
+    var want = clipDur > 0 ? Math.floor(clipDur * sampleRate) : chans[0].length - start;
+    var avail = Math.max(0, Math.min(want, chans[0].length - start));
+    var winSec = 0.25, winN = Math.max(1, Math.floor(winSec * sampleRate));
+    var windows = [], sum = 0, n = 0, peak = 0, clipCount = 0;
+    for (var off = 0; off < avail; off += winN) {
+      var end = Math.min(avail, off + winN), ws = 0, wn = 0, wp = 0, wc = 0;
+      for (var ci = 0; ci < chans.length; ci++) {
+        var d = chans[ci], step = Math.max(1, Math.floor((end - off) / 4000));
+        for (var i = off; i < end; i += step) {
+          var v = d[start + i] || 0, a = Math.abs(v);
+          ws += v * v; wn++; if (a > wp) wp = a; if (a >= 0.999) wc++;
+        }
+      }
+      var rms = wn ? Math.sqrt(ws / wn) : 0;
+      windows.push({ t: round1(off / sampleRate), rms: rms, peak: wp, clipRatio: wn ? wc / wn : 0 });
+      sum += ws; n += wn; if (wp > peak) peak = wp; clipCount += wc;
+    }
+    // silence / interruption ranges (window rms bahut kam)
+    var silence = [], run = null;
+    windows.forEach(function (w, idx) {
+      if (w.rms < 0.004) { if (!run) run = { from: w.t, to: w.t + winSec }; else run.to = w.t + winSec; }
+      else if (run) { silence.push(run); run = null; }
+      if (idx === windows.length - 1 && run) silence.push(run);
+    });
+    var clipWindows = windows.filter(function (w) { return w.clipRatio > 0.001 || w.peak >= 0.999; });
+    return { present: true, duration: avail / sampleRate, sampleRate: sampleRate,
+      channels: chans.length, rms: n ? Math.sqrt(sum / n) : 0, peak: peak,
+      clipRatio: n ? clipCount / n : 0, windows: windows, silenceRanges: silence,
+      clipRanges: clipWindows.map(function (w) { return { from: w.t, to: w.t + winSec }; }) };
+  }
+
+  /* ---------- frame inspector: RGBA pixels -> stats/hash ---------- */
+  function analyzeFramePixels(px, t) {
+    if (!px || px.length < 4) return null;
+    var n = 0, sum = 0, sum2 = 0, sat = 0, clipHi = 0, clipLo = 0, hash = 0;
+    var stepPx = Math.max(1, Math.floor(px.length / 4 / 4000));
+    for (var i = 0; i < px.length; i += stepPx * 4) {
+      var r = px[i] / 255, g = px[i + 1] / 255, b = px[i + 2] / 255;
+      var lum = 0.2126 * r + 0.7152 * g + 0.0722 * b;
+      sum += lum; sum2 += lum * lum; sat += Math.max(r, g, b) - Math.min(r, g, b);
+      if (lum > 0.97) clipHi++; if (lum < 0.03) clipLo++;
+      hash = ((hash * 31) + Math.round(lum * 255)) >>> 0; n++;
+    }
+    var mean = n ? sum / n : 0;
+    return { t: round1(t || 0), mean: mean, std: Math.sqrt(Math.max(0, sum2 / Math.max(1, n) - mean * mean)),
+      sat: n ? sat / n : 0, clipHi: n ? clipHi / n : 0, clipLo: n ? clipLo / n : 0,
+      black: mean < 0.02, hash: hash };
+  }
+
+  /* ---------- MP4 box parser (export integrity, measured) ---------- */
+  function parseMp4(bytes) {
+    var out = { ok: false, hasFtyp: false, hasMoov: false, hasMdat: false, majorBrand: '',
+      duration: null, tracks: [], video: null, audio: null, errors: [] };
+    if (!bytes || bytes.length < 16) { out.errors.push('file bahut chhoti/khaali'); return out; }
+    var u8 = bytes instanceof Uint8Array ? bytes : new Uint8Array(bytes);
+    var dv = new DataView(u8.buffer, u8.byteOffset, u8.byteLength);
+    function typeAt(off) { return String.fromCharCode(u8[off], u8[off + 1], u8[off + 2], u8[off + 3]); }
+    function walk(start, end, depth, track) {
+      var off = start;
+      while (off + 8 <= end && off + 8 <= u8.length) {
+        var size = dv.getUint32(off), type = typeAt(off + 4), hdr = 8;
+        if (size === 1) { size = Number(dv.getBigUint64(off + 8)); hdr = 16; }
+        else if (size === 0) size = end - off;
+        if (!(size >= hdr) || off + size > u8.length + 8) { out.errors.push('box ' + type + ' size galat @' + off); return; }
+        var body = off + hdr, bodyEnd = Math.min(u8.length, off + size);
+        if (type === 'ftyp') { out.hasFtyp = true; out.majorBrand = typeAt(body); }
+        else if (type === 'moov') { out.hasMoov = true; walk(body, bodyEnd, depth + 1, null); }
+        else if (type === 'mdat') { out.hasMdat = true; if (size <= hdr) out.errors.push('mdat khaali'); }
+        else if (type === 'mvhd') {
+          var ver = u8[body];
+          var ts = ver === 1 ? dv.getUint32(body + 20) : dv.getUint32(body + 12);
+          var dur = ver === 1 ? Number(dv.getBigUint64(body + 24)) : dv.getUint32(body + 16);
+          if (ts > 0) out.duration = dur / ts;
+        } else if (type === 'trak') { var tr = { handler: '', width: 0, height: 0, duration: null, samples: 0, fps: null }; out.tracks.push(tr); walk(body, bodyEnd, depth + 1, tr); }
+        else if (type === 'mdia' || type === 'minf' || type === 'stbl') walk(body, bodyEnd, depth + 1, track);
+        else if (type === 'hdlr' && track) track.handler = typeAt(body + 8);
+        else if (type === 'tkhd' && track) {
+          track.width = dv.getUint32(bodyEnd - 8) / 65536; track.height = dv.getUint32(bodyEnd - 4) / 65536;
+        } else if (type === 'mdhd' && track) {
+          var v2 = u8[body];
+          var ts2 = v2 === 1 ? dv.getUint32(body + 20) : dv.getUint32(body + 12);
+          var dur2 = v2 === 1 ? Number(dv.getBigUint64(body + 24)) : dv.getUint32(body + 16);
+          if (ts2 > 0) { track.duration = dur2 / ts2; track.timescale = ts2; }
+        } else if (type === 'stts' && track) {
+          var count = dv.getUint32(body + 4), total = 0, ticks = 0;
+          for (var i = 0; i < count && body + 8 + i * 8 + 8 <= bodyEnd; i++) {
+            var c = dv.getUint32(body + 8 + i * 8), d = dv.getUint32(body + 12 + i * 8);
+            total += c; ticks += c * d;
+          }
+          track.samples = total;
+          if (track.timescale && ticks > 0) track.fps = total / (ticks / track.timescale);
+        }
+        if (size <= 0) break;
+        off += size;
+      }
+    }
+    try { walk(0, u8.length, 0, null); } catch (e) { out.errors.push('parse fail: ' + (e.message || e)); }
+    out.video = out.tracks.filter(function (t) { return t.handler === 'vide'; })[0] || null;
+    out.audio = out.tracks.filter(function (t) { return t.handler === 'soun'; })[0] || null;
+    if (!out.hasFtyp) out.errors.push('ftyp nahi — MP4 nahi lagta');
+    if (!out.hasMoov) out.errors.push('moov nahi — file adhoori/corrupt');
+    if (!out.hasMdat) out.errors.push('mdat nahi — video data nahi');
+    if (!out.video) out.errors.push('video stream nahi mila');
+    out.ok = out.hasFtyp && out.hasMoov && out.hasMdat && !!out.video && !out.errors.length;
+    return out;
+  }
+
+  /* ---------- category judges ---------- */
+  function judgeLyrics(input, probs) {
+    var words = input.words || [], dur = input.duration || 0;
+    if (!words.length) {
+      probs.push(problem('lyrics', 'critical', 0, 'Lyrics words hi nahi mile — video me writing nahi aayegi', 'Lyrics daalo / gaana dobara select karo, phir judge re-run karo', 'rebuild'));
+      return catResult('lyrics', 0, true, '0 words schedule me', probs);
+    }
+    var score = 25, notes = [];
+    var src = input.timingSource || 'unknown';
+    // Timing source honesty: even/unknown = asal sync measure nahi hua.
+    if (src === 'even') { score -= 8; probs.push(problem('lyrics', 'major', words[0].start, 'Timing barabar (even) baanti gayi hai — gaane se asal sync measure nahi hua', 'Synced lyrics ya Whisper sync lagao, phir re-run karo', null)); }
+    else if (src === 'unknown') { score -= 5; probs.push(problem('lyrics', 'minor', null, 'Timing source pakka nahi — sync confidence kam hai', 'Synced/Whisper timing se dobara banao', null)); }
+    else notes.push('timing source: ' + src);
+    // monotonic / overlap / bahar
+    var bad = 0, firstBad = null;
+    for (var i = 0; i < words.length; i++) {
+      var w = words[i];
+      if (!(w.end > w.start) || w.start < -0.01 || (dur && w.start > dur + 0.01)) { bad++; if (firstBad == null) firstBad = w.start; }
+      if (i && w.start < words[i - 1].start - 0.001) { bad++; if (firstBad == null) firstBad = w.start; }
+    }
+    if (bad) { score -= Math.min(8, bad * 2); probs.push(problem('lyrics', 'major', firstBad, bad + ' words ka time ulta/bahar hai', 'Timing dobara sync karke rebuild karo', 'rebuild')); }
+    // gaps: lambe khaali hisse jahan writing ruki rahegi
+    var gaps = [];
+    for (var j = 1; j < words.length; j++) {
+      var gap = words[j].start - words[j - 1].end;
+      if (gap > 4) gaps.push({ at: words[j - 1].end, gap: gap });
+    }
+    if (gaps.length) {
+      score -= Math.min(5, gaps.length * 1.5);
+      gaps.slice(0, 3).forEach(function (g) {
+        probs.push(problem('lyrics', 'minor', g.at, fmtT(g.at) + ' ke baad ' + g.gap.toFixed(1) + 's tak koi lyric nahi (pause ho sakta hai)', 'Agar gaana chal raha hai toh lyrics/timing check karo', null));
+      });
+    }
+    // audio energy se early/late andaza: word windows me awaaz hai ya nahi.
+    // Ye measured hai par vocal-specific nahi — evidence me saaf likha hai.
+    var au = input.audio;
+    if (au && au.windows && au.windows.length && au.rms > 0.01) {
+      var quietWords = 0, checked = 0, firstQuiet = null;
+      words.forEach(function (w) {
+        var win = au.windows[Math.floor(w.start / 0.25)];
+        if (!win) return; checked++;
+        if (win.rms < au.rms * 0.12) { quietWords++; if (firstQuiet == null) firstQuiet = w.start; }
+      });
+      var ratio = checked ? quietWords / checked : 0;
+      notes.push('audio-energy check: ' + checked + ' words, ' + Math.round(ratio * 100) + '% khaamosh hisse me (vocal-specific nahi)');
+      if (ratio > 0.45) { score -= 7; probs.push(problem('lyrics', 'major', firstQuiet, 'Bahut se words khaamosh audio par aa rahe hain — lyrics aage/peeche ho sakte hain', 'Segment/timing dobara sync karo; lyric delay badalna ho toh approval se', 'lyric-delay')); }
+      else if (ratio > 0.28) { score -= 3.5; probs.push(problem('lyrics', 'minor', firstQuiet, 'Kuch words khaamosh hisse par hain — sync thoda off ho sakta hai', 'Preview sun ke confirm karo', null)); }
+    } else notes.push('audio-energy sync check nahi hua (audio data nahi)');
+    if (input.expectedWordCount && words.length < input.expectedWordCount * 0.7) {
+      score -= 5; probs.push(problem('lyrics', 'major', null, 'Expected ' + input.expectedWordCount + ' words me se sirf ' + words.length + ' schedule me hain — lyrics missing lagte hain', 'Lyrics segment dobara select karo', 'rebuild'));
+    }
+    return catResult('lyrics', score, true, words.length + ' words, ' + notes.join('; '), probs);
+  }
+
+  function judgeAudio(input, probs) {
+    var au = input.audio, required = input.audioRequired !== false;
+    if (!au || !au.present) {
+      if (required) probs.push(problem('audio', 'critical', 0, 'Audio hi nahi hai — silent video download hoga', 'Gaana audio aane do / mp3 chuno, phir export karo', 'rebuild'));
+      else probs.push(problem('audio', 'minor', null, 'Audio band rakha gaya hai (user choice)', 'Awaaz chahiye toh audio on karo', null));
+      return catResult('audio', required ? 0 : 9, true, 'audio present nahi', probs);
+    }
+    var score = 15, dur = input.duration || 0;
+    if (dur && au.duration && Math.abs(au.duration - dur) > Math.max(1.5, dur * 0.08)) {
+      score -= 5; probs.push(problem('audio', 'major', null, 'Audio duration ' + au.duration.toFixed(1) + 's, video ' + dur.toFixed(1) + 's — match nahi', 'Segment dobara select karke export karo', 'rebuild'));
+    }
+    if (au.rms < 0.004) { score -= 12; probs.push(problem('audio', 'critical', 0, 'Audio lagbhag khaamosh hai (RMS ' + au.rms.toFixed(4) + ')', 'Sahi gaana audio select karo', 'rebuild')); }
+    else if (au.rms < 0.02) { score -= 4; probs.push(problem('audio', 'minor', null, 'Audio bahut dheema hai', 'Export gain badhakar dobara banao (approval se)', 'gain-up')); }
+    if (au.peak >= 0.999 || au.clipRatio > 0.001) {
+      score -= au.clipRatio > 0.01 ? 6 : 3;
+      var at = au.clipRanges && au.clipRanges[0] ? au.clipRanges[0].from : null;
+      probs.push(problem('audio', 'major', at, 'Audio clipping/distortion ' + (at != null ? fmtT(at) + ' par' : '') + ' (peak ' + au.peak.toFixed(2) + ')', 'Gain kam karke dobara export karo (approval se)', 'gain-down'));
+    }
+    // beech me lambi khaamoshi = interruption (shuru/aakhir ki fade chhod kar)
+    (au.silenceRanges || []).forEach(function (r) {
+      var len = r.to - r.from, mid = r.from > 1 && (!dur || r.to < dur - 1);
+      if (len >= 2 && mid) { score -= Math.min(5, len); probs.push(problem('audio', 'major', r.from, fmtT(r.from) + '–' + fmtT(r.to) + ' audio khaamosh hai (interruption/pause)', 'Gaana hissa check karo, doosra segment chuno', null)); }
+    });
+    return catResult('audio', score, true, 'RMS ' + au.rms.toFixed(3) + ', peak ' + au.peak.toFixed(2) + ', ' + (au.windows ? au.windows.length : 0) + ' windows measured', probs);
+  }
+
+  function judgeVisual(input, probs) {
+    var frames = input.frames || [], layout = input.layout || {};
+    if (!frames.length) {
+      probs.push(problem('visual', 'minor', null, 'Frame sample inspect nahi hua — visual pass claim nahi hoga', 'Judge re-run karo (preview frames sample honge)', 'rerun'));
+      return catResult('visual', 7.5, false, 'frame sample nahi mila', probs, true);
+    }
+    var score = 15;
+    var meanAvg = frames.reduce(function (s, f) { return s + f.mean; }, 0) / frames.length;
+    var stdAvg = frames.reduce(function (s, f) { return s + f.std; }, 0) / frames.length;
+    if (meanAvg < 0.08) { score -= 6; probs.push(problem('visual', 'major', frames[0].t, 'Frames bahut dark hain — text padhna mushkil hoga', 'Halka filter/look badlo (manual choice jeetegi)', null)); }
+    if (stdAvg < 0.05) { score -= 5; probs.push(problem('visual', 'major', frames[0].t, 'Frame contrast bahut kam hai — writing ghul sakti hai', 'Doosra look try karo', null)); }
+    if (layout.overflowLines > 0) { score -= Math.min(5, layout.overflowLines); probs.push(problem('visual', 'major', null, layout.overflowLines + ' lines screen se bahar/overflow lagti hain', 'Chhoti lines / doosra layout chuno', null)); }
+    if (layout.longLines > 0) { score -= Math.min(3, layout.longLines * 0.5); probs.push(problem('visual', 'minor', null, layout.longLines + ' bahut lambi lines hain — readability kam', 'Lyrics lines chhoti karo', null)); }
+    if (layout.minFontPx && layout.minFontPx < 18) { score -= 3; probs.push(problem('visual', 'minor', null, 'Text size chhota hai (' + layout.minFontPx + 'px)', 'Desktop layout / bada font rakho', null)); }
+    // Subjective hissa alag: measured contrast/brightness hi score hai,
+    // "sundar hai ya nahi" judge claim nahi karta.
+    return catResult('visual', score, true, frames.length + ' frames measured, mean ' + meanAvg.toFixed(2) + ', contrast(std) ' + stdAvg.toFixed(2) + ' — sundarta subjective hai, measured nahi', probs, true);
+  }
+
+  function judgeSmoothness(input, probs) {
+    var frames = input.frames || [], fps = input.fps || 30, dur = input.duration || 0;
+    var exp = input.exportInfo || {};
+    var score = 15, inspected = false, ev = [];
+    if (exp.mp4 && exp.mp4.video && exp.mp4.video.fps) {
+      inspected = true; ev.push('export fps ' + exp.mp4.video.fps.toFixed(1));
+      if (Math.abs(exp.mp4.video.fps - fps) > 2) { score -= 5; probs.push(problem('smoothness', 'major', null, 'Export fps ' + exp.mp4.video.fps.toFixed(1) + ', expected ' + fps, 'Dobara export karo', 'reexport')); }
+      var expFrames = Math.round(dur * fps);
+      if (exp.mp4.video.samples && Math.abs(exp.mp4.video.samples - expFrames) > Math.max(3, expFrames * 0.02)) {
+        score -= 5; probs.push(problem('smoothness', 'major', null, 'Export frames ' + exp.mp4.video.samples + ', expected ~' + expFrames, 'Dobara export karo', 'reexport'));
+      }
+    }
+    if (frames.length >= 3) {
+      inspected = true;
+      var black = frames.filter(function (f) { return f.black; });
+      if (black.length === frames.length) { score = 0; probs.push(problem('smoothness', 'critical', black[0].t, 'Saare sample frames kaale hain — render fail lagta hai', 'Dobara export karo, look badal ke try karo', 'reexport')); }
+      else if (black.length) { score -= Math.min(8, black.length * 3); probs.push(problem('smoothness', 'major', black[0].t, black.length + ' black frame(s), pehla ' + fmtT(black[0].t) + ' par', 'Dobara export karo', 'reexport')); }
+      var frozen = 0, firstFrozen = null;
+      for (var i = 1; i < frames.length; i++) {
+        if (frames[i].hash != null && frames[i].hash === frames[i - 1].hash && frames[i].t - frames[i - 1].t >= 1) { frozen++; if (firstFrozen == null) firstFrozen = frames[i - 1].t; }
+      }
+      // Typing video me line hold par frame same reh sakta hai — isliye
+      // frozen sirf tab bada issue jab zyada tar samples same hon.
+      if (frozen >= Math.max(2, frames.length * 0.6)) { score -= 7; probs.push(problem('smoothness', 'major', firstFrozen, 'Video ' + fmtT(firstFrozen) + ' se frozen lagta hai (samples same)', 'Dobara export karo', 'reexport')); }
+      else if (frozen) ev.push(frozen + ' same-frame sample (line hold ho sakta hai)');
+      ev.push(frames.length + ' frame samples');
+    }
+    if (!inspected) {
+      probs.push(problem('smoothness', 'minor', null, 'Frame/fps inspect nahi hua', 'Export ke baad judge re-run karo', 'rerun'));
+      return catResult('smoothness', 7.5, false, 'inspect nahi hua', probs);
+    }
+    return catResult('smoothness', score, true, ev.join('; '), probs);
+  }
+
+  function judgeText(input, probs) {
+    var text = input.text || {}, words = input.words || [];
+    if (!words.length && !text.expected) {
+      probs.push(problem('text', 'critical', null, 'Text hi nahi hai', 'Lyrics daalo', 'rebuild'));
+      return catResult('text', 0, true, 'koi text nahi', probs);
+    }
+    var score = 10, ev = [];
+    if (text.expected != null && text.rendered != null) {
+      var ratio = text.expected ? text.rendered / text.expected : 1;
+      ev.push('rendered ' + text.rendered + '/' + text.expected + ' words');
+      if (ratio < 0.8) { score -= 6; probs.push(problem('text', 'major', null, 'Sirf ' + Math.round(ratio * 100) + '% lyric words video me aaye — text missing hai', 'Segment/lyrics dobara select karo', 'rebuild')); }
+      else if (ratio < 0.95) { score -= 2.5; probs.push(problem('text', 'minor', null, Math.round((1 - ratio) * 100) + '% words missing lagte hain', 'Lyrics check karo', null)); }
+    }
+    if (text.uncertain > 0) { score -= Math.min(4, text.uncertain); probs.push(problem('text', 'minor', text.uncertainAt, text.uncertain + ' uncertain word(s) ------- dikhenge (spelling pakki nahi)', 'Lyrics box me woh word theek karke rebuild karo', null)); }
+    if (text.garbled > 0) { score -= Math.min(5, text.garbled * 1.5); probs.push(problem('text', 'major', text.garbledAt, text.garbled + ' garbled word(s) lage', 'Spelling check karke rebuild karo', null)); }
+    if (!ev.length) ev.push(words.length + ' scheduled words');
+    return catResult('text', score, true, ev.join('; '), probs);
+  }
+
+  function judgeTransitions(input, probs) {
+    var frames = input.frames || [];
+    if (frames.length < 3) {
+      probs.push(problem('transitions', 'minor', null, 'Transition inspect ke liye frame samples kam hain', 'Export ke baad judge re-run karo', 'rerun'));
+      return catResult('transitions', 5, false, 'samples kam', probs);
+    }
+    var score = 10, jumps = 0, firstJump = null, flicker = 0;
+    for (var i = 1; i < frames.length; i++) {
+      var dMean = Math.abs(frames[i].mean - frames[i - 1].mean);
+      var dStd = Math.abs(frames[i].std - frames[i - 1].std);
+      if (dMean > 0.45 || dStd > 0.4) { jumps++; if (firstJump == null) firstJump = frames[i].t; }
+      if (i > 1 && Math.sign(frames[i].mean - frames[i - 1].mean) !== Math.sign(frames[i - 1].mean - frames[i - 2].mean) &&
+          Math.abs(frames[i].mean - frames[i - 1].mean) > 0.25) flicker++;
+    }
+    if (jumps) { score -= Math.min(6, jumps * 2); probs.push(problem('transitions', 'major', firstJump, fmtT(firstJump) + ' par abrupt brightness jump (cut/flicker ho sakta hai)', 'Effect/filter halka karo ya dobara export karo', 'reexport')); }
+    if (flicker >= 2) { score -= 3; probs.push(problem('transitions', 'minor', null, 'Brightness flicker jaisa pattern mila', 'Strobe jaisa effect band karke dekho', null)); }
+    return catResult('transitions', score, true, frames.length + ' samples, ' + jumps + ' bade jump(s) measured', probs);
+  }
+
+  function judgeExport(input, probs) {
+    var exp = input.exportInfo || {};
+    if (!exp.blobSize && !exp.mp4 && !exp.probe) {
+      probs.push(problem('export', 'minor', null, 'Export file abhi bani nahi — integrity export ke baad check hogi', 'Video banao, judge download se pehle dobara check karega', null));
+      return catResult('export', 5, false, 'export se pehle ka provisional check', probs);
+    }
+    var score = 10, ev = [];
+    if (!(exp.blobSize > 1024)) { score = 0; probs.push(problem('export', 'critical', null, 'Export file khaali/bahut chhoti hai (' + (exp.blobSize || 0) + ' bytes)', 'Dobara export karo', 'reexport')); }
+    else ev.push((exp.blobSize / 1048576).toFixed(2) + ' MB');
+    if (exp.type && !/mp4|mpeg/i.test(exp.type)) { score -= 3; probs.push(problem('export', 'major', null, 'File type MP4 nahi lagta: ' + exp.type, 'Dobara export karo', 'reexport')); }
+    var mp4 = exp.mp4;
+    if (mp4) {
+      ev.push('boxes ftyp=' + mp4.hasFtyp + ' moov=' + mp4.hasMoov + ' mdat=' + mp4.hasMdat);
+      (mp4.errors || []).forEach(function (e) {
+        score -= 4; probs.push(problem('export', 'critical', null, 'MP4 integrity: ' + e, 'Dobara export karo', 'reexport'));
+      });
+      var dur = input.duration || 0;
+      if (mp4.duration && dur && Math.abs(mp4.duration - dur) > Math.max(1.5, dur * 0.08)) {
+        score -= 6; probs.push(problem('export', 'critical', null, 'Export duration ' + mp4.duration.toFixed(1) + 's, expected ' + dur.toFixed(1) + 's — bada mismatch', 'Dobara export karo', 'reexport'));
+      }
+      if (input.audioRequired !== false && mp4.hasMoov && !mp4.audio) {
+        score -= 6; probs.push(problem('export', 'critical', null, 'Export me audio stream hi nahi hai', 'Audio ke saath dobara export karo', 'reexport'));
+      }
+      if (mp4.video && input.width && mp4.video.width && Math.abs(mp4.video.width - input.width) > 2) {
+        score -= 3; probs.push(problem('export', 'major', null, 'Export width ' + mp4.video.width + ', expected ' + input.width, 'Quality dobara select karke export karo', 'reexport'));
+      }
+      if (mp4.video && mp4.audio && mp4.video.duration && mp4.audio.duration &&
+          Math.abs(mp4.video.duration - mp4.audio.duration) > 1.5) {
+        score -= 4; probs.push(problem('export', 'major', null, 'Audio/video stream duration match nahi (' + mp4.audio.duration.toFixed(1) + 's vs ' + mp4.video.duration.toFixed(1) + 's)', 'Dobara export karo', 'reexport'));
+      }
+    }
+    var probe = exp.probe;
+    if (probe) {
+      if (probe.playable) ev.push('video element probe: playable ' + probe.videoWidth + 'x' + probe.videoHeight + ', ' + (probe.duration || 0).toFixed(1) + 's');
+      else { score -= 6; probs.push(problem('export', 'critical', null, 'Export file browser me play/probe nahi hui — corrupt ho sakti hai', 'Dobara export karo', 'reexport')); }
+    } else if (mp4) ev.push('probe nahi hua, sirf box parse measured hai');
+    return catResult('export', score, true, ev.join('; '), probs);
+  }
+
+  /* ---------- main judge ---------- */
+  function judge(input) {
+    input = input || {};
+    var probs = [];
+    var cats = [
+      judgeLyrics(input, probs), judgeAudio(input, probs), judgeVisual(input, probs),
+      judgeSmoothness(input, probs), judgeText(input, probs),
+      judgeTransitions(input, probs), judgeExport(input, probs)
+    ];
+    var total = cats.reduce(function (s, c) { return s + c.score; }, 0);
+    var notInspected = cats.filter(function (c) { return !c.inspected; }).map(function (c) { return c.key; });
+    var capped = false;
+    if (notInspected.length && total > 84) { total = 84; capped = true; } // bina inspect Excellent/Ready claim nahi
+    total = round1(clamp(total, 0, 100));
+    var critical = probs.filter(function (p) { return p.severity === 'critical'; });
+    var decision, canDownload;
+    if (critical.length) { decision = 'BLOCKED — critical technical failure'; canDownload = false; }
+    else if (total >= 95) { decision = 'Excellent'; canDownload = true; }
+    else if (total >= 85) { decision = 'Ready to download'; canDownload = true; }
+    else if (total >= 70) { decision = 'Improvements recommended'; canDownload = true; }
+    else { decision = 'Not ready'; canDownload = false; }
+    // Not-ready par bhi user override de sakta hai (critical par nahi) —
+    // app warning ke saath poochhega, chupchaap download nahi hoga.
+    var fixes = [];
+    probs.forEach(function (p) {
+      if (p.fix && !fixes.some(function (f) { return f.fix === p.fix; })) {
+        fixes.push({ fix: p.fix, action: p.action, severity: p.severity, category: p.category,
+          safeAuto: ['reexport', 'gain-down', 'gain-up', 'rebuild'].indexOf(p.action) >= 0,
+          needsApproval: true });
+      }
+    });
+    return {
+      agent: 'CIPHER Quality Judge', version: '93', at: new Date().toISOString(),
+      phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
+      total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
+      critical: critical, decision: decision, canDownload: canDownload,
+      overrideAllowed: !critical.length && !canDownload,
+      notInspected: notInspected, cappedForUninspected: capped,
+      honesty: 'Score measured checks par hai; visual sundarta subjective hai. Jo inspect nahi hua (' +
+        (notInspected.join(', ') || 'kuch nahi') + ') woh pass claim nahi hua. ' +
+        'Heard vocal sync browser measure nahi kar sakta — lyrics score timing source + schedule + audio-energy par hai.',
+      evidence: cats.map(function (c) { return c.label + ': ' + c.score + '/' + c.max + ' — ' + c.evidence; })
+    };
+  }
+
+  function reportText(r) {
+    var lines = ['⚖️ CIPHER Quality Judge: ' + r.total + '/100 — ' + r.decision];
+    r.categories.forEach(function (c) {
+      lines.push('• ' + c.label + ': ' + c.score + '/' + c.max + (c.inspected ? '' : ' (inspect nahi hua)'));
+    });
+    if (r.problems.length) {
+      lines.push('Problems:');
+      r.problems.forEach(function (p) {
+        lines.push('- [' + p.severity + '] ' + (p.atLabel ? p.atLabel + ' ' : '') + p.what + (p.fix ? ' → ' + p.fix : ''));
+      });
+    } else lines.push('Koi problem nahi mila measured checks me.');
+    lines.push(r.honesty);
+    return lines.join('\n');
+  }
+
+  var api = { WEIGHTS: WEIGHTS, LABELS: LABELS, judge: judge, reportText: reportText,
+    analyzeAudioSamples: analyzeAudioSamples, analyzeFramePixels: analyzeFramePixels,
+    parseMp4: parseMp4, fmtT: fmtT };
+  root.LCVQualityJudge = api;
+  if (typeof module !== 'undefined' && module.exports) module.exports = api;
+})(typeof window !== 'undefined' ? window : globalThis);

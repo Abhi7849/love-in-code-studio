@@ -725,3 +725,29 @@ Static GitHub Pages par jo sach me possible hai, wahi laga hai:
 - **v90 Architecture + CIPHER CORE V2:** `architecture.js` backend registry (5 groups/21 components, status live/partial honest), central task manager (id/desc/priority/status IDLE..WAITING_FOR_APPROVAL/resources/agent/start/complete/verification, dedupe/cancel/retry2/budget20/cache), permission levels READ-ONLY/SUGGEST/SANDBOX/APPROVAL/APPLY (delete/push/publish/install/keys/destructive/merge/send/pay approval bina auto nahi), 10 agents mapped existing files se, repo vetting checklist, video style recommendations, 11-step self-improvement pipeline + sandboxCompare (merge WAITING_FOR_APPROVAL, static site khud push nahi kar sakti), project memory lcv_project_memory_v1 (8 sections, redact, export/delete panel), daily report once/day app-open par, recovery snapshot whitelist (keys kabhi nahi), resource tier suggestion (manual jeetega), API budget cache-first. UI: #cipherstatus AI READY/ANALYSING/WAITING/CHECK + Advanced collapsed #cipherpanel. Docs: CIPHER_CORE_V2_ARCHITECTURE.md IMPLEMENTATION.md SECURITY.md TEST_REPORT.md CHANGELOG.md. Badge APP_VERSION='90'.
 - **v91 premium 3D UI:** `ui3d.js` visual layer only (logic untouched) — hero canvas particles/parallax, 3D logo CSS, CIPHER orb `#cipherorb[data-state]` mapCipherStatus(#cipherstatus text + expbox/result/errorlog) states IDLE/THINKING/RESEARCHING/PROCESSING/TESTING/COMPLETED/ERROR, 6 `.card3d` anchors existing sections (#s2/#s5/#s3/#advancedbox), music viz #wave canvas waveform columns playhead ke aas-paas (barsFromColumns, beat energy orb scale), tilt/magnetic/cursor sirf fine-pointer, scroll reveal, preview hold before/after (#fxoverlay opacity), FPS tier high/low/off particleCount adaptive, reduced-motion/saveData/weak/hidden par band-halka, dispose(). CSS studio.css v91 section, mobile 2-col cards no overflow. Badge APP_VERSION='91'.
 - **v92 CIPHER V3 consolidation:** `architecture.js` createOrchestrator = EK background scheduler (15s tick, sirf app open/foreground, hidden band). `bg-engine.js`/`bg-skills.js` sirf producer definitions `window.__lcvBgProducers` me dete hain — apna setInterval/fetch/queue nahi, manual Romanize/fxparticles force band (sirf report). Quality producer asal export `LCVCipher.analyseAudioBuffer` check karta hai (purana `analyse` galat tha). Unified error log `__lcvRecordError`/`recordError` dedupe+count+redact; app logError wahi likhta hai. Update: banner sirf version.json remote>APP_VERSION par, SW updatefound blind banner nahi, periodic check orchestrator producer (5min), app sirf pehla+manual. Auto Improve health signature-guarded refresh (audio/lyrics/timing/errors badle toh report fresh, stale 'audio nahi aaya' band), orchestrator health-refresh producer 15s. Strong verification: verifyResult ko ok:true + non-empty evidence/checks chahiye, warna FAILED/not-run. Permission classifier word/phrase-based (sender/publisher approval nahi, keys-count read-only, expose/delete keys approval). Producer tasks cost 0, budget sirf asal kaam par. Badge APP_VERSION='92'. Remaining 95+ phases: V93 task graph, V94 QA/Bug Hunter, V95 security/API budget, V96 music/lyrics confidence, V97 video/perf, V98 memory/recovery, V99 UI/docs, V100 verification freeze.
+
+## v93 — CIPHER Quality Judge Agent (download se pehle final check)
+- `quality-judge.js` (`LCVQualityJudge`): Creative Director + Final
+  Export Judge. Score 100 = Lyrics sync 25, Audio 15, Visual 15,
+  Smoothness 15, Text 10, Transitions 10, Export integrity 10.
+  95–100 Excellent, 85–94 Ready, 70–84 Improvements, <70 Not ready,
+  critical technical failure = download BLOCK (score chahe jo ho).
+- Pre-export: project schedule/timing source, asal audio buffer
+  windows (silence/clipping/interruption/duration), stage frame
+  samples (black/frozen/contrast), text rendered/missing/uncertain.
+  Post-export: asal MP4 bytes box-parse (ftyp/moov/mdat, vide/soun
+  streams, duration, fps, resolution, AV duration match) + video
+  element probe/frame samples — download uske baad hi khulta hai.
+- Report export area me compact: total, category scores, problems
+  exact timestamps ke saath, recommended fixes, final decision.
+  Fix sirf suggest hota hai; apply sirf user ke "Approve fix" click
+  par (gain kam/zyada, rebuild, re-export — export copy par, original
+  safe). Not-ready (non-critical) par user override de sakta hai,
+  critical par override nahi. Judge re-run button bhi hai.
+- Honesty: jo inspect nahi hua woh pass nahi — category
+  not-inspected, aadhe se zyada points nahi, total cap 84. Visual
+  sundarta subjective hai, measured contrast/brightness se alag
+  likha hai. Heard vocal sync browser measure nahi kar sakta —
+  lyrics score timing source + schedule + audio-energy par hai.
+- CIPHER architecture task manager me judge evidence record hota
+  hai (duplicate manager nahi). Frontend simple, saved keys safe.

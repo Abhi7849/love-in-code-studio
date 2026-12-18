@@ -323,6 +323,15 @@ input[type=range]:disabled{opacity:.35;cursor:not-allowed}
 #outv{display:block;width:100%;max-width:306px;margin:0 auto 10px;border-radius:14px;background:#000;
   border:1px solid var(--line)}
 #resmsg:empty{display:none}
+#judgereport{margin-top:12px;padding:12px;border:1px solid var(--line);border-radius:14px;background:rgba(20,24,40,.55);font-size:12px;line-height:1.55}
+#judgereport .judge-head{display:flex;justify-content:space-between;gap:10px;align-items:baseline}
+#judgereport .judge-score{font:800 22px var(--mono)}
+#judgereport .judge-cats{display:grid;grid-template-columns:1fr 1fr;gap:2px 12px;margin:8px 0;color:var(--dim)}
+#judgereport ul{margin:6px 0;padding-left:18px}
+#judgereport .judge-actions{display:flex;flex-wrap:wrap;gap:7px;margin-top:9px}
+#judgereport .judge-actions .btn{min-height:36px;padding:7px 11px;font-size:12px}
+#judgereport .judge-honest{color:var(--faint);font-size:11px;margin-top:8px}
+@media(max-width:560px){#judgereport .judge-cats{grid-template-columns:1fr}}
 
 /* tap overlay */
 #tap{position:fixed;inset:0;z-index:60;display:none;flex-direction:column;padding:
