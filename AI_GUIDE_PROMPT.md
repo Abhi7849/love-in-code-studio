@@ -837,3 +837,9 @@ mat kheecho. Soft gaane par beat invent mat karo.
 
 ## v102
 Lyrics mismatch kabhi 92+ nahi; wrong song FAILED. Trending source+time/cache/refresh. Normal open recent audio, Play retry, Judge reason/auto.
+
+## v103
+- Boot par recent/trending gaana auto-load kabhi mat karo. `restoreLastSession()` sirf last selected exact restore karta hai (bina audio fetch); audio sirf Play/user select par, rating audio ke baad auto.
+- Audio sources: Invidious multi-host + dynamic discovery (api+cors only), Piped multi-host, health `lcv_audio_source_health_v103`, fail diag user ko dikhao. Ek video fail ho toh usi gaane ka dusra official/topic version try karo; iTunes 30s preview ko full audio mat bano (segment mismatch).
+- Editor grade/crop/transition `editorState` + `window.LCVEditorGrade` se preview/export same rakho; auto-edit presets gaana/lyrics/clip nahi badalte.
+- CIPHER execution log `lcv_cipher_exec_log_v103` redacted ring buffer hai; sirf asal task activity likho, fake log kabhi nahi.

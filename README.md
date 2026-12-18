@@ -668,3 +668,6 @@ fake nahi badhta, misaligned events par sach me kam aata hai.
 
 ## v102 Strict lyrics validation + fresh trending + normal-open audio
 Lyrics identity/timing/vocal-activity segment validation: wrong song FAILED, mismatch/unverified hard cap below 92, repair same-song refetch/realign. Trending Apple IN/US + iTunes Kannada/Hindi/Telugu/Tamil/English + YouTube Music, 6h cache, manual fresh refresh, source+timestamp, ISRC/title-artist dedupe, returning-trend label. Normal open recent song audio auto-load; Play audio retry/autoplay handling; Judge reason placeholder and auto rating after audio.
+
+## v103 Gaana auto-change band + audio multi-source + editor grade/crop/transition
+Open par last selected gaana exactly restore hota hai, apne aap dusra gaana nahi lagta aur audio Play dabane par hi aata hai. Audio kai Invidious/Piped sources + usi gaane ke dusre official version se try hota hai; source fail ho toh naam ke saath wajah dikhti hai. Editor me brightness/contrast/saturation, crop zoom/position, fade/slide/zoom transition aur ek-tap Auto Edit presets (Romantic/Sad/Attitude/Lo-fi/Cinematic) hain — preview aur export dono me. CIPHER agent execution log Advanced panel me dikhta hai.

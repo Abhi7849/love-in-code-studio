@@ -1,3 +1,9 @@
+# Test Report — v103 (local)
+
+`tools/v103_check.js` 34/34 PASS: version/assets, boot par recent auto-pick nahi + exact session restore, ensure-audio me recent fallback nahi, Invidious/Piped multi-host + discovery + health/diag, alternate official version fallback, Play wait + rating after audio, editor grade/crop/transition IDs + preview/export wiring, auto-edit 6 buttons/presets, undo grade, judge stale on grade, CIPHER log runtime queue/running/completed + persist + reload + redaction + panel UI, keys safe, bubble Off.
+Audio source asal diagnosis: chocolatemoo 403, Piped streams bot-block LOGIN_REQUIRED, darkness/leptons/kavin/projectsegfau band ya 502/521 — isliye multi-source + alternate version. Live browser me asal gaane par audio/rating publish ke baad verify hoga; sab source ek saath block hon toh audio nahi aayega aur wajah saaf dikhegi (mp3 raasta hamesha hai).
+Unverified: live v103, asal browser audio load, mobile device, heard sync, export grade/crop/transition asal MP4 par.
+
 # Test Report — v99 r-fix + emoji pack (local)
 
 `tools/v99_check.js` runtime smoke placeholder+report (r error nahi), emoji 12 categories/mood/licence/dedupe, screenshots PNG, version/assets/bubble Off/keys. Existing checks neeche.

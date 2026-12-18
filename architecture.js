@@ -115,6 +115,21 @@
     var budget = opts.budget != null ? opts.budget : 20;             // ek session me max auto tasks
     var tasks = [], byName = {}, spent = 0, running = false, cache = {};
     var listeners = [];
+    // v103 CIPHER execution logs: har agent task ka asal record
+    // (redacted, ring buffer 80, localStorage me bhi taaki reload
+    // ke baad panel me dikhe). Fake activity kabhi nahi likhte.
+    var execLog = [];
+    var LOG_KEY = 'lcv_cipher_exec_log_v103';
+    var logStorage = opts.storage || (typeof localStorage !== 'undefined' ? localStorage : null);
+    try { execLog = JSON.parse((logStorage && logStorage.getItem(LOG_KEY)) || '[]') || []; } catch (e) { execLog = []; }
+    function logExec(agent, what, status) {
+      var entry = { at: new Date(now()).toISOString(), agent: String(agent || 'CIPHER'),
+        what: redact(String(what || '')).slice(0, 180), status: status || 'info' };
+      execLog.push(entry); if (execLog.length > 80) execLog = execLog.slice(-80);
+      try { if (logStorage) logStorage.setItem(LOG_KEY, JSON.stringify(execLog)); } catch (e) {}
+      if (opts.onLog) { try { opts.onLog(entry); } catch (e) {} }
+      return entry;
+    }
     function emit(t) { listeners.forEach(function (fn) { try { fn(t); } catch (e) {} }); }
     function add(spec) {
       spec = spec || {};
@@ -133,6 +148,7 @@
       };
       if (!canAutoRun(t.action || t.name, t._approved) && t.permission === 'APPROVAL') t.status = 'WAITING_FOR_APPROVAL';
       tasks.push(t); if (spec.name) byName[spec.name] = t;
+      logExec(t.agent, 'queue: ' + t.name + ' [' + t.status + ']', 'queued');
       emit(t); return t;
     }
     function approve(id) {
@@ -160,16 +176,20 @@
         running = true;
         idle(function () {
           if (!isOpen() || t._cancelled) { running = false; return resolve({ ran: false, why: 'gate band/cancel' }); }
-          spent += t.cost; t.startedAt = now(); t.status = t.agent === 'Research Agent' ? 'RESEARCHING' : 'EXECUTING'; emit(t);
+          spent += t.cost; t.startedAt = now(); t.status = t.agent === 'Research Agent' ? 'RESEARCHING' : 'EXECUTING';
+          logExec(t.agent, 'start: ' + t.name, 'running'); emit(t);
           Promise.resolve().then(function () { return t._fn ? t._fn(t) : null; }).then(function (r) {
             t.status = 'VERIFYING'; emit(t);
             t.verification = verifyResult(r);
             t.result = r; t.status = t.verification.ok ? 'COMPLETED' : 'FAILED';
+            logExec(t.agent, t.status.toLowerCase() + ': ' + t.name + ' — ' + t.verification.why,
+              t.verification.ok ? 'completed' : 'failed');
             if (!t.verification.ok) t.error = t.verification.why;
             t.completedAt = now(); running = false; emit(t);
             resolve({ ran: true, task: publicTask(t) });
           }).catch(function (e) {
             t.error = redact(e && e.message || e);
+            logExec(t.agent, 'error: ' + t.name + ' — ' + t.error, 'failed');
             if (t.retries < maxRetries && !t._cancelled) { t.retries++; t.status = 'IDLE'; }
             else { t.status = 'FAILED'; t.completedAt = now(); }
             running = false; emit(t);
@@ -205,6 +225,8 @@
     return {
       add: add, approve: approve, cancel: cancel, runOnce: runOnce, verifyResult: verifyResult,
       list: function () { return tasks.map(publicTask); },
+      executionLog: function () { return execLog.slice(); },
+      logExec: logExec,
       onChange: function (fn) { listeners.push(fn); },
       cacheGet: function (k) { var c = cache[k]; return c && (now() - c.at < (c.ttl || 60000)) ? c.value : undefined; },
       cacheSet: function (k, v, ttl) { cache[k] = { value: v, at: now(), ttl: ttl }; },
@@ -600,6 +622,7 @@
         d.id = 'cipherpanel'; d.className = 'simple-more';
         d.innerHTML = '<summary>🧠 CIPHER CORE (backend status)</summary>' +
           '<p class="hint" id="cipherreport">Report load ho raha hai…</p>' +
+          '<div class="error-log" id="cipherexeclog" style="white-space:pre-wrap;max-height:180px;overflow:auto">Agent execution log load ho raha hai…</div>' +
           '<p class="hint"><button type="button" id="cipherexport">Project memory export</button> ' +
           '<button type="button" id="ciphermemoryclear">Memory saaf karo</button></p>';
         host.appendChild(d);
@@ -622,7 +645,17 @@
           if (rep) rep.textContent = 'Project memory saaf ho gayi. Saved API keys ko haath nahi laga.';
         });
       }
-      window.__lcvCipher = { tasks: tm, memory: memory, gate: gate, orchestrator: orch };
+      function renderExecLog() {
+        var el = document.getElementById('cipherexeclog'); if (!el) return;
+        var logs = tm.executionLog().slice(-20);
+        el.textContent = logs.length ? logs.map(function (l) {
+          return l.at.slice(11, 19) + ' [' + l.status + '] ' + l.agent + ': ' + l.what;
+        }).join('\n') : 'Abhi koi agent task nahi chala — jo chalega wahi yahan dikhega.';
+      }
+      window.__lcvCipherLog = function (agent, what) { tm.logExec(agent, what, 'info'); renderExecLog(); };
+      tm.onChange(renderExecLog);
+      window.__lcvCipher = { tasks: tm, memory: memory, gate: gate, orchestrator: orch,
+        executionLog: tm.executionLog, logExec: tm.logExec, renderExecLog: renderExecLog };
       gate.onOpen(boot);
     } catch (e) { /* backend kabhi UI nahi rokega */ }
   }

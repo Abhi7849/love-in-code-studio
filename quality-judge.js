@@ -810,7 +810,7 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '102', appVersion: input.appVersion || '102', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
+      agent: 'CIPHER Quality Judge', version: '103', appVersion: input.appVersion || '102', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       ratings: { editing: editing.total, audioVideoSync: syncTotal, overall: total },
@@ -861,7 +861,7 @@
     return plan;
   }
   function reportText(r) {
-    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '102') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
+    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '103') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
     if (r.ratings) lines.push('Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · Audio-Video Sync: ' + r.ratings.audioVideoSync + '/100 · Overall: ' + r.ratings.overall + '/100');
     if (r.previousRating) lines.push('Previous ' + r.previousRating.total + '/100 → New ' + r.total + '/100 (' + (r.ratingChange >= 0 ? '+' : '') + r.ratingChange + ')');
     if (r.strengths && r.strengths.length) lines.push('Strengths: ' + r.strengths.map(function (x) { return x.label + ' ' + x.score + '/' + x.max; }).join(' · '));
@@ -888,7 +888,7 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '102', appVersion: '102', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
+    return { agent: 'CIPHER Quality Judge', version: '103', appVersion: '103', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
       phase: phase || 'pre-export', total: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,

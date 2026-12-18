@@ -63,9 +63,24 @@
     ctx.fillStyle = bg; ctx.fillRect(0, 0, W, H);
     // CIPHER CORE visual filter (export canvas only, original stage safe)
     const vf = (typeof root !== 'undefined' && root.LCVFilters) ? root.LCVFilters.getCurrent() : null; // v85 auto filter, preview jaisa hi export me
-    try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)' + (vf && vf.css !== 'none' ? ' ' + vf.css : '') + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {}
-    ctx.drawImage(img, 0, 0, ctx.canvas.width, ctx.canvas.height);
-    try { ctx.filter = 'none'; } catch (e) {}
+    // v103 editor grade/crop/transition — preview jaisa hi export me
+    const eg = (typeof root !== 'undefined' && root.LCVEditorGrade) || null;
+    try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)' + (eg && eg.css ? ' ' + eg.css : '') + (vf && vf.css !== 'none' ? ' ' + vf.css : '') + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {}
+    const iw = img.naturalWidth || ctx.canvas.width, ih = img.naturalHeight || ctx.canvas.height;
+    const zoom = eg && eg.cropZoom > 1 ? eg.cropZoom : 1;
+    let alpha = 1, slideX = 0, tZoom = 1;
+    if (eg && eg.transition && eg.transition !== 'none' && eg.duration > 0) {
+      const td = Math.max(0.05, eg.transitionDur || 0.6), tt = t || 0;
+      alpha = Math.max(0, Math.min(1, tt / td, (eg.duration - tt) / td));
+      if (eg.transition === 'slide') { slideX = (1 - alpha) * ctx.canvas.width * 0.06; alpha = 1; }
+      else if (eg.transition === 'zoom') { tZoom = 0.94 + 0.06 * alpha; alpha = 0.35 + 0.65 * alpha; }
+    }
+    const sw = iw / (zoom * tZoom), sh = ih / (zoom * tZoom);
+    const sx = (iw - sw) * (eg ? (eg.cropX == null ? 0.5 : eg.cropX) : 0.5);
+    const sy = (ih - sh) * (eg ? (eg.cropY == null ? 0.5 : eg.cropY) : 0.5);
+    try { ctx.globalAlpha = alpha; } catch (e) {}
+    ctx.drawImage(img, sx, sy, sw, sh, slideX, 0, ctx.canvas.width, ctx.canvas.height);
+    try { ctx.globalAlpha = 1; ctx.filter = 'none'; } catch (e) {}
     if (vf && root.LCVFilters) root.LCVFilters.drawOverlay(ctx, W, H, vf, t || 0, img);
   }
   // CIPHER CORE: ek chhoti sample frame se analyse, sirf zaroorat par filter.

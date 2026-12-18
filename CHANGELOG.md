@@ -1,5 +1,14 @@
 # Changelog
 
+## v103 — Gaana auto-change band + audio multi-source + editor grade/crop/transition + CIPHER logs
+- Open par gaana apne aap change/load nahi hoga: v102 recent auto-load hata. Last selected gaana exactly restore hota hai (naam/lyrics/clip/look, `lcv_last_session_v103`) bina audio fetch ke; session na ho toh khaali. Recent sirf chip click par.
+- Audio diagnosis (asal check 2026-12-19): yt.chocolatemoo53 API 403, Piped streams par YouTube bot-block (LOGIN_REQUIRED), kuch instances band. Fix: kai Invidious (dynamic discovery api.invidious.io, sirf api+cors) + kai Piped instances parallel, source health yaad (`lcv_audio_source_health_v103`), fail source naam ke saath message, ek video fail ho toh usi gaane ka dusra official/topic version auto try. iTunes preview full audio ki jagah nahi liya (30s preview ka segment alag hota, lyrics mismatch hota).
+- Play audio ka wait karega (button par "Audio la raha hu…"), bina awaaz preview nahi; audio aate hi Judge rating auto.
+- Editor: brightness/contrast/saturation, crop zoom + position, transition none/fade/slide/zoom + time — preview + export dono me, undo/redo me shaamil, grade badle toh purani rating stale.
+- Auto-edit presets ek tap: Auto (mood se) / Romantic / Sad / Attitude / Lo-fi / Cinematic — grade+transition+fade, gaana/lyrics/clip nahi badlega.
+- CIPHER execution logs: har agent task queue/start/complete/fail asal record (redacted, 80 ring, localStorage), Advanced CIPHER panel me dikhta hai. Fake activity nahi.
+- Saved keys (`lcv_api_keys_v1`) untouched, bubble Off default, desktop default.
+
 ## v99 — r is not defined fix + emoji pack + feature screenshots
 - Root: improvement card code galti se `renderJudgePlaceholder(msg)` me tha jahan `r` defined nahi tha; rebuild par throw hokar presets error dikhta tha aur trending/Judge rukta tha. Card ab `renderJudgeReport(r)` me hai, placeholder safe hai. Runtime smoke placeholder+report pass.
 - Emoji pack (`emoji-pack.js`): 12 categories (romantic/sad/happy/trending/attitude/fire/gaming/cinematic/devotional/nature/reaction/music), mood/word/energy match, beat intensity, dedupe, lazy cache, repeat avoid. Unicode system emoji — copyrighted pack download nahi; future source licence guard (Twemoji CC-BY/Noto OFL/OpenMoji CC-BY-SA metadata, paid/unknown reject). Bubble emoji default Off hi hai.
