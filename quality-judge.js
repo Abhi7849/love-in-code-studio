@@ -1,5 +1,5 @@
 /* ============================================================
-   CIPHER QUALITY JUDGE (v93) — final export judge, download se pehle.
+   CIPHER QUALITY JUDGE (v93, v95 hard-deadline) — final export judge, download se pehle.
    Creative Director + Final Export Judge: lyrics sync, audio, video,
    visual, transitions, text, export integrity — 100 points.
    Lyrics 25 / Audio 15 / Visual 15 / Smoothness 15 / Text 10 /
@@ -398,7 +398,7 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '93', at: new Date().toISOString(),
+      agent: 'CIPHER Quality Judge', version: '95', at: new Date().toISOString(),
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       critical: critical, decision: decision, canDownload: canDownload,
@@ -426,9 +426,32 @@
     return lines.join('\n');
   }
 
+  /* v95 hard deadline: judge kabhi latke nahi. Timeout par fallback
+     turant milega; orphan promise baad me jo bhi kare, caller ka
+     generation token usey report/toast badalne nahi dega (app.js). */
+  function withDeadline(promise, ms, fallback) {
+    var limit = Math.max(50, Math.min(30000, +ms || 8000));
+    return Promise.race([Promise.resolve(promise),
+      new Promise(function (res) { setTimeout(function () { res(fallback); }, limit); })]);
+  }
+  function timeoutReport(prev, phase, ms) {
+    var old = prev && isFinite(prev.total) ? prev.total : null;
+    return { agent: 'CIPHER Quality Judge', version: '95', at: new Date().toISOString(),
+      phase: phase || 'pre-export', total: old, max: 100, timeout: true,
+      categories: prev && prev.categories ? prev.categories : [],
+      problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
+        what: 'Judge check ' + Math.round((ms || 8000) / 1000) + 's me pura nahi hua — timeout, purana score' +
+          (old == null ? ' nahi hai' : ' (' + old + '/100) waisa hi rakha, naya pass claim nahi'),
+        fix: 'Judge re-run dabao; phir bhi atke toh gaana dobara select karo', action: null, measured: true }],
+      fixes: [], critical: prev && prev.critical ? prev.critical : [],
+      decision: 'Judge timeout — naya score nahi bana',
+      canDownload: false, overrideAllowed: false, notInspected: ['judge-timeout'],
+      honesty: 'Timeout honest hai: jo check pura nahi hua uska pass/score claim nahi kiya gaya.' };
+  }
+
   var api = { WEIGHTS: WEIGHTS, LABELS: LABELS, judge: judge, reportText: reportText,
     analyzeAudioSamples: analyzeAudioSamples, analyzeFramePixels: analyzeFramePixels,
-    parseMp4: parseMp4, fmtT: fmtT };
+    parseMp4: parseMp4, fmtT: fmtT, withDeadline: withDeadline, timeoutReport: timeoutReport };
   root.LCVQualityJudge = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

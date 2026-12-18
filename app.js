@@ -154,10 +154,13 @@ const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: fal
 const aud = $('aud');
 const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
-function toast(msg) {
+function clearToast() { const el = $('toast'); clearTimeout(toastTimer); toastTimer = null; if (el) el.classList.remove('on'); }
+function toast(msg, ms) {
   const el = $('toast'); if (!el) return;
   el.textContent = msg; el.classList.add('on');
-  clearTimeout(toastTimer); toastTimer = setTimeout(() => el.classList.remove('on'), 3200);
+  // v95: toast kabhi atke nahi — zyada se zyada 6s, aam taur par 3.2s.
+  const dur = Math.max(900, Math.min(6000, +ms || 3200));
+  clearTimeout(toastTimer); toastTimer = setTimeout(clearToast, dur);
 }
 // v82: naya gaana select = purana gaana turant saaf. Screenshot bug:
 // trending/search me naya naam+link aa gaya par waveform purane gaane
@@ -303,7 +306,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=94'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=95'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3146,6 +3149,14 @@ function updateOverlay(t) {
     }
   }
   const intro = $('intro').value.trim(), outro = $('outro').value.trim(), wm = $('wm').value.trim();
+  // v95 mini-editor text overlay: preview + export ek hi overlay DOM.
+  const ov = (typeof editorState !== 'undefined' && editorState.overlayText || '').trim();
+  if (ov) {
+    const pos = editorState.overlayPos || 'bottom';
+    const top = pos === 'top' ? H * 0.07 : pos === 'center' ? H * 0.46 : H * 0.84;
+    const fs = Math.round(W * (0.028 + (editorState.overlaySize || 50) / 100 * 0.035));
+    html += `<div style="position:absolute;left:6%;right:6%;top:${top}px;text-align:center;color:${escHtml(editorState.overlayColor || '#ffffff')};font-size:${fs}px;font-weight:800;line-height:1.15;text-shadow:0 2px 16px rgba(0,0,0,.85)">${escHtml(ov)}</div>`;
+  }
   if (intro && t < 2.2) html += `<div style="position:absolute;left:0;right:0;top:${H * 0.1}px;text-align:center;color:#fff;font-size:${Math.round(W * 0.055)}px;font-weight:700;text-shadow:0 2px 18px rgba(0,0,0,.8);opacity:${Math.min(1, t / 0.4, (2.2 - t) / 0.5)}">${escHtml(intro)}</div>`;
   if (outro && t > dur - 2.6) html += `<div style="position:absolute;left:0;right:0;bottom:${H * 0.09}px;text-align:center;color:#fff;font-size:${Math.round(W * 0.045)}px;text-shadow:0 2px 18px rgba(0,0,0,.8);opacity:${Math.min(1, (t - (dur - 2.6)) / 0.5)}">${escHtml(outro)}</div>`;
   if (wm) html += `<div style="position:absolute;right:${Math.round(W * 0.035)}px;bottom:${Math.round(H * 0.025)}px;color:rgba(255,255,255,.75);font-size:${Math.round(W * 0.032)}px;text-shadow:0 1px 8px rgba(0,0,0,.9)">${escHtml(wm)}</div>`;
@@ -3355,7 +3366,7 @@ function rebuild() {
   S.projectStart = S.start; S.projectLen = S.len;
   mount(); updateTimeMsg(); updateStepStates(); updateFilePrev(); if (typeof renderLineTap === 'function') renderLineTap();
   $('durt').textContent = fmt(S.project ? S.project.duration : S.len);
-  fillRange($('scrub'));
+  fillRange($('scrub')); if (typeof renderTimeline === 'function') renderTimeline();
 }
 function updateStepStates() {
   const lines = LCVCore.linesOf($('lyrics').value, true);
@@ -3419,18 +3430,20 @@ function showAt(t) {
   if (S.lcv && frame !== lastShownFrame) { lastShownFrame = frame; const ct = Math.max(0, Math.min(t, S.project.duration)); S.lcv.renderFrame(ct); updateOverlay(ct); }
   $('scrub').value = S.project ? Math.round(t / S.project.duration * 1000) : 0;
   fillRange($('scrub')); $('curt').textContent = fmt(t);
+  if (typeof updateTimelinePlayhead === 'function') updateTimelinePlayhead(t);
 }
 $('scrub').addEventListener('input', () => { stopPreview(); showAt(+$('scrub').value / 1000 * S.project.duration); });
 $('play').addEventListener('click', () => { if (S.playing === 'play') return stopPreview(); if (!S.project) rebuild(); startPreview(); });
 function startPreview() {
   stopAll(); if (!S.project) return; let t0 = +$('scrub').value / 1000 * S.project.duration; if (t0 > S.project.duration - 0.3) t0 = 0;
   S.playing = 'play'; applyLang();
-  if (!S.buf && !aud.src) { const began = performance.now() - t0 * 1000; const tick = () => { if (S.playing !== 'play') return; const t = (performance.now() - began) / 1000; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick(); return; }
+  applyEditorAudio();
+  if (!S.buf && !aud.src) { const rate = editorState.speed || 1; const began = performance.now() - t0 * 1000 / rate; const tick = () => { if (S.playing !== 'play') return; const t = (performance.now() - began) / 1000 * rate; if (t >= S.project.duration) return stopPreview(); showAt(t); requestAnimationFrame(tick); }; tick(); return; }
   // v51 exact sync: video ka clock = gaane ka clock (aud.currentTime) hi hai.
   // Seek complete hone ke baad hi play/tick shuru hoga, playbackRate hamesha 1,
   // aur audio rukega/buffer hoga toh video bhi wahi rukega — alag timer kabhi
   // gaane se aage-peeche nahi bhagega.
-  try { aud.playbackRate = 1; aud.currentTime = S.start + t0; } catch(e) {}
+  try { aud.playbackRate = editorState.speed || 1; aud.currentTime = S.start + t0; } catch(e) {} // v95 preview speed, clock aud hi hai isliye sync nahi tootta
   showAt(t0);
   const begin = () => {
     if (S.playing !== 'play') return;
@@ -3455,6 +3468,196 @@ function startPreview() {
 function stopPreview() { if (S.playing === 'play') { aud.pause(); S.playing = false; applyLang(); } }
 
 
+
+// ---- v95 mini editor: timeline seek/trim, volume/mute/fade, text
+// overlay, preview speed/fullscreen, undo/redo (supported ops only).
+// Jo control hai woh asal kaam karta hai; unsupported kuch dikhaya nahi.
+const editorState = { volume: 1, muted: false, fadeIn: 0.04, fadeOut: 1.2,
+  overlayText: '', overlayPos: 'bottom', overlaySize: 50, overlayColor: '#ffffff', speed: 1 };
+let editorUndo = [], editorRedo = [], editorHistTimer = null;
+function editorSnapshot() {
+  return { start: S.start, len: S.len, volume: editorState.volume, muted: editorState.muted,
+    fadeIn: editorState.fadeIn, fadeOut: editorState.fadeOut,
+    overlayText: editorState.overlayText, overlayPos: editorState.overlayPos,
+    overlaySize: editorState.overlaySize, overlayColor: editorState.overlayColor };
+}
+function editorPushHistory() {
+  const snap = editorSnapshot();
+  const last = editorUndo[editorUndo.length - 1];
+  if (last && JSON.stringify(last) === JSON.stringify(snap)) return;
+  editorUndo.push(snap); if (editorUndo.length > 40) editorUndo.shift();
+  editorRedo = []; updateEditorButtons();
+}
+function editorPushHistorySoon() { clearTimeout(editorHistTimer); editorHistTimer = setTimeout(editorPushHistory, 500); }
+function applyEditorAudio() {
+  try { aud.volume = editorState.muted ? 0 : Math.max(0, Math.min(1, editorState.volume)); aud.muted = !!editorState.muted; } catch (e) {}
+}
+function syncEditorInputs() {
+  const set = (id, v) => { const el = $(id); if (el && document.activeElement !== el) el.value = v; };
+  set('edvolume', Math.round(editorState.volume * 100));
+  set('edfadein', editorState.fadeIn); set('edfadeout', editorState.fadeOut);
+  set('edoverlay', editorState.overlayText); set('edoverlaypos', editorState.overlayPos);
+  set('edoverlaysize', editorState.overlaySize); set('edoverlaycolor', editorState.overlayColor);
+  const mb = $('edmute'); if (mb) { mb.textContent = editorState.muted ? '🔇 Muted' : '🔊 Sound on'; mb.setAttribute('aria-pressed', String(!!editorState.muted)); mb.classList.toggle('on', !!editorState.muted); }
+  const vv = $('edvolumeval'); if (vv) vv.textContent = Math.round(editorState.volume * 100) + '%';
+  applyEditorAudio();
+}
+function updateEditorButtons() {
+  const u = $('edundo'), r = $('edredo');
+  if (u) u.disabled = editorUndo.length < 2;
+  if (r) r.disabled = !editorRedo.length;
+}
+function applyEditorSnapshot(snap) {
+  if (!snap) return;
+  Object.assign(editorState, { volume: snap.volume, muted: snap.muted, fadeIn: snap.fadeIn,
+    fadeOut: snap.fadeOut, overlayText: snap.overlayText, overlayPos: snap.overlayPos,
+    overlaySize: snap.overlaySize, overlayColor: snap.overlayColor });
+  syncEditorInputs();
+  if (Math.abs((snap.start || 0) - S.start) > 0.01 || Math.abs((snap.len || 0) - S.len) > 0.01) {
+    S.pickedStart = true; S.durMode = 'custom';
+    if (S.songDur > 0 && typeof waveSync === 'function') waveSync(snap.start, snap.len);
+    else { S.start = snap.start; S.len = snap.len; if ($('start')) $('start').value = S.start; if ($('len')) $('len').value = S.len; updateRanges(); }
+    S.taps = []; clearAsrResult(); autoHash = ''; scheduleRangeLyrics(80);
+  } else if (S.project) showAt(+$('scrub').value / 1000 * S.project.duration);
+  updateEditorButtons();
+}
+function editorUndoFn() {
+  if (editorUndo.length < 2) return;
+  editorRedo.push(editorUndo.pop());
+  applyEditorSnapshot(editorUndo[editorUndo.length - 1]);
+  toast('↩️ Undo ho gaya', 1600);
+}
+function editorRedoFn() {
+  if (!editorRedo.length) return;
+  const snap = editorRedo.pop(); editorUndo.push(snap);
+  applyEditorSnapshot(snap); toast('↪️ Redo ho gaya', 1600);
+}
+// Timeline: ruler + video/audio/lyrics tracks + playhead + trim handles.
+// Timeline clip (S.start..S.start+S.len) dikhata hai; trim drag asal
+// S.start/S.len badalta hai (waveform wala hi raasta), click = seek.
+function renderTimeline() {
+  const tl = $('edtimeline'); if (!tl) return;
+  const dur = S.project ? S.project.duration : (S.len || 30);
+  const ruler = $('edruler'), lyr = $('edlyrics');
+  if (ruler) {
+    ruler.textContent = '';
+    const ticks = Math.max(2, Math.min(12, Math.round(dur / 5)));
+    for (let i = 0; i <= ticks; i++) {
+      const sp = document.createElement('span');
+      sp.style.left = (i / ticks * 100) + '%'; sp.textContent = fmt(dur * i / ticks);
+      ruler.appendChild(sp);
+    }
+  }
+  if (lyr) {
+    lyr.textContent = '';
+    const words = S.judgeWords || [];
+    const byLine = {};
+    words.forEach((w) => { const k = w.line == null ? 0 : w.line; (byLine[k] = byLine[k] || []).push(w); });
+    Object.keys(byLine).slice(0, 60).forEach((k) => {
+      const ws = byLine[k], a = ws[0].start, b = ws[ws.length - 1].end;
+      const d = document.createElement('span'); d.className = 'tl-lyr'; d.dataset.line = k;
+      d.style.left = Math.max(0, Math.min(100, a / dur * 100)) + '%';
+      d.style.width = Math.max(1.5, Math.min(100, (b - a) / dur * 100)) + '%';
+      d.title = ws.map((w) => w.w).join(' ');
+      d.textContent = ws.slice(0, 3).map((w) => w.w).join(' ');
+      lyr.appendChild(d);
+    });
+    if (!words.length) { const d = document.createElement('span'); d.className = 'tl-empty'; d.textContent = 'Lyrics track — gaana select karo'; lyr.appendChild(d); }
+  }
+  const wave = $('edwave');
+  if (wave && S.peaks && S.peaks.length) {
+    const r = wave.getBoundingClientRect(), W = Math.max(200, Math.round(r.width || 600));
+    wave.width = W; wave.height = 34;
+    const x = wave.getContext('2d'); x.clearRect(0, 0, W, 34);
+    const songDur = S.songDur || (S.start + dur);
+    x.fillStyle = 'rgba(56,232,255,.75)';
+    for (let i = 0; i < W; i += 3) {
+      const t = S.start + (i / W) * dur;
+      const idx = Math.max(0, Math.min(S.peaks.length - 1, Math.floor(t / Math.max(1, songDur) * S.peaks.length)));
+      const h = Math.max(2, (S.peaks[idx] || 0) * 30);
+      x.fillRect(i, (34 - h) / 2, 2, h);
+    }
+  }
+  updateTimelinePlayhead(S.project ? +$('scrub').value / 1000 * dur : 0);
+}
+function updateTimelinePlayhead(t) {
+  const ph = $('edplayhead'); if (!ph) return;
+  const dur = S.project ? S.project.duration : (S.len || 30);
+  const frac = Math.max(0, Math.min(1, t / Math.max(0.1, dur)));
+  ph.style.left = 'calc(var(--tl-left,74px) + (100% - var(--tl-left,74px) - 10px) * ' + frac + ')'; ph.style.marginLeft = '0';
+  // active lyric block highlight (asal schedule se)
+  const words = S.judgeWords || [];
+  const cur = words.find((w) => t >= w.start && t <= w.end);
+  const lineKey = cur ? (cur.line == null ? 0 : cur.line) : -1;
+  if (updateTimelinePlayhead._line !== lineKey) {
+    updateTimelinePlayhead._line = lineKey;
+    document.querySelectorAll('#edlyrics .tl-lyr').forEach((el) =>
+      el.classList.toggle('active', +el.dataset.line === lineKey));
+  }
+}
+(function initEditor() {
+  const tl = $('edtimeline'); if (!tl) return;
+  editorPushHistory();
+  const seekTo = (clientX) => {
+    if (!S.project) return;
+    const r = tl.getBoundingClientRect();
+    const frac = Math.max(0, Math.min(1, (clientX - r.left) / Math.max(1, r.width)));
+    stopPreview(); showAt(frac * S.project.duration);
+  };
+  let drag = null;
+  tl.addEventListener('pointerdown', (e) => {
+    const handle = e.target.closest && e.target.closest('[data-trim]');
+    if (handle) {
+      drag = { mode: handle.dataset.trim, x: e.clientX, start0: S.start, len0: S.len,
+        width: Math.max(1, tl.getBoundingClientRect().width) };
+      try { tl.setPointerCapture(e.pointerId); } catch (err) {}
+      e.preventDefault(); return;
+    }
+    seekTo(e.clientX);
+  });
+  tl.addEventListener('pointermove', (e) => {
+    if (!drag) return;
+    const dSec = (e.clientX - drag.x) / drag.width * drag.len0;
+    S.pickedStart = true; S.durMode = 'custom';
+    let start = drag.start0, len = drag.len0;
+    if (drag.mode === 'left') { start = drag.start0 + dSec; len = drag.len0 - dSec; }
+    else len = drag.len0 + dSec;
+    len = Math.max(5, len); start = Math.max(0, start);
+    if (S.songDur > 0 && typeof waveSync === 'function') waveSync(start, len);
+    else { S.start = Math.round(start * 2) / 2; S.len = Math.round(len); if ($('start')) $('start').value = S.start; if ($('len')) $('len').value = S.len; updateRanges(); }
+    scheduleRangeLyrics(220);
+  });
+  const endDrag = () => { if (!drag) return; drag = null; S.taps = []; clearAsrResult(); autoHash = ''; scheduleRangeLyrics(60); editorPushHistory(); };
+  tl.addEventListener('pointerup', endDrag); tl.addEventListener('pointercancel', endDrag);
+  tl.addEventListener('keydown', (e) => {
+    if (!S.project) return;
+    const cur = +$('scrub').value / 1000 * S.project.duration;
+    if (e.key === 'ArrowLeft') { e.preventDefault(); stopPreview(); showAt(Math.max(0, cur - (e.shiftKey ? 5 : 1))); }
+    if (e.key === 'ArrowRight') { e.preventDefault(); stopPreview(); showAt(Math.min(S.project.duration, cur + (e.shiftKey ? 5 : 1))); }
+  });
+  const on = (id, ev, fn) => { const el = $(id); if (el) el.addEventListener(ev, fn); };
+  on('edundo', 'click', editorUndoFn); on('edredo', 'click', editorRedoFn);
+  on('edfull', 'click', () => {
+    const fr = $('pvframe');
+    if (document.fullscreenElement) document.exitFullscreen().catch(() => {});
+    else if (fr && fr.requestFullscreen) fr.requestFullscreen().catch(() => toast('Fullscreen is browser me nahi khula', 2200));
+  });
+  on('edspeed', 'change', () => { editorState.speed = +$('edspeed').value || 1; try { aud.playbackRate = editorState.speed; } catch (e) {} toast('⏩ Preview speed ' + editorState.speed + 'x (export normal rahega)', 2000); });
+  on('edvolume', 'input', () => { editorState.volume = +$('edvolume').value / 100; if (editorState.volume > 0) editorState.muted = false; syncEditorInputs(); editorPushHistorySoon(); });
+  on('edmute', 'click', () => { editorState.muted = !editorState.muted; syncEditorInputs(); editorPushHistory(); });
+  on('edfadein', 'input', () => { editorState.fadeIn = +$('edfadein').value; editorPushHistorySoon(); });
+  on('edfadeout', 'input', () => { editorState.fadeOut = +$('edfadeout').value; editorPushHistorySoon(); });
+  const overlayChanged = () => {
+    editorState.overlayText = $('edoverlay').value; editorState.overlayPos = $('edoverlaypos').value;
+    editorState.overlaySize = +$('edoverlaysize').value; editorState.overlayColor = $('edoverlaycolor').value;
+    if (S.project) showAt(+$('scrub').value / 1000 * S.project.duration);
+    editorPushHistorySoon();
+  };
+  ['edoverlay', 'edoverlaypos', 'edoverlaysize', 'edoverlaycolor'].forEach((id) => on(id, 'input', overlayChanged));
+  syncEditorInputs(); updateEditorButtons(); renderTimeline();
+})();
+window.__lcvEditor = { state: editorState, undo: editorUndoFn, redo: editorRedoFn, renderTimeline };
+
 // ---- v93 CIPHER Quality Judge: download se pehle final check ----
 // Pre-export judge project/audio/frame samples dekhta hai; post-export
 // judge asal MP4 bytes parse + video probe karke download decide karta
@@ -3465,7 +3668,11 @@ function judgeAudioInput() {
   try {
     const chans = [];
     for (let i = 0; i < Math.min(2, S.buf.numberOfChannels); i++) chans.push(S.buf.getChannelData(i));
-    return LCVQualityJudge.analyzeAudioSamples(chans, S.buf.sampleRate, S.start, S.len);
+    const au = LCVQualityJudge.analyzeAudioSamples(chans, S.buf.sampleRate, S.start, S.len);
+    if (au) { const g = editorState.muted ? 0 : editorState.volume;
+      au.rms *= g; au.peak *= g; au.clipRatio = g >= 1 ? au.clipRatio : 0;
+      if (g < 1) au.clipRanges = []; }
+    return au;
   } catch (e) { return null; }
 }
 function judgeTextLayoutInput() {
@@ -3493,31 +3700,39 @@ function judgeTextLayoutInput() {
       minFontPx: S.project && S.project.style && S.project.style.font ? S.project.style.font.size : null }
   };
 }
-async function judgeSampleStageFrames() {
-  if (!S.project || !S.lcv || !S.stage || !window.LCVExport || !window.LCVQualityJudge) return [];
-  const dur = S.project.duration, times = [0.5, dur * 0.25, dur * 0.5, dur * 0.75, Math.max(0.5, dur - 0.5)];
+async function judgeSampleStageFrames(gen) {
+  if (!S.project || !S.lcv || !S.stage || !window.LCVQualityJudge) return [];
+  const dur = S.project.duration, times = [dur * 0.2, dur * 0.5, dur * 0.8];
   const frames = [];
-  // v94 hang fix: pehle 5 frame sequential the, har drawStage 8s tak
-  // atak sakta tha aur overall deadline thi hi nahi — Judge re-run
-  // PROCESSING me atka rehta tha. Ab per-frame 1.8s + kul 6s deadline,
-  // ek frame fail ho toh baaki chalenge, judge not-inspected bolega.
-  const deadline = Date.now() + 6000;
+  // v95 hang root fix: pehle har frame par drawStage -> snapshotURL
+  // poori stage DOM clone + canvas toDataURL + XML serialize karta tha;
+  // ye synchronous bhaari kaam main thread rok deta tha, isliye
+  // timeout/toast timer bhi nahi chal paate the (toast >2.5min atka).
+  // Ab judge canvas-only hai: sirf stage ke maujooda canvases se halke pixels,
+  // kul 3.5s deadline, har frame ke baad UI ko saans. Canvas na mile
+  // toh frames khaali = judge honest not-inspected bolega, fake nahi.
+  const deadline = Date.now() + 3500;
   for (const t of times) {
-    if (Date.now() > deadline) break;
+    if (Date.now() > deadline || (gen != null && gen !== S.judgeGen)) break;
     try {
-      S.lcv.renderFrame(Math.min(t, dur - 0.05)); updateOverlay(Math.min(t, dur - 0.05));
-      const c = document.createElement('canvas'); c.width = 160; c.height = Math.max(2, Math.round(160 * S.project.height / S.project.width));
+      const ct = Math.min(t, Math.max(0, dur - 0.05));
+      S.lcv.renderFrame(ct); updateOverlay(ct);
+      await new Promise((r) => setTimeout(r, 0));
+      const c = document.createElement('canvas'); c.width = 160;
+      c.height = Math.max(2, Math.round(160 * S.project.height / S.project.width));
       const x = c.getContext('2d', { willReadFrequently: true });
-      const ok = await withTimeout(
-        LCVExport.drawStage(x, S.stage, c.width, c.height, 'none', t).then(() => true).catch(() => false),
-        1800, false);
-      if (!ok) continue;
-      const f = LCVQualityJudge.analyzeFramePixels(x.getImageData(0, 0, c.width, c.height).data, t);
+      x.fillStyle = '#10131c'; x.fillRect(0, 0, c.width, c.height);
+      let drew = false;
+      S.stage.querySelectorAll('canvas').forEach((cv) => {
+        try { if (cv.width > 2 && cv.height > 2) { x.drawImage(cv, 0, 0, c.width, c.height); drew = true; } } catch (e) {}
+      });
+      if (!drew) continue;
+      const f = LCVQualityJudge.analyzeFramePixels(x.getImageData(0, 0, c.width, c.height).data, ct);
       if (f) frames.push(f);
     } catch (e) { /* ek frame fail, baaki chalenge */ }
-    await new Promise((r) => setTimeout(r, 0)); // UI ko saans
+    await new Promise((r) => setTimeout(r, 0));
   }
-  try { showAt(previewStartT()); } catch (e) {}
+  if (gen == null || gen === S.judgeGen) { try { showAt(previewStartT()); } catch (e) {} }
   return frames;
 }
 async function judgeProbeExport(url, dur) {
@@ -3531,7 +3746,7 @@ async function judgeProbeExport(url, dur) {
     v.addEventListener(ev, () => { clearTimeout(to); res(true); }, { once: true });
   });
   try {
-    const okMeta = await waitEv('loadedmetadata', 3000);
+    const okMeta = await waitEv('loadedmetadata', 2000);
     if (!okMeta || !v.videoWidth) { out.probe = { playable: false }; return out; }
     out.probe = { playable: true, duration: isFinite(v.duration) ? v.duration : dur,
       videoWidth: v.videoWidth, videoHeight: v.videoHeight };
@@ -3539,12 +3754,12 @@ async function judgeProbeExport(url, dur) {
     c.height = Math.max(2, Math.round(160 * v.videoHeight / v.videoWidth));
     const x = c.getContext('2d', { willReadFrequently: true });
     const total = out.probe.duration || dur || 30;
-    const probeDeadline = Date.now() + 8000; // v94 kul deadline, hang nahi
+    const probeDeadline = Date.now() + 5000; // v95 kul deadline, hang nahi
     for (const frac of [0.05, 0.3, 0.55, 0.8, 0.97]) {
       if (Date.now() > probeDeadline) break;
       try {
         v.currentTime = Math.min(total - 0.1, Math.max(0, total * frac));
-        if (!(await waitEv('seeked', 1200))) continue;
+        if (!(await waitEv('seeked', 700))) continue;
         x.drawImage(v, 0, 0, c.width, c.height);
         const f = LCVQualityJudge.analyzeFramePixels(x.getImageData(0, 0, c.width, c.height).data, v.currentTime);
         if (f) out.frames.push(f);
@@ -3556,12 +3771,12 @@ async function judgeProbeExport(url, dur) {
 }
 function renderJudgeReport(r) {
   const box = $('judgereport'); if (!box || !r) return;
-  box.hidden = false; box.textContent = '';
+  box.hidden = false; box.textContent = ''; box.classList.toggle('judge-timeout', !!r.timeout);
   const head = document.createElement('div'); head.className = 'judge-head';
   const title = document.createElement('b');
   title.textContent = '⚖️ Quality Judge (' + (r.phase === 'post-export' ? 'final file' : 'export se pehle') + ') — ' + r.decision;
   const score = document.createElement('span'); score.className = 'judge-score';
-  score.textContent = r.total + '/100';
+  score.textContent = r.total == null ? 'timeout' : r.total + '/100';
   head.append(title, score); box.appendChild(head);
   const cats = document.createElement('div'); cats.className = 'judge-cats';
   for (const c of r.categories) {
@@ -3604,37 +3819,50 @@ function renderJudgeReport(r) {
 }
 async function runQualityJudge(phase, exportInfo) {
   if (!window.LCVQualityJudge || !S.project) return null;
-  if (S.judgeRunning) return S.judgeReport || null; // v94 double re-run hang nahi
+  if (S.judgeRunning) { toast('⚖️ Judge pehle se chal raha hai…', 1800); return S.judgeReport || null; }
   S.judgeRunning = true;
+  const gen = (S.judgeGen = (S.judgeGen || 0) + 1);
+  const JUDGE_MS = 8000; // v95 hard deadline, isse zyada kabhi nahi
   try {
-    return await withTimeout(runQualityJudgeInner(phase, exportInfo), 15000, null)
-      || S.judgeReport || null;
+    const inner = runQualityJudgeInner(phase, exportInfo, gen).catch(() => null);
+    const report = await LCVQualityJudge.withDeadline(inner, JUDGE_MS, '__judge_timeout__');
+    if (report === '__judge_timeout__' || !report) {
+      // Orphan inner baad me khatm ho bhi jaye toh gen badal chuka
+      // hoga — woh report/toast/expbox ko haath nahi lagayega.
+      S.judgeGen++;
+      const tr = LCVQualityJudge.timeoutReport(S.judgeReport, phase, JUDGE_MS);
+      renderJudgeReport(tr);
+      toast('⚠️ Judge timeout — naya score nahi bana, report dekho', 3200);
+      return tr;
+    }
+    return report;
   } finally {
+    if (gen === S.judgeGen || !S.judgeRunning) S.judgeRunning = false;
     S.judgeRunning = false;
-    // v94: judge khatm = PROCESSING stuck nahi (expbox sirf asal export par)
     if (!S.exporting && $('expbox')) $('expbox').hidden = true;
     const rb = document.querySelector('[data-judge-action="rerun"]');
     if (rb) rb.disabled = false;
   }
 }
-async function runQualityJudgeInner(phase, exportInfo) {
+async function runQualityJudgeInner(phase, exportInfo, gen) {
   let frames = [], probe = null;
   if (phase === 'post-export' && exportInfo && exportInfo.url) {
     const p = await judgeProbeExport(exportInfo.url, S.project.duration);
     probe = p.probe; frames = p.frames;
-    if (!frames.length) frames = await judgeSampleStageFrames();
-  } else frames = await judgeSampleStageFrames();
+    if (!frames.length) frames = await judgeSampleStageFrames(gen);
+  } else frames = await judgeSampleStageFrames(gen);
   const tl = judgeTextLayoutInput();
   const input = {
     phase, duration: S.project.duration, fps: S.project.fps || 30,
     width: S.project.width, height: S.project.height,
     words: S.judgeWords || [], timingSource: S.judgeTimingSource || 'unknown',
-    audio: judgeAudioInput(), audioRequired: $('inclaudio').checked,
+    audio: judgeAudioInput(), audioRequired: $('inclaudio').checked && !editorState.muted && editorState.volume > 0,
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : null
   };
   const report = LCVQualityJudge.judge(input);
+  if (gen != null && gen !== S.judgeGen) return report; // timeout ke baad orphan: UI nahi badlega
   S.judgeReport = report; S.judgeOverride = false;
   renderJudgeReport(report);
   // CIPHER task manager me evidence record (duplicate manager nahi)
@@ -3653,7 +3881,17 @@ if ($('judgereport')) $('judgereport').addEventListener('click', async (e) => {
   if (!btn || S.exporting) return;
   const action = btn.dataset.judgeAction;
   // Har fix sirf is approval click par lagega, original kabhi auto nahi.
-  if (action === 'rerun') { btn.disabled = true; toast('⚖️ Judge dobara check kar raha hai…'); try { await runQualityJudge(S.judgeReport && S.judgeReport.phase === 'post-export' && S.outUrl ? 'post-export' : 'pre-export', S.judgeExportInfo || null); } finally { btn.disabled = false; } return; }
+  if (action === 'rerun') {
+    btn.disabled = true; toast('⚖️ Judge dobara check kar raha hai…', 6000);
+    try {
+      const r = await runQualityJudge(S.judgeReport && S.judgeReport.phase === 'post-export' && S.outUrl ? 'post-export' : 'pre-export', S.judgeExportInfo || null);
+      if (r && !r.timeout) toast('⚖️ Judge: ' + r.total + '/100 — ' + r.decision, 3200);
+      else if (!r) { clearToast(); toast('⚠️ Judge nahi chal paya — gaana/project check karo', 3200); }
+      // timeout par runQualityJudge khud honest toast de chuka hai
+    } catch (e) { clearToast(); toast('⚠️ Judge error — report dekho', 3200); }
+    finally { btn.disabled = false; }
+    return;
+  }
   if (action === 'override') {
     if (!S.judgeReport || S.judgeReport.critical.length) { toast('⛔ Critical failure hai — download block rahega'); return; }
     S.judgeOverride = true;
@@ -3748,14 +3986,14 @@ $('make').addEventListener('click', async () => {
   $('expmsg').className = 'hint'; $('expmsg').textContent = '⚖️ Quality Judge check kar raha hai…';
   const preJudge = await runQualityJudge('pre-export', null).catch(() => null);
   if (S.abort.signal.aborted) { exportCanceledUi(); doneExport(); return; }
-  if (preJudge && preJudge.critical.length) {
+  if (preJudge && !preJudge.timeout && preJudge.critical.length) {
     $('expmsg').className = 'hint err';
     $('expmsg').textContent = '⛔ Quality Judge ' + preJudge.total + '/100 — critical problem hai, download block. Neeche report + fix dekho.';
     if ($('judgereport')) $('judgereport').scrollIntoView({ behavior: 'smooth', block: 'center' });
     $('expbox').hidden = true; // v94 report dikh raha hai, PROCESSING atka nahi rahega
     doneExport(); return;
   }
-  if (preJudge && preJudge.total < 70) toast('⚠️ Quality Judge ' + preJudge.total + '/100 — improvements recommended, final check download se pehle hoga');
+  if (preJudge && !preJudge.timeout && preJudge.total < 70) toast('⚠️ Quality Judge ' + preJudge.total + '/100 — improvements recommended, final check download se pehle hoga');
   $('expmsg').className = 'hint'; $('expmsg').textContent = '⏳ Video ban raha hai…'; $('expbar').style.width = '1%'; $('exppct').textContent = '1%'; $('expbox').scrollIntoView({ behavior: 'smooth', block: 'center' });
   let lock = null; try { lock = navigator.wakeLock && await navigator.wakeLock.request('screen'); } catch (e) { /* ignore */ }
   const t0 = performance.now();
@@ -3764,7 +4002,8 @@ $('make').addEventListener('click', async () => {
     const r = await LCVExport.exportMP4({
       stage: S.stage, render: (t) => { S.lcv.renderFrame(t); updateOverlay(t); }, width: S.project.width, height: S.project.height, fps: S.project.fps, duration: S.project.duration,
       audioBuffer: inc ? S.buf : null, audioStart: S.start, signal: S.abort.signal,
-      audioGain: ((S.cipher && S.cipher.needed) ? S.cipher.gain : 1) * (S.judgeGainFactor || 1),
+      audioGain: ((S.cipher && S.cipher.needed) ? S.cipher.gain : 1) * (S.judgeGainFactor || 1) * (editorState.muted ? 0 : editorState.volume),
+      fadeIn: editorState.fadeIn, fadeOut: editorState.fadeOut, // v95 editor fade export me bhi
       onEnhance: (m) => { const el = $('capmsg'); if (el && m) el.textContent = m; },
       onProgress: (p, note) => {
         $('expbar').style.width = (p * 100).toFixed(1) + '%';
@@ -3792,8 +4031,10 @@ $('make').addEventListener('click', async () => {
     const judgeOk = !finalJudge || finalJudge.canDownload;
     if (!judgeOk) {
       a.removeAttribute('href'); $('share').hidden = true;
-      $('resmsg').textContent = '⛔ Quality Judge ' + finalJudge.total + '/100 — ' + finalJudge.decision + '. Download ' +
-        (finalJudge.critical.length ? 'block hai (critical).' : 'ruka hai — report dekho, fix approve karo ya override dabao.');
+      $('resmsg').textContent = finalJudge.timeout
+        ? '⚠️ Quality Judge timeout — download ruka hai, neeche Judge re-run dabao.'
+        : '⛔ Quality Judge ' + finalJudge.total + '/100 — ' + finalJudge.decision + '. Download ' +
+          (finalJudge.critical.length ? 'block hai (critical).' : 'ruka hai — report dekho, fix approve karo ya override dabao.');
     }
     const started = judgeOk ? autoDownload(a) : false; // v33 khud download, judge pass ho tabhi
     if (!judgeOk) { /* resmsg upar set hai, neeche wala overwrite nahi karega */ }
@@ -4803,7 +5044,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '94';
+  var APP_VERSION = '95';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -4902,7 +5143,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=94', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=95', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

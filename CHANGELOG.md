@@ -59,3 +59,10 @@
   TEST_REPORT.md, CHANGELOG.md.
 - v89 lyric delay / only-songs / no-repeat / filters / spelling waise hi.
   Saved API keys waise ke waise.
+
+## v95
+- Judge hard deadline 8s + timeout report + canvas-only frame sampling.
+- Toast corner, hamesha clear, controls na dhake.
+- Premium workspace: bada preview, compact controls, template cards.
+- Mini editor: timeline trim/seek, volume/mute/fade, text overlay,
+  preview speed/fullscreen, undo/redo.

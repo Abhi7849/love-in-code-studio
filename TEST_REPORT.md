@@ -62,3 +62,10 @@ audio_load race 7/7, filters, spelling_double_letter; node --check sab files).
 ## Unverified (sach)
 Live v90 badge/status indicator/panel, asli device par idle behaviour,
 heard-audio sync — publish ke baad browser me verify hoga.
+
+## v95
+- tools/editor_design_check.js: judge deadline/timeout, toast clear,
+  layout guards, timeline/editor wiring, export fade/volume.
+- Existing sab checks dobara (neeche final report me asal numbers).
+- Unverified: live visual/mobile asal device, heard sync, asal export
+  judge re-run — publish ke baad browser me verify hoga.

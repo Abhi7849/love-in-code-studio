@@ -589,3 +589,21 @@ Export complete hote hi MP4 khud device me download hota hai (dusra tap nahi; iO
   guard + 15s overall timeout, khatm hone par PROCESSING stuck nahi.
 - Trending history/filter, judge, filters, spelling same.
   Saved API keys waise ke waise.
+
+## v95 — Judge hang asal fix + Premium design + Mini editor
+- Quality Judge: hard 8s deadline, honest timeout report (purana score
+  rakha, naya pass claim nahi), orphan generation guard. Frame
+  sampling halka canvas-only — foreignObject snapshot ka synchronous
+  hang band, isiliye toast/timer atakna band. Toast corner me chhota,
+  controls/preview kabhi na dhake, hamesha clear hota hai.
+- Premium design: preview bada main attraction (right column zyada),
+  controls compact/grouped, empty space kam, hero+workspace ek hi
+  identity, template/music visual cards, #080810/#11111D
+  purple/cyan/pink, typography/spacing system, mobile no-overflow,
+  focus/contrast/reduced-motion.
+- Mini editor (asal, fake nahi): timeline ruler + video/audio/lyrics
+  tracks + playhead, click seek, kinare drag trim (asal S.start/S.len),
+  volume/mute/fade-in/fade-out preview + export dono me, text overlay
+  (position/size/colour) preview + export, preview speed/fullscreen,
+  undo/redo supported editor ops par.
+- Sync/judge scoring/trending/filters/spelling same. Saved keys safe.

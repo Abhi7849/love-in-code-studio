@@ -775,3 +775,11 @@ Static GitHub Pages par jo sach me possible hai, wahi laga hai:
   guard + 15s overall timeout, khatm hone par PROCESSING stuck nahi.
 - Trending history/filter, judge, filters, spelling same.
   Saved API keys waise ke waise.
+
+## v95 note
+Judge hard 8s deadline hai; timeout par honest timeout report aayega,
+purana score pass claim nahi hoga. Frame sampling canvas-only hai
+(snapshot hang band). Mini editor timeline trim asal S.start/S.len
+badalta hai; volume/mute/fade/text overlay export me bhi lagta hai;
+speed sirf preview ki hai. Design: preview bada, controls compact,
+toast corner me. Keys/sync/trending rules waise hi.

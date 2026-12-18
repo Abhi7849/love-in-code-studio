@@ -104,14 +104,17 @@
   }
 
   // ---- audio: slice + resample to 48 kHz stereo with a short fade in/out
-  async function prepareAudio(buffer, start, dur, gainAmt) {
+  async function prepareAudio(buffer, start, dur, gainAmt, fadeIn, fadeOut) {
     const sr = 48000, n = Math.ceil(dur * sr);
     const ctx = new OfflineAudioContext(2, n, sr);
     const src = ctx.createBufferSource(); src.buffer = buffer;
     const g = ctx.createGain();
-    const amt = gainAmt && gainAmt > 0 ? gainAmt : 1; // CIPHER CORE normalization (export copy)
-    g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(amt, 0.04);
-    g.gain.setValueAtTime(amt, Math.max(0.05, dur - 1.2)); g.gain.linearRampToValueAtTime(0, dur);
+    // v95: gain 0 = asal mute (pehle 0 par bhi 1 ho jata tha), fade editor se.
+    const amt = gainAmt == null ? 1 : Math.max(0, gainAmt);
+    const fi = Math.max(0.01, Math.min(dur / 2, fadeIn == null ? 0.04 : +fadeIn || 0.01));
+    const fo = Math.max(0.01, Math.min(dur / 2, fadeOut == null ? 1.2 : +fadeOut || 0.01));
+    g.gain.setValueAtTime(0, 0); g.gain.linearRampToValueAtTime(amt, fi);
+    g.gain.setValueAtTime(amt, Math.max(fi, dur - fo)); g.gain.linearRampToValueAtTime(0, dur);
     src.connect(g);
     if (amt !== 1 && ctx.createDynamicsCompressor) { // peaks tame, clipping se bachao
       const comp = ctx.createDynamicsCompressor();
@@ -205,7 +208,7 @@
     if (test) { aOut = test.frames.map((f) => Uint8Array.from(atob(f), (c) => c.charCodeAt(0))); asc = new Uint8Array(test.asc); }
     else if (acfg) {
       onProgress && onProgress(0.93);
-      const ab = await withTimeout(prepareAudio(opts.audioBuffer, opts.audioStart || 0, duration, opts.audioGain || 1), 30000, 'EXPORT_AUDIO_TIMEOUT');
+      const ab = await withTimeout(prepareAudio(opts.audioBuffer, opts.audioStart || 0, duration, opts.audioGain == null ? 1 : opts.audioGain, opts.fadeIn, opts.fadeOut), 30000, 'EXPORT_AUDIO_TIMEOUT');
       const L = ab.getChannelData(0), R = ab.getChannelData(1), total = ab.length, step = 4096;
       for (let off = 0; off < total; off += step) {
         if (signal && signal.aborted) { try { aenc.close(); } catch (e) {} throw new Error('ABORTED'); } // v79 cancel

@@ -72,7 +72,7 @@
     'VIDEO ENGINE': [
       C('Effects Engine', ['engine.js', 'filters.js'], ['LCV', 'LCVFilters'], 'live', 'EFFECT_SKILL registry (13 effects) + 32 mood filters auto, manual jeetega'),
       C('Color Engine', ['filters.js', 'mood.js', 'cipher-core.js'], ['LCVFilters', 'SongMood', 'LCVCipher'], 'live', 'Mood grade, film/cinematic/B&W/glitch filter, frame brightness/contrast/saturation check'),
-      C('Quality Engine', ['app.js', 'exporter.js', 'cipher-core.js', 'quality-judge.js'], ['LCVCipher', 'LCVQualityJudge'], 'live', '480/720/1080 quality + v93 Quality Judge: download se pehle 100-point final check (lyrics25/audio15/visual15/smoothness15/text10/transitions10/export10), critical par download block, fix sirf approval par'),
+      C('Quality Engine', ['app.js', 'exporter.js', 'cipher-core.js', 'quality-judge.js'], ['LCVCipher', 'LCVQualityJudge'], 'live', '480/720/1080 quality + v93 Quality Judge: download se pehle 100-point final check (lyrics25/audio15/visual15/smoothness15/text10/transitions10/export10), critical par download block, fix sirf approval par; v95 hard 8s deadline + honest timeout report, frame sampling halka canvas-only (snapshot hang band)'),
       C('Export Engine', ['exporter.js', 'mp4mux.js'], ['LCVExport'], 'live', 'MP4 export, download cancel, exact duration, audio+video mux')
     ],
     'CIPHER CORE': [
