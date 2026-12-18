@@ -12,8 +12,8 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('app.js'), index = read('index.html'), sw = read('sw.js');
 const ver = JSON.parse(read('version.json'));
 
-t('version 105 assets', ver.version === '105' && app.includes("APP_VERSION = '105'") &&
-  sw.includes('cache-v105') && index.includes('app.js?v=105') && !index.includes('?v=104'));
+t('version 105 assets', +ver.version >= 105 && app.includes("APP_VERSION = '106'") &&
+  sw.includes('cache-v106') && index.includes('app.js?v=106') && !index.includes('?v=104'));
 t('keys storage preserved, no delete', app.includes('lcv_api_keys_v1') &&
   !app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('bubble/desktop defaults in index', /id="bubbleemoji"[^>]*>/.test(index) || index.includes('bubble'));
@@ -112,6 +112,7 @@ function goodInput(extra = {}) {
     layout: { longLines: 0, overflowLines: 0, minFontPx: 40 },
     lyricsValidation: { status: 'VERIFIED', verified: true, hardCap: 100, confidence: 95,
       issues: [], evidence: 'synthetic full evidence (test fixture, real provider nahi)' },
+    finalValidation: { ok: true, status: 'FINAL_VALIDATED', inspected: true, issues: [] },
     exportInfo: { blobSize: 3 * 1048576, type: 'video/mp4', mp4: J.parseMp4(mp4Bytes()),
       probe: { playable: true, duration: 30, videoWidth: 1920, videoHeight: 1080 } } }, extra);
 }
@@ -127,7 +128,8 @@ t('unverified lyrics cap89 no 92+', r.total <= 89 && !r.canDownload && r.approva
 r = J.judge(goodInput({ lyricsValidation: { status: 'MISMATCH', verified: false, hardCap: 79,
   confidence: 50, issues: [], evidence: 'x' } }));
 t('mismatch cap79', r.total <= 79 && !r.canDownload);
-r = J.judge(goodInput({ exportInfo: { blobSize: 3 * 1048576, type: 'video/mp4', mp4: null, probe: null } }));
+r = J.judge(goodInput({ finalValidation: { ok: true, status: 'FINAL_VALIDATED', inspected: true, issues: [] },
+    exportInfo: { blobSize: 3 * 1048576, type: 'video/mp4', mp4: null, probe: null } }));
 t('blob-only final not verified', !r.finalFileVerified && !r.canDownload && r.approvalState === 'NOT_APPROVED');
 r = J.judge(goodInput({ phase: 'pre-export', exportInfo: { preflight: { encoderVideo: true,
   encoderAudio: true, audioBuffer: { present: true, duration: 60, sampleRate: 48000, channels: 2,
@@ -167,7 +169,7 @@ t('configured provider unverified not fake-verified',
   AE.capabilityMatrix({ 'acoustid-or-equivalent': { endpoint: 'https://example.invalid' } })
     .find(c => c.id === 'fingerprint').status === 'configured-unverified');
 t('audio UI wiring advanced only', index.includes('id="audiocapability"') &&
-  index.includes('audio-engine.js?v=105') && sw.includes("'audio-engine.js?v=105'"));
+  index.includes('audio-engine.js?v=106') && sw.includes("'audio-engine.js?v=106'"));
 
 AE.createProviderAdapter('acoustid-or-equivalent', {}).run({}).then(x => {
   t('provider adapter honest blocked', x.ok === false && x.status === 'blocked-provider' && x.fake === false);

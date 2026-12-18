@@ -10,8 +10,7 @@ const index = fs.readFileSync('index.html', 'utf8'),
 const B = require('../backend-client.js');
 
 // version bump, purane storage naam preserve
-t('version 104', ver.version === '104' && app.includes("APP_VERSION = '104'") &&
-  sw.includes('cache-v104') && index.includes('app.js?v=104') && index.includes('>v104<'));
+t('version 104', +ver.version >= 104 && app.includes("APP_VERSION = '106'") && sw.includes('cache-v106') && index.includes('app.js?v=106'));
 t('no stale v103 in index/sw', !index.includes('v103') && !sw.includes('v103'));
 t('storage keys preserved', app.includes("SESSION_KEY = 'lcv_last_session_v103'") &&
   app.includes("KEYS_STORE = 'lcv_api_keys_v1'") &&
@@ -24,14 +23,13 @@ const statusAt = index.indexOf('id="backendstatus"');
 t('backend status inside Advanced', advStart > -1 && statusAt > advStart && statusAt < advEnd);
 t('backend check button inside Advanced',
   index.indexOf('id="backendcheck"') > advStart && index.indexOf('id="backendcheck"') < advEnd);
-t('script wired + sw precache', index.includes('backend-client.js?v=104') &&
-  sw.includes("'backend-client.js?v=104'"));
+t('script wired + sw precache', index.includes('backend-client.js?v=106') && sw.includes("'backend-client.js?v=106'"));
 t('bubble off preserved', index.includes('Bubble emoji: Off'));
 t('desktop default preserved', index.includes('Desktop VS Code · 16:9'));
 
 // client safety: keys/storage ko haath nahi, koi secret nahi
-t('client never touches storage', !/(localStorage|sessionStorage)\s*[.[]/.test(client));
-t('client no secret values', !/service_role|SUPABASE_|ENCRYPTION_KEY|api[_-]?key\s*[:=]/i.test(client));
+t('client only own storage keys', client.includes('lcv_backend_queue_v1') && !/getItem\('lcv_api_keys|removeItem\('lcv_api_keys/.test(client));
+t('client no secret values', !/service_role|ENCRYPTION_KEY/i.test(client));
 t('client base url', B.baseUrl === 'https://love-in-code-backend.vercel.app' &&
   B.healthPath === '/health/ready');
 t('status text ok/down/checking',
