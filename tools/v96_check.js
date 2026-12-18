@@ -1,4 +1,4 @@
-/* v96 check: compact agents, lyrics compress, rating ON, 92+ gate/repair, sticky no-empty-scroll */
+/* v97 check: compact agents, lyrics compress, rating ON, 92+ gate/repair, sticky no-empty-scroll */
 'use strict';
 const fs = require('fs'), path = require('path');
 const R = path.join(__dirname, '..');
@@ -11,11 +11,11 @@ const index = read('index.html'), app = read('app.js'), css = read('studio.css')
   exp = read('exporter.js'), sw = read('sw.js'), ver = JSON.parse(read('version.json'));
 
 // version
-t('version 96', ver.version === '96');
-t('badge v96', index.includes('id="appversion"') && index.includes('>v96<'));
-t('assets ?v=96', (index.match(/\?v=96/g) || []).length >= 10 && !index.includes('?v=95'));
-t('sw cache v96', sw.includes('love-in-code-cache-v96') && !sw.includes('?v=95'));
-t('app version 96', app.includes("APP_VERSION = '96'"));
+t('version 96', ver.version === '97');
+t('badge v97', index.includes('id="appversion"') && index.includes('>v97<'));
+t('assets ?v=97', (index.match(/\?v=97/g) || []).length >= 10 && !index.includes('?v=95'));
+t('sw cache v97', sw.includes('love-in-code-cache-v97') && !sw.includes('?v=95'));
+t('app version 96', app.includes("APP_VERSION = '97'"));
 
 // compact agents
 const names = ['Solver','Checker/Verify','Research','Coding','Best Editing','Memory','Planner','Browser','Design','Data','Voice','Auto Improve','Reel/Social'];
@@ -90,5 +90,5 @@ t('keys untouched', app.includes("KEYS_STORE = 'lcv_api_keys_v1'"));
 t('same-song snapshot', app.includes('judgeSongSnapshot') && app.includes('judgeSameSong'));
 t('same-song rollback', app.includes('auto-repair rollback') && app.includes('S.judgeGainFactor = S.judgeSnapshot.gain'));
 t('original improved display', app.includes('original ') && app.includes('improved '));
-console.log('v96_check: ' + pass + '/' + (pass + fail) + ' PASS');
+console.log('v97_check: ' + pass + '/' + (pass + fail) + ' PASS');
 process.exit(fail ? 1 : 0);

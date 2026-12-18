@@ -1,4 +1,4 @@
-/* v96 Judge hang + premium design + mini editor regression.
+/* v97 Judge hang + premium design + mini editor regression.
    node tools/editor_design_check.js */
 'use strict';
 const fs = require('fs'), path = require('path');
@@ -53,8 +53,8 @@ const app = read('app.js'), index = read('index.html'), css = read('studio.css')
   t('fullscreen real', /requestFullscreen/.test(app));
 
   // Preserve + version
-  t('version 96', /"version": ?"96"/.test(ver) && /APP_VERSION = '96'/.test(app) && /cache-v96/.test(sw));
-  t('index v96 refs', (index.match(/\?v=96/g) || []).length >= 15 && !/\?v=94/.test(index));
+  t('version 96', /"version": ?"97"/.test(ver) && /APP_VERSION = '97'/.test(app) && /cache-v97/.test(sw));
+  t('index v97 refs', (index.match(/\?v=97/g) || []).length >= 15 && !/\?v=94/.test(index));
   t('keys store untouched name', /lcv_api_keys_v1/.test(app));
   t('desktop default preserved', /data-layout="desktop"/.test(index));
   t('bubble off default preserved', /Bubble emoji: Off/.test(index));
