@@ -2,6 +2,12 @@
 >
 > 🔒 **PERMISSION LOCK:** Abhishek ki permission ke bina koi bhi dusra AI/agent/insaan is repo ko edit nahi karega — code, docs, guide, README, version, settings, commit, push, kuch bhi nahi. Permission nahi hai toh sirf read-only (padho, samjho, plan batao). Har naye edit ke liye Abhishek ki fresh saaf permission chahiye; ye lock sirf Abhishek hata sakta hai.
 
+## v87
+- 🎵 **Trending = only songs, aur sakht:** faltu audio trending me nahi aayega — spoken/audiobook, ambient/nature/rain sounds, beat-only/lofi beats, dialogue/movie scene, meme/sound effect, WhatsApp status, ringtone, trailer/teaser/review, gaming, slowed+reverb/nightcore/8d/sped-up edit, karaoke/backing track — sab reject.
+- 📝 Final trending pick sirf usi gaane ka hoga jiske **lyrics mil gaye**; lyrics na mile toh woh candidate skip, agla gaana. Ek bhi na mile toh known fallback gaana (Alfaaz/Kesariya type), faltu audio kabhi nahi.
+- ⏱️ Duration 90 second se 8 minute ke beech hi chalega; general YouTube trending source hataya, sirf music chart sources rahe.
+- Frontend same simple, v86 repeat-band aur v85 filters waise hi. **Saved API keys waise ke waise**.
+
 ## v86
 - 🔥 **Trending repeat band:** trending auto-select ab wahi gaane (Kesariya/Perfect type cycle) baar-baar nahi dega. Last **30 trending gaane** browser me yaad rahenge — page reload ke baad bhi — aur har press par **alag gaana** aayega. Pool ke saare gaane ho jayein toh sabse purana suna gaana pehle ghumega.
 - 🎯 Quality wahi: top trending gaano me se hi rotation hoga, ASMR/horror/non-song filter (v83) aur synced-lyrics preference waisa hi.

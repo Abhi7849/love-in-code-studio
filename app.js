@@ -243,7 +243,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=86'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=87'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -2553,8 +2553,9 @@ async function fetchTrendingCandidates() {
       .then((j) => T9.parseAppleRss(j, 'trending-apple-in')).catch(() => []),
     fetchJsonSignal('https://rss.applemarketingtools.com/api/v2/us/music/most-played/50/songs.json', null, 8000)
       .then((j) => T9.parseAppleRss(j, 'trending-apple-us')).catch(() => []),
-    fetchJsonSignal('https://pipedapi.ducks.party/trending?region=IN', null, 8000)
-      .then((j) => T9.parseVideoItems(Array.isArray(j) ? j : (j && j.items) || [], 'trending-youtube')).catch(() => []),
+    // v87: Piped general trending (region=IN, type bina) hata diya —
+    // wahan se faltu non-song audio (vlog/meme/scene/ASMR) ghusta tha.
+    // Trending sirf Apple music chart + YouTube Music type + fallback.
     fetchJsonSignal('https://yt.chocolatemoo53.com/api/v1/trending?region=IN&type=Music', null, 8000)
       .then((j) => T9.parseVideoItems(Array.isArray(j) ? j : (j && j.items) || [], 'trending-youtube')).catch(() => []),
     // NOTE: 'trending hindi song new song' search source hata diya —
@@ -2583,8 +2584,9 @@ async function autoSelectTrendingSong() {
     let ranked = T9.choose(pool.concat(T9.FALLBACK), { recentKeys, lastKey, history });
     if (!ranked.length) ranked = T9.choose(T9.FALLBACK, {});
     // Upar ke candidates ko lyrics se enrich karo (synced wala jeetega) —
-    // sirf top 4, parallel, taaki select turant ho, wait lamba na ho.
-    const top = ranked.slice(0, 4);
+    // v87 top 8, parallel. Final pick sirf wahi jiske lyrics mile —
+    // lyrics nahi = faltu audio risk, skip karke agla gaana.
+    const top = ranked.slice(0, 8);
     const enriched = await withTimeout(Promise.all(top.map(async (c) => {
       try {
         const q = [c.trackName, c.artistName].filter(Boolean).join(' ');
@@ -2610,8 +2612,15 @@ async function autoSelectTrendingSong() {
           _ytId: hit._ytId || c._ytId || '' };
       } catch (e) { return c; }
     })), 15000, top);
-    const final = T9.choose((enriched || top).concat(ranked.slice(4)), { recentKeys, lastKey, history, preferKey: ranked[0] && (ranked[0]._trendKey || T9.keyOf(ranked[0])) });
-    const candidates = (final.length ? final : ranked).slice(0, 3);
+    const withLyrics = (enriched || []).filter((c) => T9.hasLyrics && T9.hasLyrics(c));
+    let final = withLyrics.length
+      ? T9.choose(withLyrics, { recentKeys, lastKey, history, requireLyrics: true, preferKey: ranked[0] && (ranked[0]._trendKey || T9.keyOf(ranked[0])) })
+      : [];
+    // Ek bhi candidate ke lyrics na mile toh faltu audio select karne
+    // ke bajaye known fallback gaane (Alfaaz/Kesariya/...) — ye pakke
+    // gaane hain, inke lyrics pickSuggestion khud le aayega.
+    if (!final.length) final = T9.choose(T9.FALLBACK, { recentKeys, lastKey, history });
+    const candidates = final.slice(0, 3);
     if (!candidates.length) throw new Error('no trending candidate');
     // v82: ek candidate ka audio atke/na aaye toh agla trending khud try —
     // purana gaana screen par kabhi nahi, dead-end bhi nahi.
@@ -4432,7 +4441,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '86';
+  var APP_VERSION = '87';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

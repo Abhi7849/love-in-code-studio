@@ -1,4 +1,4 @@
-// Love in Code Studio — trending song auto-select (v69, v83 non-song filter, v86 no-repeat history)
+// Love in Code Studio — trending song auto-select (v69, v83 non-song, v86 no-repeat, v87 only-songs strict)
 // Pure logic only: koi network/background kaam nahi. App open + user
 // button dabaye tabhi app.js trending sources fetch karta hai, phir
 // yahan se best candidate chun kar existing pickSuggestion() chalata hai
@@ -56,6 +56,29 @@
     'episode 1', 'interview with', 'comedy show', 'stand up comedy',
     'prank video', 'motivational speech', 'how to', 'lofi radio',
     'hip hop radio', 'live radio', 'radio station',
+    // v87: Abhishek "only songs rakho, faltu audio bhi hai" — aur
+    // sakht. Spoken/audiobook/ambient/nature/beat-only/dialogue/
+    // meme/SFX/status/edit-version sab trending se bahar.
+    'audiobook', 'audio book', 'spoken word', 'narration', 'narrated',
+    'chapter 1', 'novel', 'ambient', 'ambience', 'nature sound',
+    'rain sound', 'thunder sound', 'ocean waves', 'bird sounds',
+    'forest sounds', 'fireplace', 'cafe ambience', 'brown noise',
+    'pink noise', 'sleeping sounds', 'relaxing sounds', 'healing music',
+    'study beats', 'chill beats', 'lofi beats', 'type beat',
+    'free beat', 'beat only', 'only beat', 'backing track',
+    'minus one', 'no vocals', 'vocals only', 'vocal only', 'acapella',
+    'a cappella', 'karaoke version', 'instrumental version',
+    'ringtone', 'notification sound', 'alarm tone', 'sound effect',
+    'sound effects', 'sfx', 'meme', 'funny sound', 'whatsapp status',
+    'status video', 'dialogue', 'dialogues', 'movie scene',
+    'best scene', 'comedy scene', 'entry scene', 'scene clip',
+    'trailer', 'teaser', 'review', 'unboxing', 'walkthrough',
+    'lets play', 'gaming', 'bgm', 'background music', 'theme music',
+    'slowed and reverb', 'slowed reverb', 'nightcore', '8d audio',
+    'sped up', 'speed up', 'pitch shifted', 'bass boosted',
+    'lyrics status', 'song status', 'shorts audio', 'viral audio',
+    'original audio', 'trending audio', 'reel audio', 'audio edit',
+    'fan edit', 'edit audio', 'phonk drift', 'drift phonk',
   ];
   // Title me lambi duration likhi ho ("1 hour", "10 hours",
   // "60 minutes") toh metadata duration 0 ho tab bhi non-song/lamba.
@@ -95,6 +118,11 @@
     if (c && c.syncedLyrics) n += 2;
     else if (c && c.plainLyrics) n += 1;
     if (c && /\s[-–—]\s/.test(String(c._ytTitle || ''))) n += 1; // Artist - Title format
+    // Artist ka naam title/channel me = asli gaana hone ka nishan
+    // (Arijit Singh channel par "Kesariya - Arijit Singh").
+    const artistTok = norm(c && c.artistName).split(' ').filter((w) => w.length > 2);
+    const titleChan = norm(((c && c._ytTitle) || '') + ' ' + ((c && c._channel) || ''));
+    if (artistTok.length && artistTok.some((w) => titleChan.split(' ').includes(w))) n += 1;
     if (String((c && c._src) || '').startsWith('trending-apple')) n += 1; // chart = gaana
     return n;
   }
@@ -105,8 +133,36 @@
     if (NON_SONG.some((w) => t.includes(' ' + w + ' ') || t.includes(' ' + w))) return true;
     // Genre pakka non-music ho toh bahar (Apple chart par bhi kabhi
     // comedy/spoken-word ghus aata hai).
-    if (/\b(comedy|spoken word|podcast|audiobook)\b/.test(norm(c._genre || ''))) return true;
+    if (/\b(comedy|spoken word|podcast|audiobook|ambient|relaxation|new age|instrumental|nature|meditation)\b/.test(norm(c._genre || ''))) return true;
     return false;
+  }
+
+  // v87: artist/channel generic ho toh gaana nahi, spam channel hai.
+  const GENERIC_ARTIST = /^(unknown artist|various artists|youtube|music|songs|song|lyrics|lyrical|status|audio|trending|viral|official|channel|entertainment|media|records|topic)$/;
+  // Asli lyrics hain ya nahi — chhota tukda/status text lyrics nahi.
+  function hasLyrics(c) {
+    if (!c) return false;
+    const synced = String(c.syncedLyrics || '');
+    if ((synced.match(/\[\d+:\d+/g) || []).length >= 4) return true;
+    const plain = String(c.plainLyrics || '').trim();
+    return plain.length >= 200 && plain.split(/\n/).filter((l) => l.trim()).length >= 4;
+  }
+  // v87 only-songs gate: naam artist jaisa, duration gaane jaisa,
+  // YouTube candidate par music ke pakke nishan. Apple chart aur
+  // known fallback pehle se gaane hain, unpar halka gate.
+  function isOnlySong(c) {
+    if (!c || isNonSong(c) || hasBadWord(c) || isSpamCandidate(c)) return false;
+    const track = norm(cleanTitle(c.trackName));
+    const artist = norm(c.artistName);
+    if (!track || track.split(' ').length > 12) return false;
+    if (!artist || GENERIC_ARTIST.test(artist)) return false;
+    const dur = +c.duration || 0;
+    if (dur && (dur < 90 || dur > 480)) return false;
+    if (c._src === 'trending-youtube') {
+      if (!dur) return false; // duration pata nahi = clip/shorts risk
+      if (musicSignal(c) < 2 && !hasLyrics(c)) return false;
+    }
+    return true;
   }
 
   // Spam/AI-jukebox uploads ("New Song 2026 | Top 10 Hindi Romantic
@@ -194,17 +250,18 @@
     opts = opts || {};
     if (!c || !cleanTitle(c.trackName)) return -9999;
     const dur = +c.duration || 0;
-    if (dur && (dur < 60 || dur > 480)) return -9999; // v83 Shorts/clip ya 8min+ lambi video nahi
-    if (isNonSong(c)) return -9999; // v83 ASMR/horror/podcast/non-song kabhi trending nahi
-    if (hasBadWord(c)) return -9999; // remix/cover/live auto nahi lagega
-    if (isSpamCandidate(c)) return -9999; // generic/jukebox spam auto nahi lagega
+    if (dur && (dur < 90 || dur > 480)) return -9999; // v87 90s se chhota clip/shorts/status nahi, 8min+ bhi nahi
+    if (!isOnlySong(c)) return -9999; // v87 only songs: non-song/spam/generic artist/music-signal bina YouTube audio kabhi nahi
+    // v87 final pick par lyrics pakke chahiye (opts.requireLyrics):
+    // enrich me lyrics nahi mile toh candidate skip, agla gaana.
+    if (opts.requireLyrics && !hasLyrics(c)) return -9999;
     let sc = 120 - Math.min(60, ((+c._rank || 20) - 1) * 3); // upar ka rank = zyada trending
     if (String(c._src || '').startsWith('trending-apple')) sc += 22;
     if (c._src === 'trending-youtube') sc += 12;
     if (c._src === 'trending-fallback') sc += 4;
     if (c._ytId) sc += 8; // link pakka, audio turant try hoga
-    if (c.syncedLyrics) sc += 42; // v83 synced lyrics wala asli gaana sabse upar
-    else if (c.plainLyrics) sc += 20;
+    if (hasLyrics(c) && c.syncedLyrics) sc += 42; // v83 synced lyrics wala asli gaana sabse upar
+    else if (hasLyrics(c)) sc += 20;
     sc += musicSignal(c) * 6; // official audio/vevo/artist-title format
     if (dur >= 120 && dur <= 360) sc += 14; // v83 2-6 min asli gaana
     else if (dur > 360) sc -= 10; // 6-8 min chalega par peeche
@@ -337,6 +394,6 @@
   }
 
   return { FALLBACK, BAD_WORDS, NON_SONG, HISTORY_MAX, norm, keyOf, cleanTitle, hasBadWord,
-    isSpamCandidate, isNonSong, musicSignal, sameSong, normalizeHistory, recordHistory,
+    isSpamCandidate, isNonSong, isOnlySong, hasLyrics, musicSignal, sameSong, normalizeHistory, recordHistory,
     parseAppleRss, parseVideoItems, scoreCandidate, choose };
 });
