@@ -1,7 +1,7 @@
 const fs=require('fs');let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n)};
 const app=fs.readFileSync('app.js','utf8'),index=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8'));
 const M=require('../music-sync.js'),T=require('../trending.js'),J=require('../quality-judge.js');
-t('version 102',ver.version==='102'&&app.includes("APP_VERSION = '102'")&&sw.includes('cache-v102')&&index.includes('app.js?v=102'));
+t('version 103',ver.version==='103'&&app.includes("APP_VERSION = '103'")&&sw.includes('cache-v103')&&index.includes('app.js?v=103'));
 const words=Array.from({length:20},(_,i)=>({w:'w'+i,start:i,end:i+.8,line:Math.floor(i/5)}));
 const win=Array.from({length:100},()=>({rms:.5}));
 let v=M.validateLyricsAudio({words,identity:{confidence:95,verdict:'accept'},timingSource:'synced',audio:{windows:win},duration:20});
@@ -27,9 +27,9 @@ const fresh=T.rankFresh([{trackName:'New',artistName:'A',_src:'a',_rank:3,_relea
 t('fresh ranking returning label',fresh[0].trackName==='New'&&fresh[0]._returningTrend&&fresh[0]._trendLabel==='returning trend');
 t('cache expiry',T.cacheState({at:Date.now()}).fresh&&T.cacheState({at:Date.now()-T.TREND_CACHE_MS-1}).stale);
 t('trending regional/cache/refresh UI',app.includes('Kannada song')&&app.includes('Telugu song')&&app.includes('TRENDING_CACHE_KEY')&&index.includes('trendingrefresh')&&app.includes('Live refresh'));
-t('normal open recent audio',app.includes('__recent=recentSongs()[0]')&&app.includes('pickSuggestion(__recent)'));
+t('normal open no auto change v103',app.includes('restoreLastSession()')&&!app.includes('pickSuggestion(__recent)'));
 t('play audio retry autoplay',app.includes('ensureNormalAudio')&&app.includes('Browser ne autoplay roka')&&app.includes('AudioContext'));
-t('judge reason/auto after audio',app.includes('judgePlaceholderReason')&&app.includes('audio nahi aaya isliye rating ruki')&&app.includes('scheduleAutoJudge();\n  }\n  if (!S.project) rebuild(); startPreview();'));
+t('judge reason/auto after audio',app.includes('judgePlaceholderReason')&&app.includes('audio nahi aaya isliye rating ruki')&&app.includes('scheduleAutoJudge(); // rating audio ke baad auto'));
 t('recent yt id saved',app.includes("saveRecentSong({...hit,_ytId:id"));
 t('keys safe',app.includes('lcv_api_keys_v1')&&!app.includes("localStorageRemove('lcv_api_keys_v1')"));
 console.log(`v102_check ${pass}/${pass+fail} PASS`);process.exit(fail?1:0);

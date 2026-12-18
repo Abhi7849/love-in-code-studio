@@ -65,7 +65,7 @@ const good = J.judge(goodInput());
 t('good score >=95 excellent', good.total >= 95 && /Excellent/.test(good.decision) && good.gateState === 'READY FOR EXPORT' && good.canDownload);
 t('good categories 8', good.categories.length === 8);
 t('good no critical', good.critical.length === 0);
-t('report text score', /Quality Judge v102.*: \d/.test(J.reportText(good)));
+t('report text score', /Quality Judge v103.*: \d/.test(J.reportText(good)));
 
 // mp4 parser
 const mp4 = J.parseMp4(goodMp4());
@@ -146,10 +146,10 @@ t('app critical block download', /judgeOk/.test(app) && /removeAttribute\('href'
 t('app dl guard', /Quality Judge: critical failure, download block/.test(app));
 t('app fix approval click only', /Approve fix:/.test(app) && /judgeGainFactor/.test(app));
 t('app task manager record', /quality-judge-/.test(app) && /__lcvCipher\.tasks/.test(app));
-t('index judge script+report', /quality-judge\.js\?v=102/.test(index) && /id="judgereport"/.test(index));
-t('sw precache judge v97', /quality-judge\.js\?v=102/.test(sw) && /cache-v102/.test(sw));
+t('index judge script+report', /quality-judge\.js\?v=103/.test(index) && /id="judgereport"/.test(index));
+t('sw precache judge v97', /quality-judge\.js\?v=103/.test(sw) && /cache-v103/.test(sw));
 t('architecture judge mapped', /quality-judge\.js/.test(arch) && /Quality Judge/.test(arch));
-t('badge v102', /APP_VERSION = '102'/.test(app));
+t('badge v102', /APP_VERSION = '103'/.test(app));
 t('keys storage untouched by judge', !/lcv_api_keys/.test(read('quality-judge.js')));
 
 console.log(`quality_judge_check ${pass}/${pass + fail} PASS`);
