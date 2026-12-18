@@ -109,3 +109,30 @@ test('migration has RLS + owner policies + no plaintext key column', () => {
   assert.ok(sql.includes('encrypted_key'));
   assert.ok(!/^\s*api_key\s+text/m.test(sql));
 });
+
+test('v106 public-config: anon only, no secrets; lyrics cross-user project 403', async () => {
+  const cfg = { ...config, supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'anon-publishable', supabaseServiceRoleKey: 'SERVICE-SECRET', encryptionKey: KEY };
+  const { call } = setup(cfg);
+  const pc = await call('GET', '/api/public-config', { user: null });
+  assert.strictEqual(pc.status, 200);
+  assert.strictEqual(pc.json.authConfigured, true);
+  assert.ok(!JSON.stringify(pc.json).includes('SERVICE-SECRET'));
+  assert.ok(!JSON.stringify(pc.json).includes(KEY));
+  const p = await call('POST', '/api/projects', { body: { title: 'Mine' } });
+  const bad = await call('POST', '/api/lyrics', { user: 'u2', body: { project_id: p.json.id, content: 'hijack' } });
+  assert.strictEqual(bad.status, 403);
+  const good = await call('POST', '/api/lyrics', { body: { project_id: p.json.id, content: 'mine' } });
+  assert.strictEqual(good.status, 201);
+});
+
+test('v106 HS256 iss/aud/alg enforced', async () => {
+  const cfg = { ...config, allowDevAuth: false, supabaseUrl: 'https://x.supabase.co' };
+  const auth = createAuth({ config: cfg });
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const mk = (payload, alg = 'HS256') => { const h = b64({ alg }) + '.' + b64(payload); return h + '.' + crypto.createHmac('sha256', 'test-secret').update(h).digest('base64url'); };
+  const base = { sub: 'u9', exp: Math.floor(Date.now() / 1000) + 3600, aud: 'authenticated', iss: 'https://x.supabase.co/auth/v1' };
+  assert.strictEqual((await auth({ headers: { authorization: 'Bearer ' + mk(base) } })).id, 'u9');
+  assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ ...base, iss: 'https://evil.example/auth/v1' }) } }), null);
+  assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ ...base, aud: 'anon' }) } }), null);
+  assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk(base, 'none') } }), null);
+});
