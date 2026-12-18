@@ -10,9 +10,9 @@ const index = read('index.html'), css = read('studio.css'), app = read('app.js')
   sw = read('sw.js'), ver = JSON.parse(read('version.json'));
 const v98 = css.slice(css.indexOf('v98 bada clear preview'));
 
-t('version 98', ver.version === '98' && app.includes("APP_VERSION = '98'") && sw.includes('cache-v98'));
-t('assets ?v=98', (index.match(/\?v=98/g) || []).length >= 10 && !index.includes('?v=97'));
-t('badge v98', index.includes('>v98<'));
+t('version 99', ver.version === '99' && app.includes("APP_VERSION = '99'") && sw.includes('cache-v99'));
+t('assets ?v=99', (index.match(/\?v=99/g) || []).length >= 10 && !index.includes('?v=97'));
+t('badge v99', index.includes('>v99<'));
 // preview dominant: v98 block me shrink calc nahi, width 100%
 t('preview full width dominant', /\.phone\.desktop\{width:100%;max-width:none;min-width:0/.test(v98));
 t('v98 no shrink calc', !v98.includes('100dvh - 560px') && !v98.includes('100dvh - 520px'));
@@ -105,7 +105,7 @@ t('music sync right after timeline before editor',
 t('music sync ids preserved', ['syncearly5','syncearly1','syncoffsetval','synclate1','synclate5','syncreset','syncdiag'].every(id => index.includes('id="' + id + '"')));
 t('music sync box css', css.includes('.music-sync-box{'));
 // Judge auto-run video ready hote hi
-t('auto judge scheduled on rebuild', app.includes('scheduleAutoJudge(); // v98 video bante hi Judge auto'));
+t('auto judge scheduled on rebuild', app.includes('scheduleAutoJudge(); // v99 video bante hi Judge auto'));
 t('auto judge conditions song lyrics audio', app.includes("!S.project || !S.buf || !$('lyrics').value.trim()"));
 t('auto judge debounce+signature guard', app.includes('autoJudgeTimer') && app.includes('judgeAutoSig') && app.includes('900'));
 t('auto judge below92 same-song repair loop', app.includes('judgeAutoRepair(report)') && app.includes('report.total < 92'));
