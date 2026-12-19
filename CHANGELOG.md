@@ -1,5 +1,12 @@
 # Changelog
 
+## v130 — Lazy load + mobile CI + MP4 report (local, publish baaki)
+- Lazy heavy JS: mp4mux/exporter/trending/audio-engine/recovery/final-validate/backend-client/independent-asr defer se idle/interaction load (app-gate respect, magic-link hash par turant), critical sync/rating defer hi. Payload gzip 295.0->259.6/320 KiB.
+- Mobile: Playwright Pixel7 emulation CI project + mobile.spec (overflow/44px/pageerror), MOBILE_TEST_REPORT physical device BLOCKED honest. studio.css 100vh->100dvh.
+- MP4_VERIFICATION_REPORT: Kesariya MP4 ffprobe PASS (30.016s, 900/900 frames, no black/freeze/clipping), lyric sync UNVERIFIED cap89 remains.
+- Magic-link live BLOCKED authorized test account chahiye; DB hardening APPROVAL REQUIRED production nahi chalaya.
+- Naya tools/v130_check.js 10/10. Keys/layout preserve.
+
 ## v129 — Parallel frontend share/a11y + backend public-config validation (local, publish baaki)
 - Frontend: og:image absolute URL, og:url + canonical + twitter summary_large_image (share preview fix), range slider focus-visible 2px ring (keyboard a11y), chhota text 11px->12px (judge-honest/agent-card/secure-key-status/suggest-badge).
 - Backend: /api/public-config key validation fail-closed — sirf sb_publishable_* ya legacy anon JWT (role=anon, ref SUPABASE_URL project se match, https://<ref>.supabase.co host allowlist) public hota hai; sb_secret_*, service_role JWT, dusre project ki key, service-role ke barabar value, non-Supabase host — sab reject, endpoint 503 bina kuch leak kiye; assertProductionConfig deploy par hi galat anon key par fail.

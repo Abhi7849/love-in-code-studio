@@ -1,1 +1,1 @@
-{"version": "129", "note": "v129 parallel: frontend share/a11y (og absolute, canonical, twitter card, range focus, 12px text), backend public-config key validation fail-closed, keys/layout preserve \u2014 local, publish baaki"}
+{"version": "130", "note": "v130 parallel: lazy heavy JS (export/trending/backend/ASR/audio idle load, payload 259.6/320 KiB gzip), mobile CI emulation + MP4 verification reports, magic-link BLOCKED authorized account, DB approval required, cap89 preserve — local, publish baaki"}

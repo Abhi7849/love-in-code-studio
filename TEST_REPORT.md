@@ -1,3 +1,7 @@
+# Test Report — v130 (local)
+
+run_all_checks 46/46 suites PASS. Backend 24/24. v130_check 10/10. size_budget gzip 259.6/320 KiB PASS (lazy heavy JS). Playwright list 4 tests, local browser run missing executable — CI proof baaki. Unverified: live v130, heard sync cap89, physical mobile, magic-link live (authorized account blocked), DB migration approval required.
+
 # Test Report — v129 (local)
 
 run_all_checks 45/45 suites PASS (pehla run hi pass, koi legacy fail nahi). Backend node --test 24/24 (public-config key validation naya test: publishable/legacy anon ok, service-role/secret/other-project/evil-host reject, endpoint 503 leak nahi, production assert throw). v129_check 14/14 behaviour. size_budget gzip 295.0/320 KiB PASS. Local serve index 200 + version.json 129. Unverified: live v129, share preview asal crawler, heard sync, mobile device, magic-link CRUD live.

@@ -555,7 +555,7 @@ html,body{max-width:100%}
 .step-head{gap:10px}
 .step-num{border-radius:10px}
 .step-head h2{font-size:16px}
-.studio{top:64px;max-height:calc(100vh - 78px)}
+.studio{top:64px;max-height:calc(100dvh - 78px)}
 .studio-card{padding:16px}
 .transport{margin-top:10px}
 .btn{min-height:40px}
