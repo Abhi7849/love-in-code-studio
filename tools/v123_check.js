@@ -5,8 +5,8 @@ const R = path.join(__dirname, '..'); const read = f => fs.readFileSync(path.joi
 let pass = 0, fail = 0; const t = (n, ok) => { if (ok) pass++; else { fail++; console.log('FAIL', n); } };
 const V = JSON.parse(read('version.json')).version;
 const index = read('index.html'), app = read('app.js'), sw = read('sw.js'), judge = read('quality-judge.js');
-t('version 123 consistent', V === '123' && app.includes("APP_VERSION = '123'") && index.includes('studio.css?v=123') && sw.includes('cache-v123') && judge.includes("version: '123'") && !index.includes('?v=122'));
-t('app-utils loaded before app.js + precached', index.indexOf('app-utils.js?v=123') > -1 && index.indexOf('<script defer src="app-utils.js?v=123">') < index.indexOf('<script defer src="app.js?v=123">') && sw.includes("'app-utils.js?v=123'"));
+t('version consistent (dynamic)', /^\d+$/.test(V) && app.includes("APP_VERSION = '" + V + "'") && index.includes('studio.css?v=' + V) && sw.includes('cache-v' + V) && judge.includes("version: '" + V + "'") && [...index.matchAll(/\?v=(\d+)/g)].every(m => m[1] === V));
+t('app-utils loaded before app.js + precached', index.indexOf('app-utils.js?v=' + V) > -1 && index.indexOf('<script defer src="app-utils.js?v=' + V + '">') < index.indexOf('<script defer src="app.js?v=' + V + '">') && sw.includes("'app-utils.js?v=" + V + "'"));
 t('app.js aliases, definitions moved out', app.includes('const _U = window.LCVUtils') && !app.includes('function normKey(') && !app.includes('function parseTime(') && !app.includes('function tokenCover('));
 const U = require(path.join(R, 'app-utils.js'));
 t('utils behaviour same', U.fmtTime(63) === '1:03' && U.fmtTime(0) === '0:00' && U.parseTime('1:03.5') === 63.5 && U.parseTime('bad') === null && U.parseTime('90') === null && U.parseTime('45') === 45);

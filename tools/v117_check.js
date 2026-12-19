@@ -8,18 +8,20 @@ const t = (n, ok) => { if (ok) pass++; else { fail++; console.log('FAIL', n); } 
 const ver = JSON.parse(read('version.json'));
 const app = read('app.js'), index = read('index.html'), sw = read('sw.js');
 
-t('version 117 consistent', ver.version === '117' &&
-  app.includes("APP_VERSION = '117'") && index.includes('app.js?v=117') &&
-  sw.includes('cache-v117') && !index.includes('?v=116'));
-t('no stale asset refs', !app.includes('?v=103') && app.includes('sw.js?v=117') &&
-  app.includes('presets.json?v=117'));
+const V = ver.version;
+t('version consistent (dynamic)', /^\d+$/.test(V) &&
+  app.includes("APP_VERSION = '" + V + "'") && index.includes('app.js?v=' + V) &&
+  sw.includes('cache-v' + V));
+t('no stale asset refs', app.includes('sw.js?v=' + V) &&
+  app.includes('presets.json?v=' + V) &&
+  [app, index, sw].every(src => [...src.replace(/asr-worker\.js\?v=\d+/g, '').matchAll(/\?v=(\d+)/g)].every(m => m[1] === V)));
 t('runner exists + fail-closed', (() => {
   const r = read('tools/run_all_checks.js');
   return r.includes("endsWith('_check.js')") && r.includes('process.exit(fail ? 1 : 0)');
 })());
-t('obsolete suites dynamic version', ['v96_check.js','v100_check.js','quality_judge_check.js',
-  'consolidation_check.js','editor_design_check.js','audio_load_check.js']
-  .every(f => !/'103'|v=103|cache-v103/.test(read('tools/' + f))));
+t('suites dynamic version (no hardcoded current-version assert)',
+  fs.readdirSync(path.join(R, 'tools')).filter(f => f.endsWith('_check.js'))
+    .every(f => !/V === '\d+'|APP_VERSION = '\d+'|cache-v\d+'|version: '\d+'/.test(read('tools/' + f))));
 t('known issues honest', (() => {
   const k = read('KNOWN_ISSUES.md');
   return k.includes('UNVERIFIED, cap 89') && k.includes('forced alignment') &&
