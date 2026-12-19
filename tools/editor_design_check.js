@@ -29,14 +29,14 @@ const app = read('app.js'), index = read('index.html'), css = read('studio.css')
   t('rerun toast replaced', /Judge dobara check/.test(app) && /clearToast\(\)/.test(app));
 
   // Design guards
-  t('colors 080810/11111d', /--bg:#080810/.test(css) && /--panel:#11111d/.test(css));
+  t('colors v120 tokens 0b0e14/10141d', /--bg:#0b0e14/.test(css) && /--panel:#10141d/.test(css));
   t('preview bada layout', /grid-template-columns:minmax\(330px,440px\) minmax\(0,1fr\)/.test(css));
   t('toast corner no-cover', /#toast\{left:auto;right:16px/.test(css) && /pointer-events:none/.test(css.split('#toast{left:auto')[1] || ''));
   t('mobile studio first no overflow', /@media\(max-width:900px\)[\s\S]*\.studio\{order:-1/.test(css) && /overflow-x:hidden/.test(css));
   t('reduced motion', /prefers-reduced-motion:reduce/.test(css));
   t('focus visible', /:focus-visible\{outline:2px solid var\(--neon\)/.test(css));
   t('template cards visual', /templates-grid/.test(index) && /templates-grid \.btn:nth-child/.test(css));
-  t('hero compact connected', /\.hero\.hero-simple\{padding:20px 24px 16px/.test(css));
+  t('hero compact connected', /\.hero\.hero-simple\{background:none;border:0;box-shadow:none;border-radius:0;\s*padding:34px 2px 20px/.test(css));
 
   // Editor wiring real
   for (const id of ['edtimeline','edruler','edwave','edlyrics','edplayhead','edundo','edredo',

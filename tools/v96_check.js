@@ -81,10 +81,10 @@ t('bypass label', app.includes('NOT QUALITY APPROVED'));
 t('effective gain judge', app.includes('au.effectiveGain') && app.includes('S.judgeGainFactor'));
 
 // sticky / no empty scroll
-t('studio sticky fit', css.includes('.studio{position:sticky;top:64px;height:fit-content'));
+t('studio sticky fit', css.includes('.studio{position:sticky;top:64px;height:auto;max-height:calc(100dvh - 78px);}'));
 t('left own scroll desktop', css.includes('.col-controls{max-height:calc(100dvh - 78px);overflow-y:auto'));
 t('body overflow guard', css.includes('html,body{overflow-x:clip}'));
-t('preview viewport fit', css.includes('calc((100dvh - 430px)*16/9)'));
+t('preview viewport fit', css.includes('.phone.desktop{width:100%;max-width:none')); // v98: preview poori column width
 t('keys untouched', app.includes("KEYS_STORE = 'lcv_api_keys_v1'"));
 
 t('same-song snapshot', app.includes('judgeSongSnapshot') && app.includes('judgeSameSong'));

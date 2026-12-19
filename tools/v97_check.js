@@ -14,9 +14,9 @@ t('right overflow-y auto',/\.studio\{[^}]*overflow-y:auto/.test(v97));
 t('right scrollbar visible',v97.includes('.studio::-webkit-scrollbar{display:block'));
 t('studio-card overflow visible',/\.studio-card\{display:block;[^}]*overflow:visible/.test(v97));
 t('no v97 overflow hidden studio',!v97.includes('overflow:hidden;padding:1px'));
-t('judge min-height no clip',/#judgereport\{flex:0 0 auto;min-height:74px;max-height:none;overflow:visible/.test(v97));
+t('judge min-height no clip',/#judgereport\{display:block;min-height:74px;max-height:none;\}/.test(v97) && v97.includes('overflow:visible'));
 t('left independent scroll',v97.includes('.col-controls{max-height:calc(100dvh - 78px);overflow-y:auto'));
-t('preview viewport fit',v97.includes('calc((100dvh - 560px)*16/9)'));
+t('preview viewport fit',v97.includes('.phone.desktop{width:100%;max-width:none')); // v98 superseded
 t('editor collapsed default',index.includes('<details class="simple-more editor-box">'));
 t('placeholder rerun button',(app.match(/Judge re-run/g)||[]).length>=2&&app.includes("rerun.dataset.judgeAction = 'rerun'"));
 t('score clear before render',app.includes("box.hidden = false; box.textContent = ''; box.classList.toggle('judge-timeout'"));

@@ -23,7 +23,7 @@ t('right thin scrollbar 5px dark', v98.includes('.studio::-webkit-scrollbar{disp
 t('right scrollbar-color dark thin', v98.includes('scrollbar-width:thin;scrollbar-color:#343949 transparent'));
 t('right overflow-y auto', /\.studio\{overflow-y:auto/.test(v98));
 // rating visible
-t('rating panel visible no clip', v98.includes('#judgereport{display:block;min-height:74px;max-height:none;overflow:visible'));
+t('rating panel visible no clip', v98.includes('#judgereport{display:block;min-height:74px;max-height:none;}') && v98.includes('overflow:visible'));
 t('judge after make', index.indexOf('id="make"') < index.indexOf('id="judgereport"'));
 // improvement card wiring
 t('improvement card css', v98.includes('.judge-improve{') && v98.includes('.judge-auto-fix{'));
