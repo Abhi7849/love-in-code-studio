@@ -1,1 +1,1 @@
-{"version": "108", "note": "v108 Whisper-chain ASR evidence wired into validation + approximate ASR-anchor alignment honest label — independent ASR/forced alignment abhi bhi nahi, fake VERIFIED nahi, keys preserve"}
+{"version": "109", "note": "v109 independent ASR adapter: saved Groq key par dedicated Whisper transcription, Gemini key par multimodal transcription, OpenRouter dedicated ASR blocked honest; mock labelled independent nahi, forced alignment abhi bhi nahi, keys preserve"}

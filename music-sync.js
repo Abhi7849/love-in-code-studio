@@ -503,7 +503,7 @@
     var asrPartial = !!(asr && asr.performed && asrMatch != null);
     var alignApprox = !!(align && align.approximate);
     if (!asrOk) issues.push({kind:'asr-evidence-missing',severity:'major',at:null,
-      what:asrPartial?('Whisper ASR evidence hai (match '+Math.round(asrMatch*100)+'%) par dusra independent ASR nahi — lyrics text VERIFIED nahi')
+      what:asrPartial?((asr.independent?'Independent ASR':'Whisper ASR')+' evidence hai (match '+Math.round(asrMatch*100)+'%)'+(asr.independent?' par match/evidence threshold pura nahi':' par dusra independent ASR nahi')+' — lyrics text VERIFIED nahi')
         :'Independent ASR lyrics verification nahi hua — lyrics text VERIFIED nahi'});
     if (!alignOk) issues.push({kind:'alignment-evidence-missing',severity:'major',at:null,
       what:alignApprox?'Alignment approximate hai (ASR anchor) — forced alignment nahi, word timing VERIFIED nahi'
@@ -590,13 +590,13 @@
       verification:{state:status,missing:missing,evidence:{
         identity:identity?identity.confidence+'/100 '+identity.verdict:'missing',
         audioWindows:windowsUsable?checked+'/'+words.length+' words checked':'missing',
-        independentAsr:asrOk?'match '+Math.round(asrMatch*100)+'%':(asrPartial?'whisper match '+Math.round(asrMatch*100)+'% (independent provider nahi)':'missing/insufficient'),
+        independentAsr:asrOk?'match '+Math.round(asrMatch*100)+'%':(asrPartial?(asr.independent?'independent match ':'whisper match ')+Math.round(asrMatch*100)+'%'+(asr.independent?' (threshold kam)':' (independent provider nahi)'):'missing/insufficient'),
         forcedAlignment:alignOk?'coverage '+Math.round(alignCov*100)+'%':(alignApprox?'approximate ASR-anchor coverage '+Math.round((alignCov||0)*100)+'% (forced nahi)':'missing/insufficient'),
         timingMethod:timingMethod}},
       evidence:'identity '+(identity?identity.confidence+'/100 '+identity.verdict:'nahi')+
         ', timing '+timingMethod+', '+segments.length+' segments, avg confidence '+avgConf+
         '/100, audio windows '+(checked?checked+'/'+words.length+' words checked':'nahi')+
-        ', ASR '+(asrOk?'independent match '+Math.round(asrMatch*100)+'%':asrPartial?'whisper match '+Math.round(asrMatch*100)+'% (independent nahi)':'nahi')+
+        ', ASR '+(asrOk?'independent match '+Math.round(asrMatch*100)+'%':asrPartial?(asr.independent?'independent match ':'whisper match ')+Math.round(asrMatch*100)+'%'+(asr.independent?' (threshold kam)':' (independent nahi)'):'nahi')+
         ', alignment '+(alignOk?'forced coverage '+Math.round(alignCov*100)+'%':alignApprox?'approximate (forced nahi)':'nahi')+
         ' — evidence missing ho toh UNVERIFIED, fake VERIFIED nahi'};
   }

@@ -1,5 +1,10 @@
 # Changelog
 
+## v109 — Independent ASR free provider adapter (local, publish baaki)
+- Naya `independent-asr.js`: saved Groq key par dedicated Whisper transcription (`whisper-large-v3-turbo`, verbose_json + word timestamps), saved Gemini key par multimodal audio transcription (text evidence, word timestamps ka daava nahi), OpenRouter dedicated ASR adapter nahi — honest blocked, chat model ko ASR nahi mana.
+- Keys browser localStorage se read-only (adapter storage chhuta hi nahi, delete kabhi nahi); key sirf usi provider ko, result/error me redact. Key nahi toh `blocked-no-key`, fake result nahi. Mock transport hamesha `mock:true` labelled — independent evidence count nahi hota.
+- App: project ready hote hi clip (≤120s) saved-key provider se check, clip/lyrics badle toh stale evidence reject, Judge ko independent evidence; forced alignment abhi bhi nahi isliye status UNVERIFIED cap 89 hi rahega jab tak woh na ho.
+
 ## v108 — Whisper ASR evidence wiring (local, publish baaki)
 - `music-sync.js buildAsrEvidence`: Whisper chain ke sune words vs lyrics LCS match/coverage + anchor timing delta. Evidence asal hai par `independent:false` — dusra ASR provider nahi. Lyrics khud Whisper se bane hon toh self-check flag.
 - Alignment `approximate-asr-anchor-alignment` label ke saath, `performed:false` — forced alignment ka daava nahi; approximate ko performed bolne par bhi validation block.

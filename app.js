@@ -245,7 +245,8 @@ function updateSyncDiag() {
     currentTime: aud && isFinite(aud.currentTime) ? aud.currentTime : null,
     errors: S.syncErrors || []
   });
-  const _ae = window.LCVAudioEngine ? '\n' + LCVAudioEngine.capabilitySummary().text : '';
+  const _ae = (window.LCVAudioEngine ? '\n' + LCVAudioEngine.capabilitySummary().text : '') +
+    (S.independentAsrStatus ? '\n' + S.independentAsrStatus : '');
   if (el.textContent !== d.text + _ae) el.textContent = d.text + _ae;
   const val = $('syncoffsetval');
   if (val) val.textContent = (syncManualOffset() > 0 ? '+' : '') + syncManualOffset().toFixed(2) + 's';
@@ -1119,8 +1120,61 @@ function trySyncedTiming() {
   if (!refinedNow) refineSyncedInBackground(built.words); // fallback only
   return true;
 }
+// v109 independent ASR: saved Groq/Gemini key ho toh clip ka audio
+// usi provider ko jaakar dusra transcription evidence laata hai.
+// Key nahi/OpenRouter-only = honest blocked. Keys read-only, delete kabhi nahi.
+let independentAsrAttemptKey = '';
+async function scheduleIndependentAsr() {
+  try {
+    if (!window.LCVIndependentAsr || !S.buf || document.hidden) return;
+    const words = S.judgeWords || [];
+    if (!words.length || !$('lyrics').value.trim()) return;
+    const clipKey = [S.fileName || S.songTitle || '', S.start, S.len,
+      $('lyrics').value.trim().length].join('|');
+    if (independentAsrAttemptKey === clipKey) return;
+    const entries = (typeof loadApiKeys === 'function') ? loadApiKeys() : [];
+    const st = LCVIndependentAsr.status(entries);
+    S.independentAsrStatus = st.text;
+    if (!st.ready) { independentAsrAttemptKey = clipKey; updateSyncDiag(); return; }
+    if (S.len > 120) {
+      S.independentAsrStatus = '🎙️ Independent ASR: clip 120s se lamba hai — chhota hissa chuno, fake evidence nahi';
+      independentAsrAttemptKey = clipKey; updateSyncDiag(); return;
+    }
+    independentAsrAttemptKey = clipKey;
+    S.independentAsrStatus = '🎙️ Independent ASR: ' + st.preferred + ' provider se clip check ho raha hai…';
+    updateSyncDiag();
+    const sr = 16000;
+    const ctx = new OfflineAudioContext(1, Math.ceil(S.len * sr), sr), src = ctx.createBufferSource();
+    src.buffer = S.buf; src.connect(ctx.destination); src.start(0, S.start, S.len);
+    const pcm = (await ctx.startRendering()).getChannelData(0);
+    const result = await LCVIndependentAsr.transcribe({ entries, pcm, sampleRate: sr,
+      language: ($('asrlang') && $('asrlang').value) || '' });
+    // clip/lyrics beech me badal gaye toh purana evidence naye par nahi
+    const nowKey = [S.fileName || S.songTitle || '', S.start, S.len,
+      $('lyrics').value.trim().length].join('|');
+    if (nowKey !== clipKey) { independentAsrAttemptKey = ''; return; }
+    if (!result.ok) {
+      S.independentAsrStatus = '🎙️ Independent ASR: ' + (result.reason || result.status);
+      updateSyncDiag(); return;
+    }
+    const ev = LCVIndependentAsr.buildIndependentEvidence({
+      lyricWords: words, result, musicSync: window.LCVMusicSync });
+    if (!ev) { S.independentAsrStatus = '🎙️ Independent ASR: words mile par lyrics se match evidence nahi bana'; updateSyncDiag(); return; }
+    // local approximate alignment rakho; independent timed words hon toh unka anchor alignment
+    if (S.asrEvidence && S.asrEvidence.forcedAlignment && !result.timedWords)
+      ev.forcedAlignment = S.asrEvidence.forcedAlignment;
+    S.asrEvidence = ev; S.asrEvidenceClip = S.start + '|' + S.len;
+    S.independentAsrStatus = '🎙️ Independent ASR: ' + result.label + ' match ' +
+      Math.round(ev.asr.matchRatio * 100) + '% (asal provider run; forced alignment abhi bhi nahi)';
+    S.judgeAutoSig = null; updateSyncDiag();
+    if (typeof scheduleAutoJudge === 'function') scheduleAutoJudge();
+  } catch (e) {
+    S.independentAsrStatus = '🎙️ Independent ASR: provider check fail — fake evidence nahi';
+    try { updateSyncDiag(); } catch (e2) {}
+  }
+}
 function clearAsrResult() {
-  S.asrRel = null; S.asrClipStart = null; S.asrClipLen = null; S.asrInfo = ''; S.asrEvidence = null; S.asrEvidenceClip = '';
+  S.asrRel = null; S.asrClipStart = null; S.asrClipLen = null; S.asrInfo = ''; S.asrEvidence = null; S.asrEvidenceClip = ''; S.independentAsrStatus = '';
   if (asrBusy) return;
   const m = $('asrmsg'); if (m) { m.className = 'hint'; m.textContent = ''; }
 }
@@ -3541,6 +3595,7 @@ function rebuild() {
   $('durt').textContent = fmt(S.project ? S.project.duration : S.len);
   fillRange($('scrub')); if (typeof renderTimeline === 'function') renderTimeline();
   if (typeof scheduleAutoJudge === 'function') scheduleAutoJudge(); // v99 video bante hi Judge auto
+  if (typeof scheduleIndependentAsr === 'function') scheduleIndependentAsr(); // v109 saved key ho toh independent evidence
 }
 function updateStepStates() {
   const lines = LCVCore.linesOf($('lyrics').value, true);
@@ -4414,11 +4469,11 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '108', signature: autoJudgeSignature(),
+    appVersion: '109', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
-      evidence: (S.asrEvidence && S.asrEvidenceClip === S.start + '|' + S.len) ? S.asrEvidence : { asr: null, forcedAlignment: null }, // v108 Whisper evidence; independent/forced abhi bhi nahi — UNVERIFIED hi rahega
+      evidence: (S.asrEvidence && S.asrEvidenceClip === S.start + '|' + S.len) ? S.asrEvidence : { asr: null, forcedAlignment: null }, // v109 independent ASR evidence (saved key par asal provider run); forced alignment abhi bhi nahi
       title: S.songTitle || '',
       duration: S.project.duration, audio: judgeAudioInput() }) : null,
     previousRating: S.judgeReport && S.judgeReport.total != null
@@ -5712,7 +5767,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '108';
+  var APP_VERSION = '109';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

@@ -1,3 +1,7 @@
+# Test Report — v109 (local)
+
+`tools/v109_check.js` 20/20 PASS (version/wiring, keys read-only, provider detect/status, no-key + OpenRouter-only blocked, WAV encode, Groq/Gemini request builders key-header-only, parsers timed/untimed honest, MOCK transport labelled + mock evidence independent nahi, independent evidence shape, forced-alignment missing par UNVERIFIED cap89, Groq→Gemini fallback mock, error redact). Existing: v108 17/17, v107 19/19, v106 21/21, v105 41/41, v104 20/20, music_sync 46/46. Unverified: live v109, asal Groq/Gemini provider run browser me (saved key par hi chalega), heard sync, forced alignment provider blocked. Web research search fail hua tha — endpoint existing provider pattern + known OpenAI-compatible Groq transcription par hai, asal run se hi confirm hoga.
+
 # Test Report — v108 (local)
 
 `tools/v108_check.js` 17/17 PASS (evidence match, approximate label, anchor delta, UNVERIFIED cap89, self-check, wrong lyrics, approximate-as-performed blocked, repeated chorus). Existing: v107 19/19, v106 21/21, v105 41/41, v104 20/20, music_sync 46/46. Unverified: live v108, asal Whisper run browser me, heard sync, independent ASR/forced alignment provider blocked.
