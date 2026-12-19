@@ -441,3 +441,133 @@ test('v131 connections response: fingerprint/encrypted_key bahar nahi, dedupe ph
   const rows = await store.list('api_connections', 'u1');
   assert.ok(rows[0].fingerprint);
 });
+
+test('quota: cap hit 403 clear error, per-user, delete frees slot, validator pehle', async () => {
+  const { call, store } = setup({ ...config, quotas: { projects: 2 } });
+  const a = await call('POST', '/api/projects', { body: { title: 'A' } });
+  assert.strictEqual(a.status, 201);
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'B' } })).status, 201);
+  const over = await call('POST', '/api/projects', { body: { title: 'C' } });
+  assert.strictEqual(over.status, 403);
+  assert.ok(over.json.error.includes('quota'));
+  assert.deepStrictEqual(over.json.quota, { table: 'projects', limit: 2 });
+  assert.strictEqual((await store.list('projects', 'u1')).length, 2); // row bana hi nahi
+  // Dusra user apni quota me hai.
+  assert.strictEqual((await call('POST', '/api/projects', { user: 'u2', body: { title: 'C' } })).status, 201);
+  // Galat body quota full par bhi 400 (validator pehle), 403 nahi.
+  assert.strictEqual((await call('POST', '/api/projects', { body: {} })).status, 400);
+  // Delete ke baad slot khulta hai.
+  assert.strictEqual((await call('DELETE', '/api/projects/' + a.json.id)).status, 204);
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'C' } })).status, 201);
+});
+
+test('quota: har POST table par cap (lyrics/presets/cipher/connections/history/usage)', async () => {
+  const quotas = { projects: 5, lyrics: 1, presets: 1, cipher_tasks: 1, cipher_jobs: 1, api_connections: 1, history_events: 1, usage_events: 1 };
+  const { call } = setup({ ...config, quotas });
+  const p = await call('POST', '/api/projects', { body: { title: 'P' } });
+  const cases = [
+    ['/api/lyrics', { project_id: p.json.id, content: 'x' }],
+    ['/api/presets', { name: 'Rose' }],
+    ['/api/cipher/tasks', { title: 't' }],
+    ['/api/cipher/jobs', { kind: 'render' }],
+    ['/api/connections', { apiKey: 'gsk_quotaone123' }],
+    ['/api/history', { event: 'export' }],
+    ['/api/usage', { kind: 'llm', tokens: 1 }],
+  ];
+  for (const [pathName, body] of cases) {
+    assert.strictEqual((await call('POST', pathName, { body })).status, 201, pathName);
+    const secondBody = pathName === '/api/connections' ? { apiKey: 'gsk_quotatwo456' } : body;
+    const over = await call('POST', pathName, { body: secondBody });
+    assert.strictEqual(over.status, 403, pathName);
+    assert.strictEqual(over.json.quota.limit, 1, pathName);
+  }
+  // Connections: quota full par duplicate key ka 409 hi milega (dedupe pehle).
+  assert.strictEqual((await call('POST', '/api/connections', { body: { apiKey: 'gsk_quotaone123' } })).status, 409);
+});
+
+test('quota + idempotency: replay quota full par bhi 201, 403 cache nahi hota', async () => {
+  const { call, store } = setup({ ...config, quotas: { projects: 1 } });
+  const h = { 'idempotency-key': 'op-quota-1' };
+  const a = await call('POST', '/api/projects', { body: { title: 'One' }, headers: h });
+  assert.strictEqual(a.status, 201);
+  const replay = await call('POST', '/api/projects', { body: { title: 'One' }, headers: h });
+  assert.strictEqual(replay.status, 201);
+  assert.strictEqual(replay.json.id, a.json.id);
+  const h2 = { 'idempotency-key': 'op-quota-2' };
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'Two' }, headers: h2 })).status, 403);
+  await call('DELETE', '/api/projects/' + a.json.id);
+  // Wahi key retry: 403 cached nahi tha, ab banega.
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'Two' }, headers: h2 })).status, 201);
+  assert.strictEqual((await store.list('projects', 'u1')).length, 1);
+});
+
+test('quota concurrent burst: cap se zyada row nahi', async () => {
+  const { call, store } = setup({ ...config, quotas: { projects: 2 } });
+  const results = await Promise.all([0, 1, 2, 3, 4].map(i =>
+    call('POST', '/api/projects', { body: { title: 'P' + i } })));
+  assert.strictEqual(results.filter(r => r.status === 201).length, 2);
+  assert.strictEqual(results.filter(r => r.status === 403).length, 3);
+  assert.strictEqual((await store.list('projects', 'u1')).length, 2);
+});
+
+test('structured log: method/route/status/duration/user-hash, secret kabhi nahi', async () => {
+  const entries = [];
+  const store = createMemoryStore();
+  const { handle } = createRoutes({ config, store, authenticate: createAuth({ config }), logger: e => entries.push(e) });
+  const secret = 'gsk_logsecret9876';
+  const created = await handle({ method: 'POST', path: '/api/connections',
+    body: { apiKey: secret, label: 'main' },
+    headers: { authorization: 'Bearer dev:u1', 'idempotency-key': 'op-log-secret-1' } });
+  assert.strictEqual(created.status, 201);
+  await handle({ method: 'GET', path: '/api/projects', headers: {} }); // 401, user null
+  await handle({ method: 'GET', path: '/api/projects/' + created.json.id, headers: { authorization: 'Bearer dev:u1' } }); // uuid path
+  await handle({ method: 'GET', path: '/nope/' + secret, headers: {} }); // unmatched raw path
+  assert.strictEqual(entries.length, 4);
+  const [first, unauth, byId, unmatched] = entries;
+  assert.strictEqual(first.method, 'POST');
+  assert.strictEqual(first.path, '/api/connections');
+  assert.strictEqual(first.status, 201);
+  assert.strictEqual(first.level, 'info');
+  assert.ok(Number.isFinite(first.durationMs) && first.durationMs >= 0);
+  assert.match(first.user, /^[0-9a-f]{16}$/);
+  assert.strictEqual(unauth.status, 401); assert.strictEqual(unauth.user, null); assert.strictEqual(unauth.level, 'warn');
+  assert.strictEqual(byId.path, '/api/projects/:id'); // raw uuid nahi
+  assert.strictEqual(unmatched.path, '(unmatched)');
+  const all = JSON.stringify(entries);
+  for (const leak of [secret, 'logsecret', 'dev:u1', 'op-log-secret-1', created.json.id, 'Bearer'])
+    assert.ok(!all.includes(leak), 'log leak: ' + leak);
+});
+
+test('structured log: 500 par error name, message secret nahi; logger throw safe', async () => {
+  const entries = [];
+  const store = createMemoryStore();
+  const boom = createRoutes({ config, store,
+    authenticate: async () => { throw new TypeError('boom-secret-detail'); },
+    logger: e => entries.push(e) });
+  const r = await boom.handle({ method: 'GET', path: '/api/projects', headers: { authorization: 'Bearer x' } });
+  assert.strictEqual(r.status, 500);
+  assert.strictEqual(entries.length, 1);
+  assert.strictEqual(entries[0].level, 'error');
+  assert.strictEqual(entries[0].error, 'TypeError');
+  assert.ok(!JSON.stringify(entries).includes('boom-secret'));
+  // Logger khud throw kare toh request phir bhi chalegi.
+  const { call } = setup({ ...config, logger: () => { throw new Error('logger down'); } });
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'T' } })).status, 201);
+});
+
+test('structured log default: test env quiet, non-test ek JSON line', async () => {
+  const lines = [];
+  const orig = console.log;
+  console.log = (...a) => lines.push(a.join(' '));
+  try {
+    await setup().call('GET', '/health', { user: null }); // env=test: quiet
+    assert.strictEqual(lines.length, 0);
+    await setup({ ...config, env: 'development' }).call('GET', '/health', { user: null });
+    assert.strictEqual(lines.length, 1);
+    const entry = JSON.parse(lines[0]);
+    assert.strictEqual(entry.event, 'request');
+    assert.strictEqual(entry.path, '/health');
+    assert.strictEqual(entry.status, 200);
+    assert.strictEqual(entry.user, null);
+  } finally { console.log = orig; }
+});
