@@ -1,1 +1,1 @@
-{"version": "126", "note": "v126 parallel multi-agent: frontend a11y/escapeHtml/CSS cleanup, multi-agent docs/dashboard real data, legacy checks current design par, keys/layout preserve — local, publish baaki"}
+{"version": "127", "note": "v127 parallel: backend JSON depth cap DoS fix, SW precache shell trim, size budget check 320KiB gzip CI, keys/layout preserve — local, publish baaki"}

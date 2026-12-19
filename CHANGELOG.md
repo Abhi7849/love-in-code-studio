@@ -1,5 +1,10 @@
 # Changelog
 
+## v127 — Parallel backend depth + SW trim + size budget (local, publish baaki)
+- Parallel 3 specialist tasks: backend JSON depth cap 32 (deep-nested body 400, stable depth-capped, top-level 500 JSON wrap — authenticated DoS fix), SW precache sirf shell 8 entries (~43KB aur kam, heavy modules runtime-cache), size budget check gzip 295.0/320 KiB CI me.
+- Test par 7 legacy suites fail (purane SW precache assertions): current shell-precache/runtime-cache sach par update, assertion kamzor nahi. Final run_all 43/43, backend 22/22.
+- Keys/layout/features preserve. Express path local node_modules bina fallback HTTP par test hua — live verify publish ke baad.
+
 ## v126 — Parallel multi-agent kaam + test/error fix (local, publish baaki)
 - Parallel specialist tasks ek saath: frontend a11y (aria-labels, label for=), central `escapeHtml` (app-utils) innerHTML audit, CSS dead-layer cleanup (gradient 81->25, 1215->1058 lines), multi-agent system docs (`MULTI_AGENT.md`, `agents/team.json` Lead+9 specialists file-ownership ke saath, `agents/dashboard.json` real data — Agent Swarm install nahi: Docker unavailable + host requirements se kam, Muse subagents hi orchestrator).
 - Test par 4 legacy suites fail hue (editor_design/v96/v97/v98 — purane v95-v98 CSS string assertions current v98/v120 design se match nahi karte the): assertions current sach par update (tokens #0b0e14/#10141d, hero padding, sticky height:auto, preview poori column width, judge min-height+overflow visible), koi assertion kamzor nahi.

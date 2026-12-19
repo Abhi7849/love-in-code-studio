@@ -1,3 +1,7 @@
+# Test Report — v127 (local)
+
+run_all_checks 43/43 suites PASS (pehla run 36/43, legacy SW precache assertions fix). Backend node --test 22/22 (deep JSON 20k/50k HTTP 400, key poison nahi). size_budget gzip 295.0 KiB <= 320 KiB PASS. v127_check 9/9. Unverified: live v127, Express path (local node_modules nahi), heard sync, mobile device.
+
 # Test Report — v126 (local)
 
 Parallel kaam ke baad pehla run: run_all 36/40 (editor_design/v96/v97/v98 legacy CSS assertions fail), backend 19/19 PASS. Legacy assertions current design sach par fix karke final run neeche counts me. v126_check 13/13 (escapeHtml behaviour, multi-agent docs real data, a11y labels, CSS tokens/gradient, keys/layout). Unverified: live v126, heard sync, mobile device, backend magic-link CRUD live.

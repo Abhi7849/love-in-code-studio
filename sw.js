@@ -6,16 +6,23 @@
 // hoti — SW sirf Cache Storage saaf karta hai, keys waise ke waise rehte hain.
 // Install par app shell precache hota hai taaki app offline bhi khule;
 // online par network-first hai taaki naya version turant mile.
-const CACHE = 'love-in-code-cache-v126';
+const CACHE = 'love-in-code-cache-v127';
+// Precache sirf app shell (HTML/CSS/app.js/engine/app-utils + manifest
+// + essential 192/maskable icons): install par heavy modules dobara
+// download nahi hote. Baaki sab (lcv-core, roman, synced, mp4mux,
+// exporter, mood, trending, filters, quality-judge, music-sync,
+// audio-engine, emoji-pack, recovery, final-validate, backend-client,
+// independent-asr, ui3d, presets/trends, icon.svg/180/512) page load
+// par fetch handler se runtime-cache ho jate hain
+// (stale-while-revalidate), isliye pehli online visit ke baad offline
+// bhi milte hain. app-utils chhota hai aur app.js uspar depend karta
+// hai, isliye shell me rakha hai. './' alag se nahi rakha — woh
+// index.html ke hi bytes dobara download karta tha; offline navigate
+// fallback neeche index.html se hi milta hai.
 const CORE = [
-  './', 'index.html', 'manifest.json?v=126', 'icon.svg?v=126',
-  'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png',
-  'studio.css?v=126', 'engine.js?v=126', 'lcv-core.js?v=126', 'roman.js?v=126',
-  'synced.js?v=126', 'mp4mux.js?v=126', 'exporter.js?v=126', 'mood.js?v=126', 'trending.js?v=126', 'filters.js?v=126',
-  'quality-judge.js?v=126', 'music-sync.js?v=126', 'audio-engine.js?v=126', 'emoji-pack.js?v=126', 'recovery.js?v=126', 'final-validate.js?v=126', 'backend-client.js?v=126', 'independent-asr.js?v=126', 'app-utils.js?v=126', 'app.js?v=126', 'ui3d.js?v=126',
-  // v107 lazy: agents/cipher/whisper/bg/architecture precache nahi —
-  // app open/idle par load hote hain, tab runtime-cache ho jayenge.
-  'presets.json', 'trends.json'
+  'index.html', 'manifest.json?v=127',
+  'icon-192.png', 'icon-maskable-512.png',
+  'studio.css?v=127', 'engine.js?v=127', 'app-utils.js?v=127', 'app.js?v=127'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(
