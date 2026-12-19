@@ -66,6 +66,14 @@ function loadConfig(env = process.env) {
     encryptionKey: env.ENCRYPTION_KEY || '',
     rateLimitPerMinute: Math.min(10000, Math.max(1, Number(env.RATE_LIMIT_PER_MINUTE || 120) || 120)),
     allowDevAuth: env.ALLOW_DEV_AUTH === 'true' && !isProduction && !deployed,
+    // v133 private-link shared access. Sirf token ka SHA-256 hash env
+    // me rehta hai, raw token kabhi nahi. Owner id wo authenticated
+    // user hai jo enable/rotate/disable kar sakta hai.
+    sharedAccessEnabled: env.SHARED_ACCESS_ENABLED === 'true',
+    sharedAccessTokenHash: (env.SHARED_ACCESS_TOKEN_HASH || '').trim().toLowerCase(),
+    sharedAccessOwnerId: (env.SHARED_ACCESS_OWNER_ID || '').trim(),
+    sharedAccessSessionSecret: env.SHARED_ACCESS_SESSION_SECRET || '',
+    sharedAccessSessionTtlSec: Number(env.SHARED_ACCESS_SESSION_TTL_SEC || 43200) || 43200,
   };
   cfg.supabaseConfigured = Boolean(cfg.supabaseUrl && (cfg.supabaseServiceRoleKey || cfg.supabaseAnonKey));
   return cfg;
@@ -85,5 +93,12 @@ function assertProductionConfig(cfg) {
   if (!validatePublicSupabaseConfig(cfg).ok)
     throw new Error('SUPABASE_ANON_KEY must be the anon/publishable key for SUPABASE_URL project');
   if (cfg.allowDevAuth) throw new Error('ALLOW_DEV_AUTH must be off in production');
+  // Shared access on hai toh owner + sahi hash dono zaroori — warna
+  // link ya toh koi control nahi kar payega ya validate hi nahi hoga.
+  if (cfg.sharedAccessEnabled) {
+    if (!cfg.sharedAccessOwnerId) throw new Error('SHARED_ACCESS_OWNER_ID required when SHARED_ACCESS_ENABLED=true');
+    if (!/^[0-9a-f]{64}$/.test(cfg.sharedAccessTokenHash || ''))
+      throw new Error('SHARED_ACCESS_TOKEN_HASH must be sha256 hex when SHARED_ACCESS_ENABLED=true');
+  }
 }
 module.exports = { loadConfig, assertProductionConfig, validatePublicSupabaseConfig };

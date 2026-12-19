@@ -3,6 +3,7 @@ const crypto = require('node:crypto');
 const { encryptSecret, fingerprint, mask, detectProvider } = require('./crypto');
 const { createRateLimiter } = require('./rateLimit');
 const { validatePublicSupabaseConfig } = require('./config');
+const { createSharedAccess } = require('./sharedAccess');
 
 const str = (v, max = 500) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const optStr = (v, max) => v === undefined || v === null || (typeof v === 'string' && v.length <= max);
@@ -74,8 +75,9 @@ function resolveLogger(config, injected) {
   return e => console.log(JSON.stringify(e));
 }
 
-function createRoutes({ config, store, authenticate, logger: injectedLogger }) {
+function createRoutes({ config, store, authenticate, logger: injectedLogger, sharedAccess: injectedShared }) {
   const logger = resolveLogger(config, injectedLogger);
+  const shared = injectedShared || createSharedAccess({ config });
   // Quota check + insert ek hi per-user-table lock me: bina iske
   // concurrent POSTs cap-1 par sab count pass karke cap tod dete.
   const createLocks = new Map();
@@ -192,14 +194,30 @@ function createRoutes({ config, store, authenticate, logger: injectedLogger }) {
     } };
   }, false);
   // v116: session verify readiness — frontend signed-in sach me confirm kare.
-  add('GET', '/api/me', async ({ user }) => ({ status: 200, json: { id: user.id, email: user.email || null, store: store.kind } }));
+  add('GET', '/api/me', async ({ user }) => ({ status: 200, json: { id: user.id, email: user.email || null, anonymous: Boolean(user.anonymous), store: store.kind } }), 'anon');
 
-  add('GET', '/api/settings', async ({ user }) => ({ status: 200, json: (await store.list('user_settings', user.id, {}, 1))[0] || { user_id: user.id, preferences: {} } }));
+  // v133 private-link shared access. Visitor: link token -> signed
+  // anonymous session (koi login/signup nahi). Galat token aur
+  // disabled sharing ek hi generic 401 dete hain (oracle nahi).
+  // Owner endpoints sirf SHARED_ACCESS_OWNER_ID wale authenticated
+  // user ke liye hain; token sirf enable/rotate response me ek baar
+  // owner ko milta hai, status/public response me kabhi nahi.
+  add('POST', '/api/shared-access/session', async ({ body }) => {
+    if (!obj(body) || !shared.validateToken(body.token))
+      return { status: 401, json: { error: 'invalid or disabled shared link' } };
+    return { status: 200, json: shared.issueSession() };
+  }, false);
+  add('GET', '/api/shared-access/status', async () => ({ status: 200, json: shared.status() }), 'owner');
+  add('POST', '/api/shared-access/enable', async () => ({ status: 200, json: shared.enable() }), 'owner');
+  add('POST', '/api/shared-access/rotate', async () => ({ status: 200, json: shared.rotate() }), 'owner');
+  add('POST', '/api/shared-access/disable', async () => ({ status: 200, json: shared.disable() }), 'owner');
+
+  add('GET', '/api/settings', async ({ user }) => ({ status: 200, json: (await store.list('user_settings', user.id, {}, 1))[0] || { user_id: user.id, preferences: {} } }), 'anon');
   add('PUT', '/api/settings', async ({ user, body }) => {
     if (!obj(body) || !obj(body.preferences) || !jsonOk(body.preferences, 32768))
       return { status: 400, json: { error: 'preferences object required (<=32KB)' } };
     return { status: 200, json: await store.upsertSettings(user.id, { preferences: body.preferences }) };
-  });
+  }, 'anon');
 
   add('GET', '/api/connections', async ({ user, query }) => ({ status: 200, json: { items: (await store.list('api_connections', user.id, {}, limitOf(query), CONNECTION_COLS)).map(publicConnection) } }));
   add('POST', '/api/connections', async ({ user, body }) => {
@@ -238,26 +256,30 @@ function createRoutes({ config, store, authenticate, logger: injectedLogger }) {
     update: async (ctx) => (await ownProject(ctx.user, ctx.body && ctx.body.project_id))
       ? lyrics.update(ctx) : { status: 403, json: { error: 'project not owned by user' } },
   };
-  for (const [name, c] of [['projects', projects], ['lyrics', lyricsGuarded], ['presets', presets], ['cipher/tasks', cipherTasks], ['cipher/jobs', cipherJobs]]) {
-    add('GET', '/api/' + name, c.list); add('POST', '/api/' + name, c.create);
-    add('GET', '/api/' + name + '/:id', c.get); add('PUT', '/api/' + name + '/:id', c.update);
-    add('DELETE', '/api/' + name + '/:id', c.remove);
+  // Anon visitor ko sirf apne projects/lyrics/presets milte hain.
+  // Connections (owner API keys) aur cipher (owner task records)
+  // authenticated-user-only rehte hain — anon session wahan kabhi
+  // accept nahi hota, isliye owner keys/history expose nahi hote.
+  for (const [name, c, mode] of [['projects', projects, 'anon'], ['lyrics', lyricsGuarded, 'anon'], ['presets', presets, 'anon'], ['cipher/tasks', cipherTasks, true], ['cipher/jobs', cipherJobs, true]]) {
+    add('GET', '/api/' + name, c.list, mode); add('POST', '/api/' + name, c.create, mode);
+    add('GET', '/api/' + name + '/:id', c.get, mode); add('PUT', '/api/' + name + '/:id', c.update, mode);
+    add('DELETE', '/api/' + name + '/:id', c.remove, mode);
   }
 
-  add('GET', '/api/history', async ({ user, query }) => ({ status: 200, json: { items: await store.list('history_events', user.id, {}, limitOf(query)) } }));
+  add('GET', '/api/history', async ({ user, query }) => ({ status: 200, json: { items: await store.list('history_events', user.id, {}, limitOf(query)) } }), 'anon');
   add('POST', '/api/history', async ({ user, body }) => {
     if (!obj(body) || !str(body.event, 100) || (body.detail !== undefined && (!obj(body.detail) || !jsonOk(body.detail, 16384))))
       return { status: 400, json: { error: 'event required, detail object <=16KB' } };
     return createWithQuota('history_events', user, async () =>
       ({ status: 201, json: await store.insert('history_events', user.id, { event: body.event.trim(), detail: body.detail || {} }) }));
-  });
+  }, 'anon');
   add('GET', '/api/usage', async ({ user }) => {
     const items = await store.list('usage_events', user.id, {}, 500, ['kind', 'tokens']);
     const byKind = {}; let totalTokens = 0;
     for (const i of items) { byKind[i.kind] = (byKind[i.kind] || 0) + 1; totalTokens += Number(i.tokens || 0) || 0; }
     // Sach: summary latest 500 events par hai, poori history ka daava nahi.
     return { status: 200, json: { totalEvents: items.length, totalTokens, byKind, window: 'latest-500' } };
-  });
+  }, 'anon');
   add('POST', '/api/usage', async ({ user, body }) => {
     const tokens = body && body.tokens === undefined ? 0 : Number(body && body.tokens);
     if (!obj(body) || !str(body.kind, 100) || !Number.isFinite(tokens) || tokens < 0 || tokens > 10000000 ||
@@ -266,7 +288,7 @@ function createRoutes({ config, store, authenticate, logger: injectedLogger }) {
       return { status: 400, json: { error: 'kind required, tokens 0..10000000, provider allowlist' } };
     return createWithQuota('usage_events', user, async () =>
       ({ status: 201, json: await store.insert('usage_events', user.id, { kind: body.kind.trim(), provider: body.provider ? String(body.provider).toLowerCase() : null, tokens: Math.floor(tokens), detail: body.detail || {} }) }));
-  });
+  }, 'anon');
 
   // v125 idempotency: retry/queue-flush par duplicate POST row nahi
   // banega. Cache instance-local hai (serverless me har instance alag) —
@@ -316,7 +338,15 @@ function createRoutes({ config, store, authenticate, logger: injectedLogger }) {
       let user = null;
       if (r.auth) {
         user = await authenticate({ headers });
+        // 'anon' mode: authenticated user, ya private-link se mila
+        // signed anonymous session. Identity signature se banti hai,
+        // browser-supplied id kabhi nahi. Baaki modes (true/'owner')
+        // anon session accept hi nahi karte.
+        if (!user && r.auth === 'anon')
+          user = shared.verifySession(headers['x-anon-session'] || headers['X-Anon-Session']);
         if (!user) return { status: 401, json: { error: 'unauthorized' }, headers: { 'WWW-Authenticate': 'Bearer' } };
+        if (r.auth === 'owner' && !shared.isOwner(user))
+          return { status: 403, json: { error: 'owner only' } };
         ctx.userId = user.id;
         const rl = limiter('user:' + user.id);
         if (!rl.allowed) return { status: 429, json: { error: 'rate limited', retryAfterSec: rl.retryAfterSec }, headers: { 'Retry-After': String(rl.retryAfterSec) } };
@@ -404,7 +434,7 @@ function createServer(deps) {
       res.setHeader('Access-Control-Allow-Origin', origin);
     if (prodLike) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key, X-Anon-Session');
     res.setHeader('Access-Control-Expose-Headers', 'Idempotency-Replayed, Retry-After');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
     res.setHeader('Access-Control-Max-Age', '600');
