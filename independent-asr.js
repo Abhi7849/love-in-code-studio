@@ -1,5 +1,5 @@
 /* ============================================================
-   INDEPENDENT ASR ADAPTER (v112)
+   INDEPENDENT ASR ADAPTER (v113)
    Dusra ASR provider — local Xenova Whisper se alag run.
    - Groq: dedicated Whisper transcription endpoint (saved Groq key),
      verbose_json + word timestamps maangta hai.
@@ -246,8 +246,12 @@
     return Promise.resolve().then(function () { return attempt(0); });
   }
   /* Evidence: asal provider result hi independent count hoga.
-     Mock/blocked/self result independent NAHI. Forced alignment
-     isse bhi nahi banta — approximate hi rahega. */
+     Mock/blocked/self result independent NAHI. v113: Groq asal
+     word timestamps + matched coverage >=90% + timed words >=90%
+     + median anchor delta <=0.8s ho toh ye asal word-timestamp
+     alignment evidence hai (method groq-word-timestamp-alignment,
+     MFA/WhisperX forced alignment ka daava nahi). Gemini untimed,
+     mock, kam coverage — approximate hi rahega. */
   function buildIndependentEvidence(input) {
     input = input || {};
     var result = input.result || null, ms = input.musicSync ||
@@ -264,8 +268,34 @@
     ev.asr.provider = result.provider;
     ev.asr.mock = !!result.mock;
     ev.asr.timedWords = !!result.timedWords;
+    var timed = (result.words || []).filter(function (w) {
+      return w && isFinite(+w.start) && isFinite(+w.end) && +w.end >= +w.start; }).length;
+    var timedRatio = (result.words || []).length ? timed / result.words.length : 0;
+    var fa = ev.forcedAlignment || {};
+    var alignOk = !!(independent && result.provider === 'groq' && result.timedWords &&
+      timedRatio >= 0.9 && fa.coverage >= 0.9 && fa.anchors >= 5 &&
+      fa.medianAnchorDeltaSec != null && fa.medianAnchorDeltaSec <= 0.8);
+    if (alignOk) {
+      var med = fa.medianAnchorDeltaSec;
+      ev.forcedAlignment = { performed: true, approximate: false,
+        method: 'groq-word-timestamp-alignment',
+        label: 'Groq word-timestamp alignment (asal provider word timestamps; MFA forced alignment nahi)',
+        coverage: fa.coverage, timedWordRatio: Math.round(timedRatio * 1000) / 1000,
+        confidence: Math.round(Math.min(0.95, fa.coverage *
+          (med <= 0.35 ? 1 : med <= 0.8 ? 0.85 : 0.55)) * 1000) / 1000,
+        medianAnchorDeltaSec: med,
+        signedMedianOffsetSec: fa.signedMedianOffsetSec != null ? fa.signedMedianOffsetSec : null,
+        offsetSpreadSec: fa.offsetSpreadSec != null ? fa.offsetSpreadSec : null,
+        within035Pct: fa.within035Pct != null ? fa.within035Pct : null,
+        offsetDirection: fa.offsetDirection || 'insufficient-anchors',
+        offsetDefinition: fa.offsetDefinition || null,
+        anchors: fa.anchors };
+    }
     ev.asr.note = independent
-      ? result.label + ' asal independent ASR run (match evidence) — forced alignment abhi bhi nahi'
+      ? result.label + ' asal independent ASR run (match evidence)' +
+        (alignOk ? ' + Groq word-timestamp alignment coverage ' +
+          Math.round(ev.forcedAlignment.coverage * 100) + '%'
+          : ' — word-timestamp alignment threshold pura nahi, approximate hi')
       : 'Mock/blocked ASR result — independent evidence NAHI, labelled mock';
     return ev;
   }

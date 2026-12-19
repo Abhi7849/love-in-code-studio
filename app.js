@@ -1182,13 +1182,32 @@ async function scheduleIndependentAsr() {
       ev.forcedAlignment = S.asrEvidence.forcedAlignment;
     S.asrEvidence = ev; S.asrEvidenceClip = S.start + '|' + S.len;
     const dg = ev.asr.diagnostics || {};
+    // v113 signed offset sirf measurement hai (auto-shift nahi):
+    // positive = lyrics pehle/early, negative = lyrics late.
+    const fa = ev.forcedAlignment || {};
+    const offsetText = (fa.signedMedianOffsetSec != null && fa.anchors)
+      ? (fa.offsetDirection === 'insufficient-anchors'
+          ? ' · timing offset ke liye anchors kam (' + fa.anchors + ', kam se kam 5 chahiye)'
+          : ' · timing offset ' + (fa.signedMedianOffsetSec > 0 ? '+' : '') +
+            fa.signedMedianOffsetSec.toFixed(2) + 's (' +
+            (fa.offsetDirection === 'lyrics-early' ? 'lyrics pehle/early aa rahe'
+              : fa.offsetDirection === 'lyrics-late' ? 'lyrics baad me/late aa rahe'
+              : 'lagbhag sync me') +
+            ', anchors ' + fa.anchors +
+            (fa.within035Pct != null ? ', 0.35s ke andar ' + fa.within035Pct + '%' : '') +
+            ', sirf measurement)')
+      : '';
     S.independentAsrStatus = '🎙️ Independent ASR: ' + result.label + ' match ' +
       Math.round(ev.asr.matchRatio * 100) + '% · heard ' + (dg.heardCanon != null ? dg.heardCanon : ev.asr.heardWords) +
       '/' + (dg.heardRaw != null ? dg.heardRaw : '?') + ' words (' + (dg.heardScript || '?') + ')' +
       (dg.heardSample ? ' sample: "' + dg.heardSample + '"' : '') +
       (dg.reason ? ' · ' + dg.reason : '') +
       ((result.languageHint && result.languageHint.name) ? ' · language hint ' + result.languageHint.name : '') +
-      ' (asal provider run; forced alignment abhi bhi nahi)';
+      offsetText +
+      (ev.forcedAlignment && ev.forcedAlignment.performed
+        ? ' (asal provider run; Groq word-timestamp alignment coverage ' +
+          Math.round(ev.forcedAlignment.coverage * 100) + '%)'
+        : ' (asal provider run; word-timestamp alignment threshold pura nahi)');
     S.judgeAutoSig = null; updateSyncDiag();
     if (typeof scheduleAutoJudge === 'function') scheduleAutoJudge();
   } catch (e) {
@@ -4492,7 +4511,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '112', signature: autoJudgeSignature(),
+    appVersion: '113', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5790,7 +5809,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '112';
+  var APP_VERSION = '113';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

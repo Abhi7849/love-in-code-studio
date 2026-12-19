@@ -1,5 +1,5 @@
 /* ============================================================
-   MUSIC SYNC & SONG VERIFICATION ENGINE (v112)
+   MUSIC SYNC & SONG VERIFICATION ENGINE (v113)
    Song identity verify + per-track calibration + diagnostics.
    Pure logic: browser (window.LCVMusicSync) + Node tests.
    HONESTY: line-level LRC timing word-level nahi hoti; audio
@@ -740,18 +740,18 @@
     var matched=Math.min(matchedLyric,n,m);
     var matchRatio=matched/Math.max(1,Math.min(n,m));
     var coverage=matchedLyric/Math.max(1,n);
-    var deltas=[],a=0,b=0,matchedHeard=0;
+    var signedDeltas=[],a=0,b=0,matchedHeard=0;
     while(a<n&&b<m){
       if(tokenEq(lyr[a],heard[b])&&dp[a][b]===1+dp[a+1][b+1]){
-        if(lyrTimes[a]!=null&&heardTimes[b]!=null)deltas.push(Math.abs(lyrTimes[a]-heardTimes[b]));
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null)signedDeltas.push(heardTimes[b]-lyrTimes[a]);
         matchedHeard++;a++;b++;
       } else if(a+1<n&&lyr[a].length>=2&&lyr[a+1].length>=2&&
           joinEq(lyr[a]+lyr[a+1],heard[b])&&dp[a][b]===2+dp[a+2][b+1]){
-        if(lyrTimes[a]!=null&&heardTimes[b]!=null)deltas.push(Math.abs(lyrTimes[a]-heardTimes[b]));
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null)signedDeltas.push(heardTimes[b]-lyrTimes[a]);
         matchedHeard++;a+=2;b++;
       } else if(b+1<m&&heard[b].length>=2&&heard[b+1].length>=2&&
           joinEq(lyr[a],heard[b]+heard[b+1])&&dp[a][b]===1+dp[a+1][b+2]){
-        if(lyrTimes[a]!=null&&heardTimes[b]!=null)deltas.push(Math.abs(lyrTimes[a]-heardTimes[b]));
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null)signedDeltas.push(heardTimes[b]-lyrTimes[a]);
         matchedHeard+=2;a++;b+=2;
       } else if(dp[a+1][b]>=dp[a][b+1])a++; else b++;
     }
@@ -759,8 +759,29 @@
     diagnostics.denominator=Math.min(n,m);
     diagnostics.matchedLyric=matchedLyric;
     diagnostics.matchedHeard=matchedHeard;
+    var deltas=signedDeltas.map(function(d){return Math.abs(d);});
     deltas.sort(function(x,y){return x-y;});
     var median=deltas.length?deltas[Math.floor(deltas.length/2)]:null;
+    /* v113 signed timing offset — sirf measurement, lyric timing
+       auto-shift NAHI hoti, forced alignment ka daava bhi nahi.
+       signed delta = heardTime - lyricTime: positive matlab word
+       suna baad me par lyric pehle dikha = lyrics early/pehle;
+       negative matlab lyric baad me dikha = lyrics late.
+       offsetSpreadSec = p90-p10 (nearest-rank, index
+       floor(p*(n-1))); anchors<2 par null. Direction sirf
+       anchors>=5 par: |signed median|>=0.25s early/late,
+       warna in-sync; anchors kam hon toh insufficient-anchors. */
+    var signedSorted=signedDeltas.slice().sort(function(x,y){return x-y;});
+    var signedMedian=!signedSorted.length?null
+      :signedSorted.length%2?signedSorted[Math.floor(signedSorted.length/2)]
+      :(signedSorted[signedSorted.length/2-1]+signedSorted[signedSorted.length/2])/2;
+    var quantile=function(q){return signedSorted[Math.floor(q*(signedSorted.length-1))];};
+    var offsetSpread=signedSorted.length>=2?quantile(0.9)-quantile(0.1):null;
+    var within035=signedDeltas.length
+      ?signedDeltas.filter(function(d){return Math.abs(d)<=0.35+1e-9;}).length/signedDeltas.length*100:null;
+    var offsetDirection=signedDeltas.length<5?'insufficient-anchors'
+      :signedMedian>=0.25-1e-9?'lyrics-early'
+      :signedMedian<=-0.25+1e-9?'lyrics-late':'in-sync';
     var selfCheck=!!input.lyricsFromAsr;
     if(!diagnostics.reason&&matched===0)
       diagnostics.reason='heard words mile par koi token match nahi — clip/instrumental/wrong-segment check karo';
@@ -780,7 +801,13 @@
         label:'approximate alignment (ASR anchor) — forced alignment nahi',
         coverage:round3(coverage),
         confidence:round3(Math.min(0.74,coverage*(median==null?0.5:median<=0.35?1:median<=0.8?0.8:0.55))),
-        medianAnchorDeltaSec:median==null?null:round3(median),anchors:deltas.length}
+        medianAnchorDeltaSec:median==null?null:round3(median),
+        signedMedianOffsetSec:signedMedian==null?null:round3(signedMedian),
+        offsetSpreadSec:offsetSpread==null?null:round3(offsetSpread),
+        within035Pct:within035==null?null:Math.round(within035*10)/10,
+        offsetDirection:offsetDirection,
+        offsetDefinition:'heardTime-lyricTime; positive=lyrics early/pehle, negative=lyrics late/baad me; sirf measurement, auto-shift nahi',
+        anchors:deltas.length}
     };
   }
   function validateLyricsAudio(input) {
@@ -799,8 +826,10 @@
     var alignCov = align ? norm01(align.coverage) : null;
     var alignConf = align ? norm01(align.confidence) : null;
     var asrOk = !!(asr && asr.performed && asr.independent && asrMatch != null && asrMatch >= 0.85);
-    var alignOk = !!(align && align.performed && !align.approximate && alignCov != null && alignCov >= 0.9 &&
-      alignConf != null && alignConf >= 0.75);
+    var alignMethodOk = !!(align && ['forced-alignment','groq-word-timestamp-alignment',
+      'whisperx-forced-alignment','mfa-forced-alignment'].indexOf(align.method) >= 0);
+    var alignOk = !!(align && align.performed && !align.approximate && alignMethodOk &&
+      alignCov != null && alignCov >= 0.9 && alignConf != null && alignConf >= 0.75);
     var methods = [];
     words.forEach(function (w) { var m = timingMethodOf(w, src);
       if (methods.indexOf(m) < 0) methods.push(m); });
@@ -923,13 +952,13 @@
         identity:identity?identity.confidence+'/100 '+identity.verdict:'missing',
         audioWindows:windowsUsable?checked+'/'+words.length+' words checked':'missing',
         independentAsr:asrOk?'match '+Math.round(asrMatch*100)+'%':(asrPartial?(asr.independent?'independent match ':'whisper match ')+Math.round(asrMatch*100)+'%'+(asr.independent?' (threshold kam)':' (independent provider nahi)'):'missing/insufficient'),
-        forcedAlignment:alignOk?'coverage '+Math.round(alignCov*100)+'%':(alignApprox?'approximate ASR-anchor coverage '+Math.round((alignCov||0)*100)+'% (forced nahi)':'missing/insufficient'),
+        forcedAlignment:alignOk?(align.method||'alignment')+' coverage '+Math.round(alignCov*100)+'%':(alignApprox?'approximate ASR-anchor coverage '+Math.round((alignCov||0)*100)+'% (forced nahi)':'missing/insufficient'),
         timingMethod:timingMethod}},
       evidence:'identity '+(identity?identity.confidence+'/100 '+identity.verdict:'nahi')+
         ', timing '+timingMethod+', '+segments.length+' segments, avg confidence '+avgConf+
         '/100, audio windows '+(checked?checked+'/'+words.length+' words checked':'nahi')+
         ', ASR '+(asrOk?'independent match '+Math.round(asrMatch*100)+'%':asrPartial?(asr.independent?'independent match ':'whisper match ')+Math.round(asrMatch*100)+'%'+(asr.independent?' (threshold kam)':' (independent nahi)'):'nahi')+
-        ', alignment '+(alignOk?'forced coverage '+Math.round(alignCov*100)+'%':alignApprox?'approximate (forced nahi)':'nahi')+
+        ', alignment '+(alignOk?(align.method||'alignment')+' coverage '+Math.round(alignCov*100)+'%':alignApprox?'approximate (forced nahi)':'nahi')+
         ' — evidence missing ho toh UNVERIFIED, fake VERIFIED nahi'};
   }
 

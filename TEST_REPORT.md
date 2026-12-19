@@ -1,3 +1,7 @@
+# Test Report — v113 (local)
+
+`tools/v113_check.js` 14/14 PASS (version/keys, Groq timed alignment performed honest method, full-evidence VERIFIED cap100, Gemini/mock/low-coverage/shifted approximate, no-windows/identity-low/fake-method UNVERIFIED, app status). Existing v104–v112 + music_sync pass (obsolete forced-missing assertions v113 sach par update). Unverified: live v113 asal Groq run par VERIFIED, heard sync, final MP4.
+
 # Test Report — v112 (local)
 
 `tools/v112_check.js` 33/33 PASS (version/keys, Hindi Roman vs Urdu/Devanagari high, KALYANI-like Malayalam script match 100% fixture, Roman variants joined/split/nasal match 100% fixture, Tamil/Telugu/Kannada/Bengali script match, phonetic zh/aspirate/voicing/nasal, wrong song low, function words false-eq nahi, repeated chorus no inflate, denominator/coverage/precision honest, unsupported script honest 0 + UNVERIFIED cap89, independent Malayalam evidence forced-alignment nahi, language hint ml/kn/ta/te/bn/hi/en/unknown-null, Groq/Gemini hint wired lyrics-free, app manual-wins wiring). Existing: v111 14/14, v110 15/15, v109 20/20, v108 17/17, v107 19/19, v106 21/21, v105 41/41, v104 20/20, music_sync 46/46. Syntax changed files pass, local serve index/version/music-sync/independent-asr 200. Unverified: live v112, asal Groq/Gemini run KALYANI clip par language hint ke saath (publish ke baad browser me match% + heard sample se confirm hoga; fixture 100% asal gaane ka daava nahi), heard sync, forced alignment.

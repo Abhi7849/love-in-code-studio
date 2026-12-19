@@ -1,5 +1,10 @@
 # Changelog
 
+## v113 — Groq word-timestamp alignment evidence (local, publish baaki)
+- Groq asal provider word timestamps + matched coverage >=90% + timed words >=90% + anchors>=5 + median anchor delta <=0.8s ho toh alignment evidence performed, method `groq-word-timestamp-alignment` (MFA/WhisperX forced alignment ka daava nahi). Gemini untimed/mock/kam coverage/shifted timing approximate hi.
+- VERIFIED sirf identity accept + independent ASR match >=85% + alignment coverage >=90% + audio windows checked >=80% + koi major issue nahi par; warna UNVERIFIED cap 89. Fake alignment method blocked.
+- Keys preserve, app status me alignment coverage sach me dikhta hai.
+
 ## v112 — Regional ASR match improvement (local, publish baaki)
 - Live KALYANI match sirf 32%: kaaran — Malayalam/Tamil/Telugu/Kannada/Bengali script heard `norm()` me strip ho jaata tha, Roman spelling variants (zh/aspirate/voicing/nasal ending/elongated vowel) fuzzy se bahar the, joined/split words (enmanassil, thiri ke) LCS me match hi nahi hote the, aur ASR ko language hint hi nahi milta tha.
 - `music-sync.js`: generic Indic script→Roman transliteration (chillu/south vowel/nukta handle), phonetic key (zh/l, sh/s, ch/j, aspirate, voicing g/k d/t b/p, nasal ending) len-guard ke saath (hai/ho/hi function words false-match nahi), split/joined-word LCS moves sakht joinEq ke saath, denominator/coverage/precision sach me report. Repeated chorus inflate nahi, wrong song low hi rehta hai.
