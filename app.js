@@ -308,7 +308,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=118'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=119'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -4528,7 +4528,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '118', signature: autoJudgeSignature(),
+    appVersion: '119', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5839,7 +5839,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '118';
+  var APP_VERSION = '119';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5938,7 +5938,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=118', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=119', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

@@ -260,3 +260,17 @@ asal gaane par beat score (91.9 wala case), mobile, heard sync.
   version.json 118, task-before-hero confirm.
 - Unverified: live v118 (badge/keys 4/bubble Off/desktop/error 0,
   panel upar dikhna + Chalao) publish ke baad browser me.
+
+## v119 — Layout order hero/cards/Task-left (local)
+- `tools/v119_check.js` **12/12 PASS**: version 119 consistent,
+  order hero -> `#cardslot` -> Task panel -> layout, panel ek hi
+  baar, label v119 + Chalao/Copy controls, Task sirf left column
+  (440px, <=1020px par 380px, mobile full — full width nahi),
+  6 cards exact order Lyrics/Music/Video/Audio/Effects/CIPHER,
+  strip slot me insert (Task ke upar), card targets waisi hi,
+  wiring/lazy-trigger/keys/bubble-Off/desktop.
+- `node tools/run_all_checks.js`: **34/34 suites PASS**
+  (v118 8/8 dynamic version/order par update).
+- Unverified: live v119 — badge/keys 4/bubble Off/desktop/error 0
+  aur asal browser me hero -> cards -> Task-left order, publish
+  ke baad confirm hoga.

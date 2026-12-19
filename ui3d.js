@@ -115,7 +115,9 @@
       });
       strip.appendChild(b);
     });
-    hero.after(strip);
+    /* v119 order: hero -> 6 cards -> Task panel (cards Task ke upar) */
+    var cardSlot = document.getElementById('cardslot');
+    if (cardSlot) cardSlot.replaceWith(strip); else hero.after(strip);
 
     /* --- Orb state: asal CIPHER status + export/result --- */
     var orb = document.getElementById('cipherorb'), orbState = document.getElementById('orbstate');

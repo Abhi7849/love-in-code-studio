@@ -982,6 +982,10 @@ img,canvas,video{max-width:100%}
   .phone:not(.desktop){width:min(100%,calc((100dvh - 90px)*9/16))}
 }
 
-/* v118: Task panel sabse upar (hero se pehle), frontend simple */
-.agent-task-box.task-top{margin:14px 0 0}
-.agent-task-box.task-top textarea{min-height:64px}
+/* v119: order hero -> 6 cards -> Task panel unke niche, sirf left column
+   (full width nahi; layout ke pehle column jitna: 440, <=1020 par 380,
+   mobile single-column par full) */
+.agent-task-box.task-under-cards{width:min(440px,100%);margin:14px auto 0 0}
+.agent-task-box.task-under-cards textarea{min-height:64px}
+@media(max-width:1020px){.agent-task-box.task-under-cards{width:min(380px,100%)}}
+@media(max-width:900px){.agent-task-box.task-under-cards{width:100%}}

@@ -317,3 +317,12 @@ Wrong-song FAILED/hard caps, segment confidence, regional trending cache/refresh
   Copy/auto-run same; agent example click par panel tak scroll hoga;
   lazy agents load ab task panel touch par bhi trigger hoga.
 - Frontend simple: koi naya button/option nahi, keys preserve.
+
+## v119 — Layout order: hero, cards, Task left (local, publish baaki)
+- Order Abhishek ke screenshot/correction par: LOVE IN CODE hero,
+  phir 6 cards (Lyrics/Music/Video/Audio/Effects/CIPHER), phir Task
+  panel unke niche — sirf left column me, full width nahi (layout ke
+  pehle column jitna 440px, <=1020px par 380px, mobile par full).
+- Cards strip ab index.html ke `#cardslot` (hero aur Task ke beech)
+  me insert hota hai, taaki order DOM me pakka rahe. Label v119,
+  IDs/wiring waisi hi, koi naya button/option nahi, keys preserve.
