@@ -41,8 +41,66 @@ const STATUSES = ['queued', 'running', 'done', 'failed', 'cancelled', 'stored'];
 const CONNECTION_COLS = ['id', 'provider', 'label', 'masked', 'status', 'created_at', 'updated_at'];
 const publicConnection = r => ({ id: r.id, provider: r.provider, label: r.label, masked: r.masked, status: r.status, created_at: r.created_at, updated_at: r.updated_at });
 const limitOf = q => Math.min(500, Math.max(1, Math.floor(Number(q && q.limit) || 100)));
+// Per-user row quota (POST par): ek user poori DB bhar nahi sakta.
+// Caps store.list ke 500-clamp ke andar hain kyunki count() store me
+// hai hi nahi — quota check lean ['id'] list se hota hai, isliye
+// 500 se upar ka cap enforce hi nahi ho sakta (config me diya toh
+// 500 par clamp). Hard cap ke liye DB constraint chahiye hoga;
+// yahan instance-local lock concurrent burst ko rokta hai, lekin
+// serverless ke alag instances ke beech race phir bhi soft hai.
+const ROW_QUOTAS = {
+  projects: 200, lyrics: 500, presets: 100,
+  cipher_tasks: 500, cipher_jobs: 500,
+  api_connections: 20, history_events: 500, usage_events: 500,
+};
+const quotaOf = (config, table) => {
+  const v = config && config.quotas && config.quotas[table];
+  return Number.isFinite(v) && v >= 1 ? Math.min(500, Math.floor(v)) : ROW_QUOTAS[table];
+};
+// Structured request log: sirf method/route-pattern/status/duration
+// aur user-id ka hash. Body, query, headers, token, apiKey, email,
+// raw path (uuid/secret ho sakta hai) — kabhi log nahi. Logger
+// injectable hai (deps.logger ya config.logger: function ya
+// {info}/{log}); null/false = band; test env me default quiet,
+// warna ek JSON line console par (Vercel logs me dikhegi).
+const userHash = id => crypto.createHash('sha256').update(String(id)).digest('hex').slice(0, 16);
+function resolveLogger(config, injected) {
+  const l = injected !== undefined ? injected : config && config.logger;
+  if (l === null || l === false) return null;
+  if (typeof l === 'function') return l;
+  if (l && typeof l.info === 'function') return e => l.info(e);
+  if (l && typeof l.log === 'function') return e => l.log(e);
+  if (config && config.env === 'test') return null;
+  return e => console.log(JSON.stringify(e));
+}
 
-function createRoutes({ config, store, authenticate }) {
+function createRoutes({ config, store, authenticate, logger: injectedLogger }) {
+  const logger = resolveLogger(config, injectedLogger);
+  // Quota check + insert ek hi per-user-table lock me: bina iske
+  // concurrent POSTs cap-1 par sab count pass karke cap tod dete.
+  const createLocks = new Map();
+  const withCreateLock = (key, fn) => {
+    const prev = createLocks.get(key) || Promise.resolve();
+    const run = prev.then(fn, fn);
+    const tail = run.then(() => {}, () => {});
+    createLocks.set(key, tail);
+    tail.then(() => { if (createLocks.get(key) === tail) createLocks.delete(key); });
+    return run;
+  };
+  // Validation ke BAAD chalta hai (galat body par 400 hi milega,
+  // quota 403 nahi). Idempotent replay handler tak aata hi nahi,
+  // isliye quota full hone par bhi purana 201 replay hota hai.
+  const quotaExceeded = async (table, user) => {
+    const cap = quotaOf(config, table);
+    const rows = await store.list(table, user.id, {}, cap, ['id']);
+    return rows.length >= cap
+      ? { status: 403, json: { error: 'storage quota exceeded: ' + table + ' limit ' + cap + ' per user', quota: { table, limit: cap } } }
+      : null;
+  };
+  const createWithQuota = (table, user, insertFn) => withCreateLock(user.id + '|' + table, async () => {
+    const q = await quotaExceeded(table, user);
+    return q || insertFn();
+  });
   // filterKey: sirf lyrics par project_id filter (pehle har table par
   // lagta tha — presets/cipher par Supabase column error = 500).
   const crud = (table, validate, pick, filterKey) => ({
@@ -56,7 +114,8 @@ function createRoutes({ config, store, authenticate }) {
     },
     create: async ({ user, body }) => {
       const err = validate(body); if (err) return { status: 400, json: { error: err } };
-      return { status: 201, json: await store.insert(table, user.id, pick(body)) };
+      return createWithQuota(table, user, async () =>
+        ({ status: 201, json: await store.insert(table, user.id, pick(body)) }));
     },
     get: async ({ user, params }) => {
       if (!isUuid(params.id)) return { status: 404, json: { error: 'not found' } };
@@ -152,14 +211,21 @@ function createRoutes({ config, store, authenticate }) {
     const key = body.apiKey.trim();
     const provider = body.provider ? String(body.provider).toLowerCase() : detectProvider(key);
     const fp = fingerprint(key);
-    const existing = (await store.list('api_connections', user.id, { fingerprint: fp }, 1, CONNECTION_COLS))[0];
-    if (existing) return { status: 409, json: { error: 'key already stored', connection: publicConnection(existing) } };
-    const row = await store.insert('api_connections', user.id, {
-      provider, label: str(body.label, 100) ? body.label.trim() : provider,
-      encrypted_key: encryptSecret(key, config.encryptionKey),
-      masked: mask(key), fingerprint: fp, status: 'stored',
+    // Dedupe quota se PEHLE (quota full par bhi duplicate ka 409
+    // milega, 403 nahi) — dono ek hi lock me taaki concurrent
+    // same-key POSTs do row na bana dein.
+    return withCreateLock(user.id + '|api_connections', async () => {
+      const existing = (await store.list('api_connections', user.id, { fingerprint: fp }, 1, CONNECTION_COLS))[0];
+      if (existing) return { status: 409, json: { error: 'key already stored', connection: publicConnection(existing) } };
+      const q = await quotaExceeded('api_connections', user);
+      if (q) return q;
+      const row = await store.insert('api_connections', user.id, {
+        provider, label: str(body.label, 100) ? body.label.trim() : provider,
+        encrypted_key: encryptSecret(key, config.encryptionKey),
+        masked: mask(key), fingerprint: fp, status: 'stored',
+      });
+      return { status: 201, json: publicConnection(row) };
     });
-    return { status: 201, json: publicConnection(row) };
   });
   add('DELETE', '/api/connections/:id', async ({ user, params }) =>
     (!isUuid(params.id) || !(await store.remove('api_connections', user.id, params.id)))
@@ -182,7 +248,8 @@ function createRoutes({ config, store, authenticate }) {
   add('POST', '/api/history', async ({ user, body }) => {
     if (!obj(body) || !str(body.event, 100) || (body.detail !== undefined && (!obj(body.detail) || !jsonOk(body.detail, 16384))))
       return { status: 400, json: { error: 'event required, detail object <=16KB' } };
-    return { status: 201, json: await store.insert('history_events', user.id, { event: body.event.trim(), detail: body.detail || {} }) };
+    return createWithQuota('history_events', user, async () =>
+      ({ status: 201, json: await store.insert('history_events', user.id, { event: body.event.trim(), detail: body.detail || {} }) }));
   });
   add('GET', '/api/usage', async ({ user }) => {
     const items = await store.list('usage_events', user.id, {}, 500, ['kind', 'tokens']);
@@ -197,7 +264,8 @@ function createRoutes({ config, store, authenticate }) {
         (body.provider !== undefined && body.provider !== null && !PROVIDERS.includes(String(body.provider).toLowerCase())) ||
         (body.detail !== undefined && (!obj(body.detail) || !jsonOk(body.detail, 16384))))
       return { status: 400, json: { error: 'kind required, tokens 0..10000000, provider allowlist' } };
-    return { status: 201, json: await store.insert('usage_events', user.id, { kind: body.kind.trim(), provider: body.provider ? String(body.provider).toLowerCase() : null, tokens: Math.floor(tokens), detail: body.detail || {} }) };
+    return createWithQuota('usage_events', user, async () =>
+      ({ status: 201, json: await store.insert('usage_events', user.id, { kind: body.kind.trim(), provider: body.provider ? String(body.provider).toLowerCase() : null, tokens: Math.floor(tokens), detail: body.detail || {} }) }));
   });
 
   // v125 idempotency: retry/queue-flush par duplicate POST row nahi
@@ -226,7 +294,9 @@ function createRoutes({ config, store, authenticate }) {
   const limiter = createRateLimiter({ limit: config.rateLimitPerMinute });
   const ipLimiter = createRateLimiter({ limit: Math.max(config.rateLimitPerMinute * 2, 4) });
 
-  async function handleInner({ method, path, query = {}, body = {}, headers = {}, ip = 'unknown' }) {
+  // ctx sirf log ke liye hai (route pattern, user id, error name) —
+  // response me kabhi nahi jaata.
+  async function handleInner({ method, path, query = {}, body = {}, headers = {}, ip = 'unknown' }, ctx = {}) {
     const parts = String(path || '/').split('/').filter(Boolean);
     for (const r of routes) {
       if (r.method !== method || r.parts.length !== parts.length) continue;
@@ -238,6 +308,7 @@ function createRoutes({ config, store, authenticate }) {
         } else if (r.parts[i] !== parts[i]) { ok = false; break; }
       }
       if (!ok) continue;
+      ctx.route = '/' + r.parts.join('/');
       // v116: IP limit auth SE PEHLE — unauth flood Supabase Auth API
       // ko unthrottled nahi marega. Phir per-user limit.
       const iprl = ipLimiter('ip:' + ip);
@@ -246,6 +317,7 @@ function createRoutes({ config, store, authenticate }) {
       if (r.auth) {
         user = await authenticate({ headers });
         if (!user) return { status: 401, json: { error: 'unauthorized' }, headers: { 'WWW-Authenticate': 'Bearer' } };
+        ctx.userId = user.id;
         const rl = limiter('user:' + user.id);
         if (!rl.allowed) return { status: 429, json: { error: 'rate limited', retryAfterSec: rl.retryAfterSec }, headers: { 'Retry-After': String(rl.retryAfterSec) } };
       }
@@ -255,7 +327,10 @@ function createRoutes({ config, store, authenticate }) {
         return { status: 400, json: { error: 'json too deep (max ' + MAX_JSON_DEPTH + ')' } };
       const run = async () => {
         try { return await r.handler({ user, params, body: body || {}, query }); }
-        catch { return { status: 500, json: { error: 'internal error' } }; }
+        // Error swallow response ke liye hai, log ke liye nahi: sirf
+        // error ka NAME log hoga — message/stack me secret/DB detail
+        // ho sakta hai, wo kabhi nahi.
+        catch (err) { ctx.errorName = err && err.name; return { status: 500, json: { error: 'internal error' } }; }
       };
       const idemKey = method === 'POST' && r.auth
         ? (headers['idempotency-key'] || headers['Idempotency-Key']) : null;
@@ -288,8 +363,30 @@ function createRoutes({ config, store, authenticate }) {
   // JSON — Express 4 async rejection pakadta nahi, invocation crash
   // (DoS/cost) hota tha.
   async function handle(args) {
-    try { return await handleInner(args); }
-    catch { return { status: 500, json: { error: 'internal error' } }; }
+    const started = Date.now();
+    const ctx = {};
+    let out;
+    try { out = await handleInner(args, ctx); }
+    catch (err) { ctx.errorName = err && err.name; out = { status: 500, json: { error: 'internal error' } }; }
+    if (logger) {
+      // Logger throw kare toh request fail nahi hogi — log best-effort hai.
+      try {
+        const entry = {
+          ts: new Date().toISOString(),
+          level: out.status >= 500 ? 'error' : out.status >= 400 ? 'warn' : 'info',
+          event: 'request',
+          method: /^[A-Z]{1,10}$/.test(args && args.method) ? args.method : 'UNKNOWN',
+          path: ctx.route || '(unmatched)',
+          status: out.status,
+          durationMs: Math.max(0, Date.now() - started),
+          user: ctx.userId ? userHash(ctx.userId) : null,
+        };
+        if (ctx.errorName)
+          entry.error = /^[A-Za-z][A-Za-z0-9]{0,49}$/.test(ctx.errorName) ? ctx.errorName : 'Error';
+        logger(entry);
+      } catch { /* logging kabhi request nahi todega */ }
+    }
+    return out;
   }
   return { handle, routes };
 }
@@ -369,4 +466,4 @@ function createServer(deps) {
     });
   });
 }
-module.exports = { createRoutes, createServer };
+module.exports = { createRoutes, createServer, ROW_QUOTAS };
