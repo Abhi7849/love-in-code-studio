@@ -1,1 +1,1 @@
-{"version": "110", "note": "v110 independent ASR match fix: Devanagari->Roman transliteration + spelling fold + fuzzy token match, clip words filter, zero-match par bhi honest evidence (match 0%), script hint prompt (lyrics prompt me nahi), keys preserve, forced alignment abhi bhi nahi"}
+{"version": "111", "note": "v111 ASR 0% debug: Urdu script transliteration, absolute clip-time correction, heard sample/count/script diagnostics, stale judgeWords attempt retry, keys preserve, forced alignment abhi bhi nahi"}

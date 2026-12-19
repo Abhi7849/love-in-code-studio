@@ -1,5 +1,5 @@
 /* ============================================================
-   INDEPENDENT ASR ADAPTER (v110)
+   INDEPENDENT ASR ADAPTER (v111)
    Dusra ASR provider — local Xenova Whisper se alag run.
    - Groq: dedicated Whisper transcription endpoint (saved Groq key),
      verbose_json + word timestamps maangta hai.
@@ -250,7 +250,7 @@
       (root.LCVMusicSync || null);
     if (!result || !result.ok || !ms || !ms.buildAsrEvidence) return null;
     var ev = ms.buildAsrEvidence({ lyricWords: input.lyricWords || [],
-      asrWords: result.words || [], lyricsFromAsr: false, clipLen: input.clipLen || 0,
+      asrWords: result.words || [], lyricsFromAsr: false, clipLen: input.clipLen || 0, clipStart: input.clipStart || 0,
       model: (result.provider || '') + '/' + (result.model || '') });
     if (!ev) return null;
     var independent = !!(result.independent && !result.mock && !result.fake &&

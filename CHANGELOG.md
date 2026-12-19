@@ -1,5 +1,10 @@
 # Changelog
 
+## v111 — ASR match 0% debug fix (local, publish baaki)
+- Live Tum Hi Ho clip 3:23–4:03 match 0%: teen kaaran fix — (1) Groq Hindi aksar Urdu script deta hai, `norm()` use strip karke heard tokens khaali kar deta tha; ab Urdu→Roman transliteration + fold (iy/i, ai/e-a). (2) Lyric/heard words absolute song-time me hon toh clipStart ghata kar relative — pehle clip filter me gir jaate the. (3) Stale even-timing judgeWords par attempt lock ho jaata tha; ab words fingerprint attempt key me, segment badle toh dobara check.
+- Diagnostics: status me heard canon/raw count, script, heard sample (8 words), 0% reason (instrumental/script/wrong-segment). Evidence `asr.diagnostics` me dropped-outside-clip counts + absolute-time correction flags.
+- Keys preserve, forced alignment abhi bhi nahi — UNVERIFIED cap 89, fake VERIFIED nahi.
+
 ## v110 — Independent ASR match evidence fix (local, publish baaki)
 - Live Kesariya bug: lyrics Roman Hindi, Groq/Gemini ASR Devanagari — exact token match 0, evidence null ("words mile par match evidence nahi bana").
 - `music-sync.js`: Devanagari→Roman transliteration (nukta/virama/matra/anusvara), spelling fold (aa/a, ee/i, oo/u, ph/f, q/k, v/w, doubled), fuzzy token equality, snake_case/multi-word flatten, clip ke bahar ke lyric words filter. Zero-match par bhi honest evidence (match 0%), null sirf empty tokens par.

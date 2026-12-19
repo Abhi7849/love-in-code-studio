@@ -1129,8 +1129,14 @@ async function scheduleIndependentAsr() {
     if (!window.LCVIndependentAsr || !S.buf || document.hidden) return;
     const words = S.judgeWords || [];
     if (!words.length || !$('lyrics').value.trim()) return;
+    // v111: judgeWords badle (even->synced segment) toh purana attempt
+    // lock nahi karega — fingerprint attempt key me hai. Pehle stale
+    // even-words par 0% match lock ho jaata tha (Tum Hi Ho clip).
+    const wfp = words.length + ':' + (words[0] && words[0].w || '') + ':' +
+      (words[words.length - 1] && words[words.length - 1].w || '') + ':' +
+      (S.judgeTimingMethod || '');
     const clipKey = [S.fileName || S.songTitle || '', S.start, S.len,
-      $('lyrics').value.trim().length].join('|');
+      $('lyrics').value.trim().length, wfp].join('|');
     if (independentAsrAttemptKey === clipKey) return;
     const entries = (typeof loadApiKeys === 'function') ? loadApiKeys() : [];
     const st = LCVIndependentAsr.status(entries);
@@ -1150,22 +1156,31 @@ async function scheduleIndependentAsr() {
     const result = await LCVIndependentAsr.transcribe({ entries, pcm, sampleRate: sr,
       language: ($('asrlang') && $('asrlang').value) || '' });
     // clip/lyrics beech me badal gaye toh purana evidence naye par nahi
+    const nowWords = S.judgeWords || [];
+    const nowFp = nowWords.length + ':' + (nowWords[0] && nowWords[0].w || '') + ':' +
+      (nowWords[nowWords.length - 1] && nowWords[nowWords.length - 1].w || '') + ':' +
+      (S.judgeTimingMethod || '');
     const nowKey = [S.fileName || S.songTitle || '', S.start, S.len,
-      $('lyrics').value.trim().length].join('|');
-    if (nowKey !== clipKey) { independentAsrAttemptKey = ''; return; }
+      $('lyrics').value.trim().length, nowFp].join('|');
+    if (nowKey !== clipKey) { independentAsrAttemptKey = ''; scheduleIndependentAsr(); return; }
     if (!result.ok) {
       S.independentAsrStatus = '🎙️ Independent ASR: ' + (result.reason || result.status);
       updateSyncDiag(); return;
     }
     const ev = LCVIndependentAsr.buildIndependentEvidence({
-      lyricWords: words, result, clipLen: S.len, musicSync: window.LCVMusicSync });
+      lyricWords: words, result, clipLen: S.len, clipStart: S.start, musicSync: window.LCVMusicSync });
     if (!ev) { S.independentAsrStatus = '🎙️ Independent ASR: ' + result.label + ' se ' + (result.words||[]).length + ' words mile par lyrics tokens se match evidence nahi bana (script/clip check karo)'; updateSyncDiag(); return; }
     // local approximate alignment rakho; independent timed words hon toh unka anchor alignment
     if (S.asrEvidence && S.asrEvidence.forcedAlignment && !result.timedWords)
       ev.forcedAlignment = S.asrEvidence.forcedAlignment;
     S.asrEvidence = ev; S.asrEvidenceClip = S.start + '|' + S.len;
+    const dg = ev.asr.diagnostics || {};
     S.independentAsrStatus = '🎙️ Independent ASR: ' + result.label + ' match ' +
-      Math.round(ev.asr.matchRatio * 100) + '% (asal provider run; forced alignment abhi bhi nahi)';
+      Math.round(ev.asr.matchRatio * 100) + '% · heard ' + (dg.heardCanon != null ? dg.heardCanon : ev.asr.heardWords) +
+      '/' + (dg.heardRaw != null ? dg.heardRaw : '?') + ' words (' + (dg.heardScript || '?') + ')' +
+      (dg.heardSample ? ' sample: "' + dg.heardSample + '"' : '') +
+      (dg.reason ? ' · ' + dg.reason : '') +
+      ' (asal provider run; forced alignment abhi bhi nahi)';
     S.judgeAutoSig = null; updateSyncDiag();
     if (typeof scheduleAutoJudge === 'function') scheduleAutoJudge();
   } catch (e) {
@@ -4469,7 +4484,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '110', signature: autoJudgeSignature(),
+    appVersion: '111', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5767,7 +5782,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '110';
+  var APP_VERSION = '111';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

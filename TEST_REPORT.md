@@ -1,3 +1,7 @@
+# Test Report — v111 (local)
+
+`tools/v111_check.js` 14/14 PASS (version/keys, Tum Hi Ho 3:23-4:03 Roman-vs-Urdu match ≥80%, absolute lyric/heard time correction, diagnostics heard sample/count/script, heard outside-clip drop count, zero-match reason, unsupported script honest evidence, relative no false correction, independent Urdu evidence, app fingerprint retry + clipStart/diagnostics status). Existing: v110 15/15, v109 20/20, v108 17/17, v107 19/19, v106 21/21, v105 41/41, v104 20/20, music_sync 46/46. Syntax pass. Unverified: live v111, asal Groq run Tum Hi Ho clip par (publish ke baad browser me heard sample se confirm hoga asal kaaran), heard sync, forced alignment.
+
 # Test Report — v110 (local)
 
 `tools/v110_check.js` 15/15 PASS (version/keys, Kesariya Roman-vs-Devanagari match ≥90%, transliteration tokens, Tum Hi Ho Devanagari, Roman spelling variants fuzzy, snake/multiword flatten, clip words filter, zero-match honest evidence, empty null, independent Kesariya evidence, forced missing UNVERIFIED cap89, Groq/Gemini script hint lyrics-free, app clipLen/status). Existing: v109 20/20, v108 17/17, v107 19/19, v106 21/21, v105 41/41, v104 20/20, music_sync 46/46. Syntax changed files pass. Unverified: live v110, asal Groq/Gemini run Kesariya clip par (publish ke baad browser me), heard sync, forced alignment.
