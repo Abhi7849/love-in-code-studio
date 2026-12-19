@@ -311,7 +311,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=133'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=132'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -4067,10 +4067,10 @@ async function judgeSampleStageFrames(gen) {
       const x = c.getContext('2d', { willReadFrequently: true });
       x.fillStyle = '#10131c'; x.fillRect(0, 0, c.width, c.height);
       let drew = false;
-      if (window.LCVExport && LCVExport.drawStage) {
+      if (window.LCVExport && window.LCVExport.drawStage) {
         try {
           await LCVQualityJudge.withDeadline(
-            LCVExport.drawStage(x, S.stage, W, H, 'none', ct, 320 / W), 2500, '__frame_timeout__')
+            window.LCVExport.drawStage(x, S.stage, W, H, 'none', ct, 320 / W), 2500, '__frame_timeout__')
             .then((v) => { drew = v !== '__frame_timeout__'; });
         } catch (e) { drew = false; }
       }
@@ -4136,9 +4136,9 @@ async function judgePreflight() {
     width: S.project ? S.project.width : null, height: S.project ? S.project.height : null,
     duration: S.project ? S.project.duration : null, fps: S.project ? (S.project.fps || 30) : null };
   try {
-    if (window.LCVExport && LCVExport.capabilities && S.project) {
+    if (window.LCVExport && window.LCVExport.capabilities && S.project) {
       const caps = await LCVQualityJudge.withDeadline(
-        LCVExport.capabilities(S.project.width, S.project.height, S.project.fps || 30), 2500, null);
+        window.LCVExport.capabilities(S.project.width, S.project.height, S.project.fps || 30), 2500, null);
       if (caps) { pf.encoderVideo = !!caps.video; pf.encoderAudio = !!caps.audio; }
     }
   } catch (e) { /* null = measure nahi hua, honest */ }
@@ -4609,6 +4609,30 @@ if ($('dl')) $('dl').addEventListener('click', (e) => {
 });
 
 // ------------------------------------------------------------------ capabilities + export
+// v134: exporter.js v130 se lazy (idle) load hota hai. Restored project
+// par rebuild idle se pehle updateCaps chala deta tha aur bare
+// LCVExport ReferenceError -> unhandledrejection -> har load par error
+// log. Ab har export-module use pehle ensureExport() se lazy load
+// trigger karke module ka wait karega; na aaye toh saaf error milega
+// (caller honest message dikhayega), ReferenceError kabhi nahi.
+let exportLoadPromise = null;
+function ensureExport(timeoutMs) {
+  if (window.LCVExport) return Promise.resolve(window.LCVExport);
+  if (exportLoadPromise) return exportLoadPromise;
+  const wait = timeoutMs || 15000;
+  exportLoadPromise = new Promise((resolve, reject) => {
+    try { if (window.__lcvLoadHeavy) window.__lcvLoadHeavy(); } catch (e) { /* poll phir bhi chalega */ }
+    const t0 = Date.now();
+    const iv = setInterval(() => {
+      if (window.LCVExport) { clearInterval(iv); resolve(window.LCVExport); }
+      else if (Date.now() - t0 > wait) {
+        clearInterval(iv); exportLoadPromise = null; // retry dobara try kar sake
+        reject(new Error('EXPORT_MODULE_LOAD_FAILED'));
+      }
+    }, 50);
+  });
+  return exportLoadPromise;
+}
 async function updateCaps() {
   const el = $('capmsg'); if (!el) return;
   // v60 footer sahi: audio automatic aa raha ho / gaana select ho chuka ho
@@ -4620,7 +4644,16 @@ async function updateCaps() {
     return;
   }
   const proj = S.project;
-  const c = await LCVExport.capabilities(proj.width, proj.height, 30);
+  let expMod;
+  try { expMod = await ensureExport(); }
+  catch (e) {
+    if (S.project !== proj) return;
+    el.className = 'hint err';
+    el.textContent = '⚠️ Export module load nahi hua — net check karke page refresh karo, phir video banega.';
+    $('make').disabled = true;
+    return;
+  }
+  const c = await expMod.capabilities(proj.width, proj.height, 30);
   if (S.project !== proj) return;
   el.className = 'hint ' + (c.video ? ((c.audio && S.buf) ? 'ok' : 'warn') : 'err');
   el.textContent = !c.video ? T('capnoh264')
@@ -4705,7 +4738,8 @@ $('make').addEventListener('click', async () => {
   try {
     const inc = $('inclaudio').checked && !!S.buf; // bina mp3 = silent video, hang nahi
     syncEditorGrade(); // v103 grade/crop/transition export me
-    const r = await LCVExport.exportMP4({
+    const expMod = await ensureExport();
+    const r = await expMod.exportMP4({
       stage: S.stage, render: (t) => { S.lcv.renderFrame(t); updateOverlay(t); }, width: S.project.width, height: S.project.height, fps: S.project.fps, duration: S.project.duration,
       audioBuffer: inc ? S.buf : null, audioStart: S.start, signal: S.abort.signal,
       audioGain: ((S.cipher && S.cipher.needed) ? S.cipher.gain : 1) * (S.judgeGainFactor || 1) * (editorState.muted ? 0 : editorState.volume),
@@ -4766,7 +4800,7 @@ $('make').addEventListener('click', async () => {
     else {
       $('expbox').hidden = false;
       $('expmsg').className = 'hint err';
-      $('expmsg').textContent = T('expfail') + (err && err.message === 'NO_H264' ? T('capnoh264') : (err && err.message || err));
+      $('expmsg').textContent = T('expfail') + (err && err.message === 'NO_H264' ? T('capnoh264') : err && err.message === 'EXPORT_MODULE_LOAD_FAILED' ? 'Export module load nahi hua — net check karke dobara try karo.' : (err && err.message || err));
       console.error(err);
     }
   } finally { if (lock) try { lock.release(); } catch (e) { /* ignore */ } mount(); doneExport(); updateStepStates(); }
@@ -4884,7 +4918,8 @@ async function makeCover() {
     const t = Math.max(0, Math.min(proj.duration - 0.2, Math.max(previewStartT(), proj.duration * 0.35)));
     S.lcv.renderFrame(t); updateOverlay(t);
     const tmp = document.createElement('canvas'); tmp.width = proj.width; tmp.height = proj.height;
-    await LCVExport.drawStage(tmp.getContext('2d'), S.stage, proj.width, proj.height, 'none');
+    const expMod = await ensureExport();
+    await expMod.drawStage(tmp.getContext('2d'), S.stage, proj.width, proj.height, 'none');
     // cover hamesha bada: phone 1080×1920, desktop 1920×1080
     const W = proj.width >= proj.height ? 1920 : 1080, H = proj.width >= proj.height ? 1080 : 1920;
     const draw = async (withArt) => {
@@ -5795,7 +5830,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '133';
+  var APP_VERSION = '134';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5894,7 +5929,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=133', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=132', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
