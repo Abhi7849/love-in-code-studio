@@ -21,7 +21,6 @@ jobs:
         run: |
           for f in *.js; do node --check "$f" || exit 1; done
           node --check tools/size_budget_check.js
-          node --check tools/size_budget_check.js
       - name: Size budget (initial payload gzip)
         # Fail-fast: payload budget cross ho toh suites se pehle red.
         # size_budget.js = broader (all js/css + trends + raw cap);
@@ -29,8 +28,34 @@ jobs:
         # (run_all_checks.js bhi use *_check.js se auto-run karta hai).
         run: |
           node tools/size_budget_check.js
-          node tools/size_budget_check.js
       - name: Regression suites
         run: node tools/run_all_checks.js
       - name: Backend tests
         run: node --test backend/tests/backend.test.js
+  lint-e2e:
+    # WS8: ESLint (genuine-bug rules) + Playwright smoke journey.
+    # Free only: npm registry + Playwright Chromium, koi paid service nahi.
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - name: Install lint/E2E tooling
+        run: npm ci --no-audit --no-fund
+      - name: ESLint
+        run: npx eslint .
+      - name: Install Playwright Chromium
+        run: npx playwright install --with-deps chromium
+      - name: Playwright smoke E2E
+        run: npx playwright test
+      - name: Upload Playwright report on failure
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: playwright-report
+          path: |
+            playwright-report/
+            test-results/
+          retention-days: 7
