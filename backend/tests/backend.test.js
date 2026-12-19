@@ -422,3 +422,22 @@ test('public-config key validation: service-role/secret/mismatch kabhi public na
     SUPABASE_SERVICE_ROLE_KEY: 'SERVICE-SECRET', ENCRYPTION_KEY: KEY });
   assert.doesNotThrow(() => assertProductionConfig(prodOk));
 });
+
+test('v131 connections response: fingerprint/encrypted_key bahar nahi, dedupe phir bhi', async () => {
+  const { call, store } = setup();
+  const created = await call('POST', '/api/connections', { body: { apiKey: 'gsk_v131secret9999' } });
+  assert.strictEqual(created.status, 201);
+  assert.ok(!('fingerprint' in created.json));
+  assert.ok(!('encrypted_key' in created.json));
+  assert.ok(created.json.masked.includes('9999')); // pehchan ke liye masked bacha
+  const dup = await call('POST', '/api/connections', { body: { apiKey: 'gsk_v131secret9999' } });
+  assert.strictEqual(dup.status, 409); // DB fingerprint filter se dedupe ab bhi
+  assert.ok(!('fingerprint' in dup.json.connection));
+  const list = await call('GET', '/api/connections');
+  assert.strictEqual(list.json.items.length, 1);
+  assert.ok(!('fingerprint' in list.json.items[0]));
+  assert.ok(!JSON.stringify(list.json).includes('v131secret'));
+  // Fingerprint DB row me internal dedupe ke liye maujood hai.
+  const rows = await store.list('api_connections', 'u1');
+  assert.ok(rows[0].fingerprint);
+});
