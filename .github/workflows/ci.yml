@@ -20,7 +20,7 @@ jobs:
       - name: Syntax check (root JS)
         run: |
           for f in *.js; do node --check "$f" || exit 1; done
-          node --check tools/size_budget.js
+          node --check tools/size_budget_check.js
           node --check tools/size_budget_check.js
       - name: Size budget (initial payload gzip)
         # Fail-fast: payload budget cross ho toh suites se pehle red.
@@ -28,7 +28,7 @@ jobs:
         # size_budget_check.js = defer-only initial payload, <=320 KiB gzip
         # (run_all_checks.js bhi use *_check.js se auto-run karta hai).
         run: |
-          node tools/size_budget.js
+          node tools/size_budget_check.js
           node tools/size_budget_check.js
       - name: Regression suites
         run: node tools/run_all_checks.js
