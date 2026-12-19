@@ -7,7 +7,7 @@ const path = require('node:path');
 const { encryptSecret, decryptSecret, detectProvider, mask } = require('../src/crypto');
 const { createMemoryStore } = require('../src/store');
 const { createAuth } = require('../src/auth');
-const { createRoutes } = require('../src/app');
+const { createRoutes, createServer } = require('../src/app');
 const { createRateLimiter } = require('../src/rateLimit');
 
 const KEY = crypto.randomBytes(32).toString('base64');
@@ -268,4 +268,84 @@ test('v125 lean columns: connections list me encrypted_key fetch nahi', async ()
   assert.strictEqual(seenSelect, 'id,provider');
   await sb.list('projects', 'u1', {}, 10, ['id;drop', 'title']);
   assert.strictEqual(seenSelect, 'title'); // unsafe column naam filter
+});
+
+test('security JSON depth: 20k nested body 400, crash nahi, row nahi', async () => {
+  const { call, store } = setup();
+  // nest(k) = k nested objects; body ke saath total depth k+1.
+  const nest = k => { let o = { leaf: 1 }; for (let i = 1; i < k; i++) o = { a: o }; return o; };
+  const deep = { title: 'Deep', data: nest(20000) };
+  // Audit crash path: Idempotency-Key ke saath stable() recursion.
+  const withKey = await call('POST', '/api/projects', { body: deep, headers: { 'idempotency-key': 'op-deep-1' } });
+  assert.strictEqual(withKey.status, 400);
+  assert.ok(withKey.json.error.includes('too deep'));
+  // Bina key bhi 400 (validator se pehle depth gate).
+  assert.strictEqual((await call('POST', '/api/projects', { body: deep })).status, 400);
+  // Array nesting bhi count hoti hai.
+  let arr = [1]; for (let i = 0; i < 20000; i++) arr = [arr];
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'A', data: { arr } } })).status, 400);
+  // PUT route par bhi gate hai.
+  assert.strictEqual((await call('PUT', '/api/settings', { body: { preferences: nest(20000) } })).status, 400);
+  assert.strictEqual((await store.list('projects', 'u1')).length, 0);
+  // Boundary: total depth 32 allowed, 33 rejected.
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'Ok32', data: nest(31) } })).status, 201);
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'Bad33', data: nest(32) } })).status, 400);
+  // Normal idempotency ab bhi kaam karta hai.
+  const h = { 'idempotency-key': 'op-after-deep' };
+  const a = await call('POST', '/api/projects', { body: { title: 'Normal' }, headers: h });
+  const b = await call('POST', '/api/projects', { body: { title: 'Normal' }, headers: h });
+  assert.strictEqual(a.status, 201); assert.strictEqual(b.json.id, a.json.id);
+});
+
+test('security JSON depth HTTP layer: raw deep body 400 JSON, key poison nahi, server alive', async () => {
+  const store = createMemoryStore();
+  const server = createServer({ config, store, authenticate: createAuth({ config }) });
+  await new Promise(r => server.listen(0, '127.0.0.1', r));
+  const base = 'http://127.0.0.1:' + server.address().port;
+  const post = (raw, headers = {}) => fetch(base + '/api/projects', {
+    method: 'POST',
+    headers: { 'content-type': 'application/json', connection: 'close', ...headers },
+    body: raw,
+  });
+  try {
+    const auth = { authorization: 'Bearer dev:u1', 'idempotency-key': 'op-deep-http-1' };
+    // Raw text ~300KB (<1mb limit): parser se guzar ke depth gate par 400.
+    const deepRaw = '{"title":"Deep","data":' + '{"a":'.repeat(50000) + '1' + '}'.repeat(50000) + '}';
+    const deep = await post(deepRaw, auth);
+    assert.strictEqual(deep.status, 400);
+    assert.match(deep.headers.get('content-type'), /application\/json/);
+    assert.ok((await deep.json()).error.includes('too deep'));
+    // Top-level array nesting bhi 400.
+    const arr = await post('['.repeat(50000) + ']'.repeat(50000), { authorization: 'Bearer dev:u1' });
+    assert.strictEqual(arr.status, 400);
+    await arr.text();
+    // Unauthenticated deep body: hash/handler tak jaata hi nahi, 401.
+    const unauth = await post(deepRaw, { 'idempotency-key': 'op-deep-http-2' });
+    assert.strictEqual(unauth.status, 401);
+    await unauth.text();
+    assert.strictEqual((await store.list('projects', 'u1')).length, 0);
+    // Deep 400 ne Idempotency-Key cache/poison nahi kiya: wahi key,
+    // normal body -> 201, replay -> wahi row (server crash nahi hua).
+    const ok = await post('{"title":"AfterDeep"}', auth);
+    assert.strictEqual(ok.status, 201);
+    const okJson = await ok.json();
+    const replay = await post('{"title":"AfterDeep"}', auth);
+    assert.strictEqual(replay.status, 201);
+    assert.strictEqual((await replay.json()).id, okJson.id);
+    assert.strictEqual(replay.headers.get('idempotency-replayed'), 'true');
+    assert.strictEqual((await store.list('projects', 'u1')).length, 1);
+  } finally {
+    if (server.closeAllConnections) server.closeAllConnections();
+    await new Promise(r => server.close(r));
+  }
+});
+
+test('security top-level wrap: authenticate throw kare toh 500 JSON, leak nahi', async () => {
+  const store = createMemoryStore();
+  const { handle } = createRoutes({ config, store,
+    authenticate: async () => { throw new Error('boom-secret-detail'); } });
+  const r = await handle({ method: 'GET', path: '/api/projects', headers: { authorization: 'Bearer x' } });
+  assert.strictEqual(r.status, 500);
+  assert.strictEqual(r.json.error, 'internal error');
+  assert.ok(!JSON.stringify(r.json).includes('boom'));
 });
