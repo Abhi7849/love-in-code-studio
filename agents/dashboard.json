@@ -1,0 +1,79 @@
+{
+  "generatedAt": "2026-12-19T04:27:55.626Z",
+  "version": "126",
+  "agents": 10,
+  "lead": "Lead Software Architect",
+  "workers": [
+    {
+      "id": "frontend",
+      "role": "Frontend Engineer",
+      "owns": [
+        "index.html",
+        "studio.css",
+        "ui3d.js"
+      ]
+    },
+    {
+      "id": "uiux",
+      "role": "UI/UX Engineer (Impeccable)",
+      "owns": [
+        "studio.css",
+        "index.html"
+      ]
+    },
+    {
+      "id": "backend",
+      "role": "Backend Engineer",
+      "owns": [
+        "backend/src/",
+        "backend-client.js"
+      ]
+    },
+    {
+      "id": "database",
+      "role": "Database Engineer",
+      "owns": [
+        "backend/supabase/"
+      ]
+    },
+    {
+      "id": "security",
+      "role": "Security Engineer",
+      "owns": [
+        "SECURITY_CHECKLIST.md",
+        "backend/src/auth.js"
+      ]
+    },
+    {
+      "id": "performance",
+      "role": "Performance Engineer",
+      "owns": [
+        "sw.js",
+        "app-utils.js"
+      ]
+    },
+    {
+      "id": "qa",
+      "role": "QA Engineer",
+      "owns": [
+        "tools/"
+      ]
+    },
+    {
+      "id": "devops",
+      "role": "DevOps Engineer",
+      "owns": [
+        ".github/workflows/"
+      ]
+    },
+    {
+      "id": "reviewer",
+      "role": "Independent Code Reviewer",
+      "owns": []
+    }
+  ],
+  "testSuites": 41,
+  "knownIssueBullets": 17,
+  "ci": "configured",
+  "orchestrator": "muse-subagents (agent-swarm: docker unavailable, host below requirements)"
+}
