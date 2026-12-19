@@ -11,6 +11,7 @@ const fmt = _U.fmtTime, parseTime = _U.parseTime, withTimeout = _U.withTimeout;
 const normKey = _U.normKey, stripTitleNoise = _U.stripTitleNoise;
 const phoneticKey = _U.phoneticKey, editDist = _U.editDist;
 const wordFuzzy = _U.wordFuzzy, tokenCover = _U.tokenCover;
+const escHtml = _U.escapeHtml; // central helper (app-utils) — innerHTML audit
 const STR = {
   en: {
     sub: 'Turn any song into a vertical video where the lyrics are typed as code. Everything runs in your browser. Nothing is uploaded.',
@@ -310,7 +311,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=125'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=126'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3249,7 +3250,7 @@ function applyLayoutMode() {
   const fr = $('pvframe'); if (fr) fr.classList.toggle('desktop', desk);
   $('pvwrap').style.aspectRatio = desk ? '16/9' : $('aspect').value.replace(':', '/');
   $('pvwrap').style.maxWidth = desk || $('aspect').value === '16:9' ? '100%' : '306px';
-  const tag = $('studiotag'); if (tag) tag.innerHTML = '<i></i>' + (desk ? '🖥️ Desktop VS Code · 16:9 · 30 FPS' : '📱 Phone · ' + $('aspect').value + ' · 30 FPS');
+  const tag = $('studiotag'); if (tag) tag.innerHTML = '<i></i>' + (desk ? '🖥️ Desktop VS Code · 16:9 · 30 FPS' : '📱 Phone · ' + escHtml($('aspect').value) + ' · 30 FPS');
   rebuild();
 }
 document.querySelectorAll('#layoutbtns button').forEach((b) => b.addEventListener('click', () => { $('layoutmode').value = b.dataset.layout; applyLayoutMode(); }));
@@ -3269,7 +3270,6 @@ function ensureOverlay() {
   S.stage.appendChild(overlayEl);
   return overlayEl;
 }
-function escHtml(s) { return String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;'); }
 function updateOverlay(t) {
   const el = ensureOverlay(); if (!el || !S.project) return;
   const W = S.project.width, H = S.project.height, dur = S.project.duration;
@@ -3328,7 +3328,7 @@ function updateOverlay(t) {
       const rot = (pop.rot * 0.35 * (1 - u * 0.6) + Math.sin(age * 1.7 + pop.x * 9) * 4).toFixed(1);
       html += `<span style="position:absolute;left:${px}px;top:${py}px;width:${bs}px;height:${bs}px;border-radius:50%;opacity:${op.toFixed(3)};transform:translate(-50%,-50%) rotate(${rot}deg) scale(${scale.toFixed(3)});background:radial-gradient(circle at 32% 26%,rgba(255,255,255,.85) 0%,rgba(255,255,255,.28) 34%,rgba(190,225,255,.14) 58%,rgba(255,196,235,.20) 82%,rgba(255,255,255,.10) 100%);border:${Math.max(2, Math.round(bs * 0.022))}px solid rgba(255,255,255,.65);box-shadow:inset 0 ${Math.round(bs * 0.08)}px ${Math.round(bs * 0.16)}px rgba(255,255,255,.55),inset 0 -${Math.round(bs * 0.1)}px ${Math.round(bs * 0.18)}px rgba(170,215,255,.35),0 0 ${Math.round(bs * 0.34)}px rgba(255,214,244,.55),0 0 ${Math.round(bs * 0.16)}px rgba(255,255,255,.65)">`
         + `<span style="position:absolute;left:24%;top:16%;width:${Math.round(bs * 0.26)}px;height:${Math.round(bs * 0.15)}px;border-radius:50%;background:radial-gradient(ellipse at center,rgba(255,255,255,.95),rgba(255,255,255,0) 70%);transform:rotate(-24deg)"></span>`
-        + `<span style="position:absolute;left:50%;top:52%;font-size:${fs}px;line-height:1;transform:translate(-50%,-50%);filter:brightness(1.24) saturate(1.14) drop-shadow(0 0 ${Math.round(fs * 0.16)}px rgba(255,255,255,.9)) drop-shadow(0 0 ${Math.round(fs * 0.3)}px rgba(255,190,235,.65))">${pop.emoji}</span>`
+        + `<span style="position:absolute;left:50%;top:52%;font-size:${fs}px;line-height:1;transform:translate(-50%,-50%);filter:brightness(1.24) saturate(1.14) drop-shadow(0 0 ${Math.round(fs * 0.16)}px rgba(255,255,255,.9)) drop-shadow(0 0 ${Math.round(fs * 0.3)}px rgba(255,190,235,.65))">${escHtml(pop.emoji)}</span>`
         + `</span>`;
       if (u < 0.38) { const ru = u / 0.38, rs = Math.round(bs * (0.7 + 1.5 * ru));
         html += `<span style="position:absolute;left:${px}px;top:${py}px;width:${rs}px;height:${rs}px;border-radius:50%;border:${Math.max(2, Math.round(bs * 0.03))}px solid rgba(255,200,240,${(0.4 * (1 - ru)).toFixed(3)});box-shadow:0 0 ${Math.round(bs * 0.18)}px rgba(255,170,230,${(0.32 * (1 - ru)).toFixed(3)});opacity:${op.toFixed(3)};transform:translate(-50%,-50%)"></span>`; }
@@ -4484,7 +4484,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '125', signature: autoJudgeSignature(),
+    appVersion: '126', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5795,7 +5795,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '125';
+  var APP_VERSION = '126';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5894,7 +5894,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=125', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=126', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
@@ -6073,7 +6073,7 @@ if ($('agentgrid')) {
     else if (make && !make.disabled) sug.push('Sab ready hai — Play karke dekho, pasand aaye toh video download kar lo. Hissa badalna ho toh Kahan se / Kahan tak se badlo.');
     sug.push('Aage ke improvements queue me hain — pasand na aaye toh 🔄 Naye ideas dabao, dusre update ideas aa jayenge. Apna idea bhi Add kar sakte ho, woh Refresh me delete nahi hoga.');
     var el = document.getElementById('improvesuggest');
-    if (el) el.innerHTML = '<b>🚀 Auto Improve report</b>' + (applied.length ? '<p>Khud theek kiya: ' + applied.join(' · ') + '</p>' : '<p>Safe settings sab sahi hain, kuch badalna nahi pada.</p>') + sug.map(function (x) { return '<p>• ' + x.replace(/</g, '&lt;') + '</p>'; }).join('');
+    if (el) el.innerHTML = '<b>🚀 Auto Improve report</b>' + (applied.length ? '<p>Khud theek kiya: ' + applied.map(escHtml).join(' · ') + '</p>' : '<p>Safe settings sab sahi hain, kuch badalna nahi pada.</p>') + sug.map(function (x) { return '<p>• ' + escHtml(x) + '</p>'; }).join('');
     if (manual && window.__lcvToast) window.__lcvToast('🚀 Auto Improve check ho gaya');
     return sig;
   }

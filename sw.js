@@ -6,13 +6,13 @@
 // hoti — SW sirf Cache Storage saaf karta hai, keys waise ke waise rehte hain.
 // Install par app shell precache hota hai taaki app offline bhi khule;
 // online par network-first hai taaki naya version turant mile.
-const CACHE = 'love-in-code-cache-v125';
+const CACHE = 'love-in-code-cache-v126';
 const CORE = [
-  './', 'index.html', 'manifest.json?v=125', 'icon.svg?v=125',
+  './', 'index.html', 'manifest.json?v=126', 'icon.svg?v=126',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png',
-  'studio.css?v=125', 'engine.js?v=125', 'lcv-core.js?v=125', 'roman.js?v=125',
-  'synced.js?v=125', 'mp4mux.js?v=125', 'exporter.js?v=125', 'mood.js?v=125', 'trending.js?v=125', 'filters.js?v=125',
-  'quality-judge.js?v=125', 'music-sync.js?v=125', 'audio-engine.js?v=125', 'emoji-pack.js?v=125', 'recovery.js?v=125', 'final-validate.js?v=125', 'backend-client.js?v=125', 'independent-asr.js?v=125', 'app-utils.js?v=125', 'app.js?v=125', 'ui3d.js?v=125',
+  'studio.css?v=126', 'engine.js?v=126', 'lcv-core.js?v=126', 'roman.js?v=126',
+  'synced.js?v=126', 'mp4mux.js?v=126', 'exporter.js?v=126', 'mood.js?v=126', 'trending.js?v=126', 'filters.js?v=126',
+  'quality-judge.js?v=126', 'music-sync.js?v=126', 'audio-engine.js?v=126', 'emoji-pack.js?v=126', 'recovery.js?v=126', 'final-validate.js?v=126', 'backend-client.js?v=126', 'independent-asr.js?v=126', 'app-utils.js?v=126', 'app.js?v=126', 'ui3d.js?v=126',
   // v107 lazy: agents/cipher/whisper/bg/architecture precache nahi —
   // app open/idle par load hote hain, tab runtime-cache ho jayenge.
   'presets.json', 'trends.json'

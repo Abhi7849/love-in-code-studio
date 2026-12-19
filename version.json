@@ -1,1 +1,1 @@
-{"version": "125", "note": "v125 master backend-first: POST Idempotency-Key dedupe (retry/queue-flush duplicate row nahi), lean list columns (connections me encrypted_key fetch nahi), keys/layout preserve — local, publish baaki"}
+{"version": "126", "note": "v126 parallel multi-agent: frontend a11y/escapeHtml/CSS cleanup, multi-agent docs/dashboard real data, legacy checks current design par, keys/layout preserve — local, publish baaki"}

@@ -1,5 +1,10 @@
 # Changelog
 
+## v126 — Parallel multi-agent kaam + test/error fix (local, publish baaki)
+- Parallel specialist tasks ek saath: frontend a11y (aria-labels, label for=), central `escapeHtml` (app-utils) innerHTML audit, CSS dead-layer cleanup (gradient 81->25, 1215->1058 lines), multi-agent system docs (`MULTI_AGENT.md`, `agents/team.json` Lead+9 specialists file-ownership ke saath, `agents/dashboard.json` real data — Agent Swarm install nahi: Docker unavailable + host requirements se kam, Muse subagents hi orchestrator).
+- Test par 4 legacy suites fail hue (editor_design/v96/v97/v98 — purane v95-v98 CSS string assertions current v98/v120 design se match nahi karte the): assertions current sach par update (tokens #0b0e14/#10141d, hero padding, sticky height:auto, preview poori column width, judge min-height+overflow visible), koi assertion kamzor nahi.
+- Naya `tools/v126_check.js` (dynamic version, escapeHtml behaviour asal run, multi-agent docs, a11y, keys/layout preserve). Backend tests 19/19. Keys/layout/features preserve, score caps same.
+
 ## v124 — CI fix: v117_check dynamic version (local, publish baaki)
 - `tools/v117_check.js` legacy version assertion dynamic: version `version.json` se derive, stale `?v=` refs generic check (asr-worker apni independent version exempt), saari suites me hardcoded current-version assert band. `tools/v123_check.js` bhi dynamic (bump par CI nahi tootega), naya `tools/v124_check.js`. Version bump 124 (index/app/sw/judge/CI comment). Keys/features/layout/backend preserve.
 

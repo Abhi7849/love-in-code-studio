@@ -1,3 +1,7 @@
+# Test Report — v126 (local)
+
+Parallel kaam ke baad pehla run: run_all 36/40 (editor_design/v96/v97/v98 legacy CSS assertions fail), backend 19/19 PASS. Legacy assertions current design sach par fix karke final run neeche counts me. v126_check 13/13 (escapeHtml behaviour, multi-agent docs real data, a11y labels, CSS tokens/gradient, keys/layout). Unverified: live v126, heard sync, mobile device, backend magic-link CRUD live.
+
 # Test Report — v124 (local)
 
 `tools/v124_check.js` 6/6 PASS (dynamic version, stale ?v refs nahi, v117 dynamic, koi suite hardcoded current-version nahi, CI no-secrets, keys/layout). v117_check 7/7, v123_check 9/9 dynamic ke baad. run_all counts neeche final run me. Unverified: live v124, GitHub CI asal run publish ke baad.

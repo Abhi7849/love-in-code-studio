@@ -26,6 +26,14 @@
       new Promise(function (r) { setTimeout(function () { r(fallback); }, ms); })]);
   }
 
+  // User/API text ko innerHTML me daalne se pehle hamesha ye lagao.
+  // & < > " ' sab escape — text aur attribute dono context safe.
+  function escapeHtml(s) {
+    return String(s == null ? '' : s)
+      .replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;').replace(/'/g, '&#39;');
+  }
+
   function normKey(s) {
     return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
       .replace(/[^a-z0-9]+/g, ' ').trim();
@@ -92,6 +100,7 @@
     fmtTime: fmtTime,
     parseTime: parseTime,
     withTimeout: withTimeout,
+    escapeHtml: escapeHtml,
     normKey: normKey,
     stripTitleNoise: stripTitleNoise,
     phoneticKey: phoneticKey,

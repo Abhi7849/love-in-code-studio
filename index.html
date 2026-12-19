@@ -16,11 +16,12 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=125">
-<link rel="icon" href="icon.svg?v=125" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=125">
-<link rel="preload" as="script" href="engine.js?v=125">
-<link rel="preload" as="script" href="app.js?v=125">
+<link rel="manifest" href="manifest.json?v=126">
+<link rel="icon" href="icon.svg?v=126" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=126">
+<style>/* a11y focus: keyboard par saaf ring */input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--a,#38e8ff);outline-offset:2px}</style>
+<link rel="preload" as="script" href="engine.js?v=126">
+<link rel="preload" as="script" href="app.js?v=126">
 </head>
 <body>
 <a class="skip-link" href="#main">Seedha studio par jao</a>
@@ -33,7 +34,7 @@
       <span class="brand-name">Love in Code</span>
     </div>
     <div class="top-actions">
-      <span class="local-badge" id="appversion" title="App version">v125</span>
+      <span class="local-badge" id="appversion" title="App version">v126</span>
       <span class="local-badge" id="cipherstatus" title="CIPHER CORE backend status">AI READY</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
@@ -63,7 +64,7 @@
   <div id="cardslot" aria-hidden="true"></div>
 
   <div class="agent-task-box task-under-cards" id="taskpanel" aria-label="Agent ko task do">
-    <div class="secure-key-head"><span>▶️ Task <small>v125</small></span></div>
+    <div class="secure-key-head"><span>▶️ Task <small>v126</small></span></div>
     <label class="l" for="tasktext">Task</label>
     <textarea id="tasktext" rows="3" placeholder="Task ya link"></textarea>
     <div class="row" style="margin-top:10px">
@@ -112,7 +113,7 @@
           </details>
           <div id="lyreditbox" style="margin-top:12px">
             <div class="dropzone" id="dropzone">
-              <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden>
+              <input id="file" type="file" accept="audio/*,.mp3,.m4a,.wav,.ogg" hidden aria-label="Audio file chuno">
               <button class="btn primary wide" id="pick" type="button"><span class="lbl"></span></button>
               <p class="hint" data-t="drop" style="margin-top:9px"></p>
             </div>
@@ -185,7 +186,7 @@
             <div class="editor-map" id="lyrmap" aria-hidden="true"></div>
           </div>
         </div>
-        <label class="check" hidden><input type="checkbox" id="romanize" checked><span data-t="l_roman"></span></label>
+        <label class="check" for="romanize" hidden><input type="checkbox" id="romanize" checked aria-label="Lyrics Roman letters me"><span data-t="l_roman"></span></label>
         <p class="hint" id="lyrinfo" aria-live="polite"></p>
       </section>
 
@@ -205,7 +206,7 @@
         <div class="field-grid" style="margin-top:12px">
           <div>
             <label class="l" for="res" data-t="l_res"></label>
-            <select id="res">
+            <select id="res" aria-label="Video resolution">
               <option value="480">480p</option>
               <option value="540">540p</option>
               <option value="720" selected>720p</option>
@@ -214,7 +215,7 @@
           </div>
           <div>
             <label class="l" for="title" data-t="l_title"></label>
-            <input id="title" type="text" value="song">
+            <input id="title" type="text" value="song" aria-label="Video title">
           </div>
         </div>
         <p id="fileprev"></p>
@@ -242,25 +243,25 @@
           <button class="btn ghost" type="button" data-layout="phone">📱 Phone</button>
           <button class="btn ghost on" type="button" data-layout="desktop">🖥️ Desktop</button>
         </div>
-        <select id="layoutmode" hidden><option value="phone">Phone</option><option value="desktop" selected>Desktop VS Code</option></select>
+        <select id="layoutmode" hidden aria-label="Layout mode"><option value="phone">Phone</option><option value="desktop" selected>Desktop VS Code</option></select>
         <details class="simple-more"><summary>Effects</summary>
         <div class="field-grid" style="margin-top:12px">
           <input type="hidden" id="aspect" value="16:9">
           <div>
             <label class="l" for="wm" data-t="l_wm"></label>
-            <input id="wm" type="text" placeholder="@ps_good_boy_" maxlength="32">
+            <input id="wm" type="text" placeholder="@ps_good_boy_" maxlength="32" aria-label="Watermark text">
           </div>
           <div>
             <label class="l" for="intro" data-t="l_intro"></label>
-            <input id="intro" type="text" placeholder="for you ❤️" maxlength="40">
+            <input id="intro" type="text" placeholder="for you ❤️" maxlength="40" aria-label="Intro text">
           </div>
           <div>
             <label class="l" for="outro" data-t="l_outro"></label>
-            <input id="outro" type="text" placeholder="made with love" maxlength="40">
+            <input id="outro" type="text" placeholder="made with love" maxlength="40" aria-label="Outro text">
           </div>
         </div>
-        <label class="check"><input type="checkbox" id="fxparticles" checked><span data-t="l_particles"></span></label>
-        <label class="check"><input type="checkbox" id="fxtyping"><span data-t="l_typing"></span></label>
+        <label class="check" for="fxparticles"><input type="checkbox" id="fxparticles" checked aria-label="Particles effect"><span data-t="l_particles"></span></label>
+        <label class="check" for="fxtyping"><input type="checkbox" id="fxtyping" aria-label="Typing effect"><span data-t="l_typing"></span></label>
         </details>
       </section>
 
@@ -279,7 +280,7 @@
         <div class="panel" id="tapbox">
           <button class="btn pink wide" id="tapstart" type="button"><span class="lbl"></span></button>
           <label class="l" for="shift"><span data-t="l_shift"></span><b id="shiftv">0.00 s</b></label>
-          <input type="range" id="shift" min="-0.6" max="0.6" step="0.05" value="0">
+          <input type="range" id="shift" min="-0.6" max="0.6" step="0.05" value="0" aria-label="Lyrics timing shift">
         </div>
         </details>
         <div class="panel" id="autobox" hidden>
@@ -312,11 +313,11 @@
                 <div id="agentgrid" class="agent-grid" aria-label="13 agents"></div>
         <div id="agentdetail" class="agent-detail agent-popup" aria-live="polite" hidden></div>
         <div class="secure-key-box" aria-label="Secure API key store">
-          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v125</small></span></div>
+          <div class="secure-key-head"><span>🔐 API Keys <small id="keystoreversion">v126</small></span></div>
           <label class="l" for="apikeyname">Naam</label>
-          <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key">
+          <input id="apikeyname" type="text" autocomplete="off" placeholder="Meri key" aria-label="API key ka naam">
           <label class="l" for="apiprovider">Provider</label>
-          <select id="apiprovider" style="width:100%">
+          <select id="apiprovider" style="width:100%" aria-label="API provider">
             <option value="gemini">Google Gemini</option>
             <option value="openai">OpenAI</option>
             <option value="claude">Anthropic Claude</option>
@@ -328,7 +329,7 @@
           </select>
           <label class="l" for="apikey">Key</label>
           <div class="secure-key-row">
-            <input id="apikey" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Key paste karo" aria-describedby="apikeywarn">
+            <input id="apikey" type="password" autocomplete="off" autocapitalize="none" autocorrect="off" spellcheck="false" placeholder="Key paste karo" aria-describedby="apikeywarn" aria-label="API key">
             <button class="btn ghost" id="apikeytoggle" type="button" aria-pressed="false" aria-label="API key dikhao ya chhupao">👁 Dikhao</button>
           </div>
           <div class="row" style="margin-top:10px">
@@ -351,7 +352,7 @@
         <div id="backendstatus" class="error-log" aria-live="polite">⏳ Backend: Advanced kholne par check hoga</div>
         <div id="backendauthstatus" class="error-log" aria-live="polite">🔐 Backend: sign-in check…</div>
         <div class="row" style="margin-top:8px">
-          <input id="backendemail" type="email" placeholder="Email (magic link)" autocomplete="email" style="flex:1;min-width:160px">
+          <input id="backendemail" type="email" placeholder="Email (magic link)" autocomplete="email" style="flex:1;min-width:160px" aria-label="Email, magic link ke liye">
           <button class="btn ghost" id="backendsignin" type="button">Sign in</button>
           <button class="btn ghost" id="backendsync" type="button">Sync</button>
         </div>
@@ -379,7 +380,7 @@
           <button class="btn ghost" id="improvequeuecopy" type="button">Copy</button>
         </div>
         <label class="l" for="improveidea">Idea</label>
-        <div class="row"><input id="improveidea" type="text" placeholder="Idea" style="flex:2 1 160px"><button class="btn ghost" id="improveadd" type="button">Add</button></div>
+        <div class="row"><input id="improveidea" type="text" placeholder="Idea" style="flex:2 1 160px" aria-label="Improve idea"><button class="btn ghost" id="improveadd" type="button">Add</button></div>
         <div id="improvequeue" class="error-log" style="margin-top:10px"></div>
       </section>
       </details>
@@ -438,18 +439,18 @@
             <div class="editor-grid">
               <div>
                 <label class="l" for="edvolume">🔊 Volume <b id="edvolumeval">100%</b></label>
-                <div class="row"><input type="range" id="edvolume" min="0" max="100" value="100" style="flex:1">
+                <div class="row"><input type="range" id="edvolume" min="0" max="100" value="100" style="flex:1" aria-label="Preview volume">
                 <button class="btn ghost" id="edmute" type="button" aria-pressed="false">🔊 Sound on</button></div>
               </div>
               <div>
                 <label class="l" for="edfadein">Fade in (s)</label>
-                <input type="range" id="edfadein" min="0" max="3" step="0.1" value="0.04">
+                <input type="range" id="edfadein" min="0" max="3" step="0.1" value="0.04" aria-label="Audio fade in">
                 <label class="l" for="edfadeout">Fade out (s)</label>
-                <input type="range" id="edfadeout" min="0" max="3" step="0.1" value="1.2">
+                <input type="range" id="edfadeout" min="0" max="3" step="0.1" value="1.2" aria-label="Audio fade out">
               </div>
               <div>
                 <label class="l" for="edoverlay">Text overlay</label>
-                <input id="edoverlay" type="text" maxlength="60" placeholder="Apna text likho…">
+                <input id="edoverlay" type="text" maxlength="60" placeholder="Apna text likho…" aria-label="Overlay text">
                 <div class="row" style="margin-top:8px">
                   <select id="edoverlaypos" aria-label="Text position">
                     <option value="top">Upar</option><option value="center">Beech me</option>
@@ -458,25 +459,25 @@
                   <input type="color" id="edoverlaycolor" value="#ffffff" aria-label="Text colour">
                 </div>
                 <label class="l" for="edoverlaysize">Text size</label>
-                <input type="range" id="edoverlaysize" min="10" max="100" value="50">
+                <input type="range" id="edoverlaysize" min="10" max="100" value="50" aria-label="Overlay text size">
               </div>
             </div>
             <div class="editor-grid">
               <div>
                 <label class="l" for="edbright">☀️ Brightness</label>
-                <input type="range" id="edbright" min="50" max="150" value="100">
+                <input type="range" id="edbright" min="50" max="150" value="100" aria-label="Brightness">
                 <label class="l" for="edcontrast">◐ Contrast</label>
-                <input type="range" id="edcontrast" min="50" max="150" value="100">
+                <input type="range" id="edcontrast" min="50" max="150" value="100" aria-label="Contrast">
                 <label class="l" for="edsatur">🎨 Saturation</label>
-                <input type="range" id="edsatur" min="0" max="200" value="100">
+                <input type="range" id="edsatur" min="0" max="200" value="100" aria-label="Saturation">
               </div>
               <div>
                 <label class="l" for="edcropzoom">✂️ Crop zoom</label>
-                <input type="range" id="edcropzoom" min="100" max="200" value="100">
+                <input type="range" id="edcropzoom" min="100" max="200" value="100" aria-label="Crop zoom">
                 <label class="l" for="edcropx">Crop left ↔ right</label>
-                <input type="range" id="edcropx" min="0" max="100" value="50">
+                <input type="range" id="edcropx" min="0" max="100" value="50" aria-label="Crop horizontal position">
                 <label class="l" for="edcropy">Crop upar ↕ neeche</label>
-                <input type="range" id="edcropy" min="0" max="100" value="50">
+                <input type="range" id="edcropy" min="0" max="100" value="50" aria-label="Crop vertical position">
               </div>
               <div>
                 <label class="l" for="edtransition">🔀 Transition (shuru/ant)</label>
@@ -487,7 +488,7 @@
                   <option value="zoom">Zoom</option>
                 </select>
                 <label class="l" for="edtransdur">Transition time (s)</label>
-                <input type="range" id="edtransdur" min="0.1" max="2" step="0.1" value="0.6">
+                <input type="range" id="edtransdur" min="0.1" max="2" step="0.1" value="0.6" aria-label="Transition duration">
                 <button class="btn ghost" id="edgradereet" type="button" style="margin-top:8px">↺ Grade/crop reset</button>
               </div>
             </div>
@@ -522,7 +523,7 @@
           <div id="variantgrid" class="variant-grid" aria-label="5 style variants"></div>
         </div>
         </details>
-        <label class="check" hidden><input type="checkbox" id="inclaudio" checked><span data-t="l_audio"></span></label>
+        <label class="check" for="inclaudio" hidden><input type="checkbox" id="inclaudio" checked aria-label="Video me audio shamil karo"><span data-t="l_audio"></span></label>
         <p class="hint" id="capmsg" aria-live="polite"></p>
         <div id="expbox" hidden>
           <div class="exp-top"><b id="exppct">0%</b><span data-t="exp_note"></span></div>
@@ -591,33 +592,33 @@
   document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
 })();
 </script>
-<script defer src="engine.js?v=125"></script>
-<script defer src="lcv-core.js?v=125"></script>
-<script defer src="roman.js?v=125"></script>
-<script defer src="synced.js?v=125"></script>
-<script defer src="mp4mux.js?v=125"></script>
-<script defer src="exporter.js?v=125"></script>
-<script defer src="mood.js?v=125"></script>
-<script defer src="trending.js?v=125"></script>
-<script defer src="filters.js?v=125"></script>
-<script defer src="quality-judge.js?v=125"></script>
-<script defer src="music-sync.js?v=125"></script>
-<script defer src="audio-engine.js?v=125"></script>
-<script defer src="emoji-pack.js?v=125"></script>
-<script defer src="recovery.js?v=125"></script>
-<script defer src="final-validate.js?v=125"></script>
-<script defer src="backend-client.js?v=125"></script>
-<script defer src="independent-asr.js?v=125"></script>
-<script defer src="app-utils.js?v=125"></script>
-<script defer src="app.js?v=125"></script>
-<script defer src="ui3d.js?v=125"></script>
+<script defer src="engine.js?v=126"></script>
+<script defer src="lcv-core.js?v=126"></script>
+<script defer src="roman.js?v=126"></script>
+<script defer src="synced.js?v=126"></script>
+<script defer src="mp4mux.js?v=126"></script>
+<script defer src="exporter.js?v=126"></script>
+<script defer src="mood.js?v=126"></script>
+<script defer src="trending.js?v=126"></script>
+<script defer src="filters.js?v=126"></script>
+<script defer src="quality-judge.js?v=126"></script>
+<script defer src="music-sync.js?v=126"></script>
+<script defer src="audio-engine.js?v=126"></script>
+<script defer src="emoji-pack.js?v=126"></script>
+<script defer src="recovery.js?v=126"></script>
+<script defer src="final-validate.js?v=126"></script>
+<script defer src="backend-client.js?v=126"></script>
+<script defer src="independent-asr.js?v=126"></script>
+<script defer src="app-utils.js?v=126"></script>
+<script defer src="app.js?v=126"></script>
+<script defer src="ui3d.js?v=126"></script>
 <script>
 /* v26 speed + v65 gate: agents/skills scripts sirf app OPEN hone par load
    honge. App band/background me khula ho toh kuch load/run nahi hoga. */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js", "architecture.js"],started=false;
 function load(){if(started)return;
   if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(load);return;}
-  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=125';sc.async=false;document.body.appendChild(sc);});}
+  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=126';sc.async=false;document.body.appendChild(sc);});}
 function idle(){if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(idle);return;}
   ('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});
