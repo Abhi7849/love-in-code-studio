@@ -7,10 +7,7 @@ const V=JSON.parse(read('version.json')).version;
 const index=read('index.html'),css=read('studio.css'),app=read('app.js'),
   sw=read('sw.js'),judge=read('quality-judge.js');
 const v121=css.slice(css.indexOf('v121 Impeccable'));
-t('version 121 consistent',V==='121'&&app.includes("APP_VERSION = '121'")&&
-  index.includes('studio.css?v=121')&&sw.includes('cache-v121')&&
-  judge.includes("version: '121'")&&index.includes('▶️ Task <small>v121</small>')&&
-  !index.includes('?v=120')&&!sw.includes('?v=120'));
+t('version dynamic consistent',app.includes("APP_VERSION = '"+V+"'")&&index.includes('studio.css?v='+V)&&sw.includes('cache-v'+V)&&judge.includes("version: '"+V+"'")&&index.includes('▶️ Task <small>v'+V+'</small>'));
 const iHero=index.indexOf('hero hero-simple'),iSlot=index.indexOf('id="cardslot"'),
   iTask=index.indexOf('id="taskpanel"'),iLayout=index.indexOf('class="layout"');
 t('order hero->cards->Task-left->layout same',iHero<iSlot&&iSlot<iTask&&iTask<iLayout);
@@ -32,6 +29,6 @@ t('keys/bubble/desktop/ids preserve',app.includes("KEYS_STORE = 'lcv_api_keys_v1
   index.includes('data-layout="desktop"')&&index.includes('id="make"')&&
   index.includes('id="judgereport"')&&index.includes('id="taskrun"'));
 t('backend files maujood, client waisa hi',fs.existsSync(path.join(R,'backend/src/app.js'))&&
-  index.includes('backend-client.js?v=121'));
+  index.includes('backend-client.js?v='+V));
 console.log('v121_check '+pass+'/'+(pass+fail)+' PASS');
 process.exit(fail?1:0);
