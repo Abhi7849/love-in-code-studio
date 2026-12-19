@@ -32,6 +32,15 @@ No credentials are stored in this repo; env values host dashboard me hi hain.
 
 All `/api/*` need `Authorization: Bearer <Supabase access token>`.
 
+**Idempotency (v125):** `POST /api/*` par optional `Idempotency-Key`
+header (8–128 chars `[A-Za-z0-9._:-]`). Same user+path+key+body retry
+par wahi 201 response replay hota hai (`Idempotency-Replayed: true`),
+duplicate row nahi banta; same key alag body par 409. Cache
+instance-local hai (10 min, max 1000) — serverless multi-instance me
+ye duplicate-window ghataata hai, DB unique constraint nahi hai.
+Frontend queue ka opId hi ye key hai, network-fail par POST queue
+hota hai aur flush par wahi key jaati hai.
+
 ## Run locally (no Supabase needed for a smoke test)
 ```bash
 cd backend
@@ -59,7 +68,7 @@ http fallback serves the same routes.
    migrate browser keys only after backend verification, keep local keys until then.
 
 ## Known limits (honest)
-- Rate limiter is in-memory (single instance). Multi-instance → Redis/Upstash.
+- Rate limiter + idempotency cache in-memory (single instance). Multi-instance → Redis/Upstash / DB table.
 - No background worker yet: `cipher_jobs` rows are stored/queued; a worker process is a later phase.
 - Provider key validation is format/detection only; live provider ping is a later phase.
 - Key rotation for `ENCRYPTION_KEY` needs a re-encrypt migration (not built yet).
