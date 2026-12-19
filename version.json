@@ -1,1 +1,1 @@
-{"version": "123", "note": "v123 master stage3 backend-first: app.js pure helpers modular split app-utils.js, CI workflow, standards docs, keys/features/layout preserve, backend untouched — local, publish baaki"}
+{"version": "124", "note": "v124 CI fix: v117_check legacy version assertion dynamic (version.json se derive, stale ?v refs generic check), v123_check bhi dynamic, keys/features/layout/backend preserve — local, publish baaki"}

@@ -1,3 +1,7 @@
+# Test Report — v124 (local)
+
+`tools/v124_check.js` 6/6 PASS (dynamic version, stale ?v refs nahi, v117 dynamic, koi suite hardcoded current-version nahi, CI no-secrets, keys/layout). v117_check 7/7, v123_check 9/9 dynamic ke baad. run_all counts neeche final run me. Unverified: live v124, GitHub CI asal run publish ke baad.
+
 # Test Report — v121 (local)
 
 # Test Report — v122 (local)

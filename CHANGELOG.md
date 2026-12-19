@@ -1,5 +1,8 @@
 # Changelog
 
+## v124 — CI fix: v117_check dynamic version (local, publish baaki)
+- `tools/v117_check.js` legacy version assertion dynamic: version `version.json` se derive, stale `?v=` refs generic check (asr-worker apni independent version exempt), saari suites me hardcoded current-version assert band. `tools/v123_check.js` bhi dynamic (bump par CI nahi tootega), naya `tools/v124_check.js`. Version bump 124 (index/app/sw/judge/CI comment). Keys/features/layout/backend preserve.
+
 ## v122 — Master audit stage 1-2 (local, publish baaki)
 - MASTER_AUDIT.md/TECH_STACK.md/ARCHITECTURE.md distilled; framework migration nahi (benefit nahi, working PWA). Bugs fix: audio upload 80MB+type guard, upload objectURL leak, AudioContext decode-error leak. Frontend Impeccable same, backend bilkul untouched (md5 same), keys/IDs/layout preserve.
 
