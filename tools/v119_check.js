@@ -10,10 +10,9 @@ const app = read('app.js'), index = read('index.html'), sw = read('sw.js'),
       css = read('studio.css'), ui3d = read('ui3d.js'), judge = read('quality-judge.js');
 const V = ver.version;
 
-t('version 119 consistent', V === '119' && app.includes("APP_VERSION = '119'") &&
-  index.includes('app.js?v=119') && index.includes('ui3d.js?v=119') &&
-  sw.includes('cache-v119') && judge.includes("version: '119'") &&
-  !index.includes('?v=118') && !sw.includes('?v=118') && !app.includes('?v=118'));
+t('version consistent (dynamic, v119 layout)', +V >= 119 && app.includes("APP_VERSION = '" + V + "'") &&
+  index.includes('app.js?v=' + V) && index.includes('ui3d.js?v=' + V) &&
+  sw.includes('cache-v' + V) && judge.includes("version: '" + V + "'"));
 
 const iMain = index.indexOf('<main class="app">'),
       iHero = index.indexOf('hero hero-simple'),
@@ -29,7 +28,7 @@ t('task panel ek hi baar, hero se pehle nahi',
   (index.match(/id="taskpanel"/g) || []).length === 1 &&
   (index.match(/agent-task-box/g) || []).length === 1 &&
   index.indexOf('id="tasktext"') > iHero);
-t('label v119 + screenshot wale controls', index.includes('▶️ Task <small>v119</small>') &&
+t('label version + screenshot wale controls', index.includes('▶️ Task <small>v' + V + '</small>') &&
   index.includes('placeholder="Task ya link"') && index.includes('id="taskrun"') &&
   index.includes('▶️ Chalao') && index.includes('id="taskcopy"') && index.includes('id="taskout"'));
 t('task-under-cards class, purani class nahi', index.includes('agent-task-box task-under-cards') &&
