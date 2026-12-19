@@ -1,0 +1,25 @@
+# Love in Code Studio CI (v123) — har push/PR par regression suites.
+# Koi secret nahi chahiye: tests local/mock hain, live provider nahi.
+name: CI
+on:
+  push:
+    branches: [main]
+  pull_request:
+permissions:
+  contents: read
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+      - name: Syntax check (root JS)
+        run: |
+          for f in *.js; do node --check "$f" || exit 1; done
+      - name: Regression suites
+        run: node tools/run_all_checks.js
+      - name: Backend tests
+        run: node --test backend/tests/backend.test.js
