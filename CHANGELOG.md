@@ -1,5 +1,9 @@
 # Changelog
 
+## v128 — Parallel backend fail-closed + KNOWN_ISSUES refresh (local, publish baaki)
+- Parallel specialist tasks: backend production fail-closed (VERCEL/VERCEL_ENV/VERCEL_URL detect — NODE_ENV missing/mis-set par bhi dev auth band, localhost CORS band, assertProductionConfig required env maangta hai, memory-store chup fallback nahi; auth.js defence-in-depth dev: token production par reject; app.js CORS localhost guard), KNOWN_ISSUES.md v127 live sach par refresh (heard sync/VERIFIED cap89, magic-link CRUD, hardening migration, Agent Swarm — sab honest unverified).
+- Naya tools/v128_check.js behaviour test (loadConfig/assert/auth asal run). Keys/layout/features preserve.
+
 ## v127 — Parallel backend depth + SW trim + size budget (local, publish baaki)
 - Parallel 3 specialist tasks: backend JSON depth cap 32 (deep-nested body 400, stable depth-capped, top-level 500 JSON wrap — authenticated DoS fix), SW precache sirf shell 8 entries (~43KB aur kam, heavy modules runtime-cache), size budget check gzip 295.0/320 KiB CI me.
 - Test par 7 legacy suites fail (purane SW precache assertions): current shell-precache/runtime-cache sach par update, assertion kamzor nahi. Final run_all 43/43, backend 22/22.

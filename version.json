@@ -1,1 +1,1 @@
-{"version": "127", "note": "v127 parallel: backend JSON depth cap DoS fix, SW precache shell trim, size budget check 320KiB gzip CI, keys/layout preserve — local, publish baaki"}
+{"version": "128", "note": "v128 parallel: backend fail-closed production (VERCEL detect, dev auth/localhost CORS band, required env), KNOWN_ISSUES refresh v127 live, keys/layout preserve — local, publish baaki"}

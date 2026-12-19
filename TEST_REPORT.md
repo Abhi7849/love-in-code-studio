@@ -1,3 +1,7 @@
+# Test Report — v128 (local)
+
+run_all_checks 44/44 suites PASS (pehla run 34/44 — quality-judge version string 127 par atka tha, 128 fix + dashboard regenerate). Backend node --test 23/23 (fail-closed production naya test). v128_check 9/9 behaviour. Local serve index 200 + version.json 128. Unverified: live v128, heard sync, mobile device, magic-link CRUD live.
+
 # Test Report — v127 (local)
 
 run_all_checks 43/43 suites PASS (pehla run 36/43, legacy SW precache assertions fix). Backend node --test 22/22 (deep JSON 20k/50k HTTP 400, key poison nahi). size_budget gzip 295.0 KiB <= 320 KiB PASS. v127_check 9/9. Unverified: live v127, Express path (local node_modules nahi), heard sync, mobile device.
