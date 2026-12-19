@@ -1,1 +1,1 @@
-{"version": "111", "note": "v111 ASR 0% debug: Urdu script transliteration, absolute clip-time correction, heard sample/count/script diagnostics, stale judgeWords attempt retry, keys preserve, forced alignment abhi bhi nahi"}
+{"version": "112", "note": "v112 ASR match improvement: Malayalam/Kannada/Tamil/Telugu/Bengali script transliteration, phonetic Roman fold, split/joined-word LCS, language hint lyrics se (code/name hi, lyric text nahi), denominator/coverage/precision honest, keys preserve, forced alignment abhi bhi nahi — local, publish baaki"}

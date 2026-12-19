@@ -1,5 +1,5 @@
 /* ============================================================
-   MUSIC SYNC & SONG VERIFICATION ENGINE (v111)
+   MUSIC SYNC & SONG VERIFICATION ENGINE (v112)
    Song identity verify + per-track calibration + diagnostics.
    Pure logic: browser (window.LCVMusicSync) + Node tests.
    HONESTY: line-level LRC timing word-level nahi hoti; audio
@@ -42,12 +42,67 @@
     if (/[\u0d00-\u0d7f]/.test(s)) return 'malayalam';
     if (/[\u0980-\u09ff]/.test(s)) return 'bengali';
     var w = ' ' + norm(s) + ' ';
-    var hindi = [' hai ', ' nahi ', ' mera ', ' tera ', ' dil ', ' ishq ', ' mohabbat ',
-      ' zindagi ', ' tum ', ' hum ', ' kya ', ' bhi ', ' raat ', ' baat ', ' pyar '];
-    var hits = hindi.filter(function (h) { return w.indexOf(h) >= 0; }).length;
-    if (hits >= 2) return 'hindi-roman';
+    // v112 regional Roman: KALYANI (Malayalam Roman lyrics) par ASR
+    // ko language hint hi nahi milta tha, isliye heard spelling
+    // aur script aur bikhra hua aata tha. Word-list scoring sirf
+    // hint ke liye hai — lyrics text provider ko kabhi nahi jaata,
+    // sirf language code/name jaata hai (independence safe).
+    var LISTS = {
+      'hindi-roman': [' hai ', ' nahi ', ' mera ', ' tera ', ' dil ', ' ishq ',
+        ' mohabbat ', ' zindagi ', ' tum ', ' hum ', ' kya ', ' bhi ', ' raat ',
+        ' baat ', ' pyar ', ' tere ', ' liye ', ' jiya ', ' khud '],
+      'malayalam-roman': [' manassil ', ' ente ', ' vannu ', ' thirike ',
+        ' varumo ', ' pranayam ', ' aanu ', ' mazha ', ' peyyunnu ', ' kandapo ',
+        ' chiri ', ' ninte ', ' illathe ', ' kondu ', ' poyi ', ' ariyilla ',
+        ' snehikkunnu ', ' kanneer ', ' orma ', ' pokum ', ' jeevitham '],
+      'kannada-roman': [' neenu ', ' nanna ', ' preeti ', ' nanu ', ' ninna ',
+        ' kanasu ', ' bantu ', ' hogu ', ' yenu ', ' yaake ', ' nodu ',
+        ' kelisu ', ' jeevana ', ' sneha ', ' ninage ', ' nanagu ', ' hridaya '],
+      'tamil-roman': [' thaan ', ' kaadhal ', ' kadhal ', ' unnai ', ' enna ',
+        ' ninaivu ', ' vaazhkkai ', ' idhayam ', ' kannil ', ' kekka ',
+        ' varuvaai ', ' anbe ', ' uyire ', ' kaalam ', ' paar '],
+      'telugu-roman': [' prema ', ' manasu ', ' nenu ', ' nuvvu ', ' naaku ',
+        ' neeku ', ' vachavu ', ' vastava ', ' hrudayam ', ' kanulu ',
+        ' cheppu ', ' vinu ', ' nestam ', ' priya '],
+      'bengali-roman': [' tumi ', ' amar ', ' bhalobasa ', ' bhalobashi ',
+        ' ami ', ' tomar ', ' mon ', ' hridoy ', ' chokh ', ' keno ',
+        ' jani ', ' asho ', ' bhalo ', ' prem ', ' jibon ', ' kotha ', ' shono ']
+    };
+    var best = null, bestHits = 0, second = 0;
+    Object.keys(LISTS).forEach(function (k) {
+      var hits = LISTS[k].filter(function (h) { return w.indexOf(h) >= 0; }).length;
+      if (hits > bestHits) { second = bestHits; bestHits = hits; best = k; }
+      else if (hits > second) second = hits;
+    });
+    if (best && bestHits >= 2 && bestHits > second) return best;
     if (norm(s)) return 'english-or-roman';
     return 'unknown';
+  }
+  /* v112 ASR language hint lyrics se: script pakka ho toh wahi,
+     Roman ho toh word-list score. Sirf {code,name} return hota
+     hai — lyric text kabhi hint me nahi jaata. Pakka na ho toh
+     null (galat language force karne se match aur bigadta hai). */
+  var LANG_META = {
+    'hindi-devanagari': ['hi', 'Hindi'], 'hindi-roman': ['hi', 'Hindi'],
+    'malayalam': ['ml', 'Malayalam'], 'malayalam-roman': ['ml', 'Malayalam'],
+    'kannada': ['kn', 'Kannada'], 'kannada-roman': ['kn', 'Kannada'],
+    'tamil': ['ta', 'Tamil'], 'tamil-roman': ['ta', 'Tamil'],
+    'telugu': ['te', 'Telugu'], 'telugu-roman': ['te', 'Telugu'],
+    'bengali': ['bn', 'Bengali'], 'bengali-roman': ['bn', 'Bengali']
+  };
+  function asrLanguageHint(text) {
+    var g = languageGuess(text);
+    if (LANG_META[g]) return { code: LANG_META[g][0], name: LANG_META[g][1],
+      guess: g, source: /-roman$/.test(g) ? 'lyrics-roman-words' : 'lyrics-script' };
+    if (g === 'english-or-roman') {
+      var w = ' ' + norm(text) + ' ';
+      var en = [' the ', ' and ', ' you ', ' your ', ' tonight ', ' never ',
+        ' always ', ' without ', ' feeling ', ' baby ', ' heart ']
+        .filter(function (h) { return w.indexOf(h) >= 0; }).length;
+      if (en >= 3) return { code: 'en', name: 'English', guess: g,
+        source: 'lyrics-roman-words' };
+    }
+    return null;
   }
   function tokenCover(query, text) {
     var q = norm(query).split(' ').filter(function (w) { return w.length > 1; });
@@ -447,11 +502,91 @@
   function foldRoman(w){
     return String(w||'').toLowerCase()
       .replace(/ph/g,'f').replace(/q/g,'k').replace(/w/g,'v')
+      .replace(/z/g,'j').replace(/c(?!h)/g,'k')
       .replace(/aa+/g,'a').replace(/ee+/g,'i').replace(/oo+/g,'u')
+      .replace(/ii+/g,'i').replace(/uu+/g,'u').replace(/ei/g,'e')
       .replace(/iy/g,'i').replace(/ai$/,'e').replace(/ai/g,'a')
       .replace(/([bcdfghjklmnpqrstvxyz])\1+/g,'$1')
       .replace(/h(?=[bcdfgjklmnpqrstvxyz])/g,'')
       .replace(/(.{2,})a$/,'$1');
+  }
+  /* v112: KALYANI (Malayalam) match sirf 32% — kaaran: ASR heard
+     Malayalam/Tamil/Telugu/Kannada/Bengali script me aaye toh
+     norm() use strip kar deta tha (heard canon tokens gir jaate
+     the), Roman spelling variants (zh/aspirate/voicing/nasal
+     ending/elongated vowel) edit-distance-1 se bahar the, aur
+     joined/split words (enmanassil / thiri ke) LCS me match hi
+     nahi hote the. Indic blocks ka layout shared hai — generic
+     offset transliteration (roman.js wala hi tareeka, yahan
+     self-contained taaki evidence module akela bhi chale).
+     Devanagari upar wala purana path hi use karega. */
+  var INDIC_BASES={0x0980:'bengali',0x0a00:'gurmukhi',0x0a80:'gujarati',
+    0x0b00:'odia',0x0b80:'tamil',0x0c00:'telugu',0x0c80:'kannada',0x0d00:'malayalam'};
+  var INDIC_VOWEL={0x05:'a',0x06:'aa',0x07:'i',0x08:'ee',0x09:'u',0x0a:'oo',0x0b:'ri',0x0f:'e',0x10:'ai',0x13:'o',0x14:'au'};
+  var INDIC_VOWEL_S={0x0e:'e',0x0f:'ee',0x10:'ai',0x12:'o',0x13:'oo',0x14:'au'}; // south
+  var INDIC_CONS={0x15:'k',0x16:'kh',0x17:'g',0x18:'gh',0x19:'ng',0x1a:'ch',0x1b:'chh',
+    0x1c:'j',0x1d:'jh',0x1e:'ny',0x1f:'t',0x20:'th',0x21:'d',0x22:'dh',0x23:'n',
+    0x24:'t',0x25:'th',0x26:'d',0x27:'dh',0x28:'n',0x29:'n',0x2a:'p',0x2b:'f',
+    0x2c:'b',0x2d:'bh',0x2e:'m',0x2f:'y',0x30:'r',0x31:'r',0x32:'l',0x33:'l',
+    0x34:'zh',0x35:'v',0x36:'sh',0x37:'sh',0x38:'s',0x39:'h'};
+  var INDIC_MATRA={0x3e:'aa',0x3f:'i',0x40:'ee',0x41:'u',0x42:'oo',0x43:'ri',
+    0x46:'e',0x47:'ee',0x48:'ai',0x4a:'o',0x4b:'oo',0x4c:'au'};
+  var INDIC_CHILLU={0x7a:'n',0x7b:'n',0x7c:'r',0x7d:'l',0x7e:'l',0x7f:'k'}; // Malayalam
+  function indicToRoman(text){
+    var chars=Array.from(String(text||'')),out='';
+    for(var i=0;i<chars.length;i++){
+      var cp=chars[i].codePointAt(0),base=cp&~0x7f,script=INDIC_BASES[base];
+      if(!script){out+=chars[i];continue;}
+      var off=cp-base,south=(script==='tamil'||script==='telugu'||
+        script==='kannada'||script==='malayalam');
+      var vowel=south&&INDIC_VOWEL_S[off]!=null?INDIC_VOWEL_S[off]:INDIC_VOWEL[off];
+      if(script==='bengali'&&off===0x10)vowel='ai';
+      if(off===0x01||off===0x02){out+='n';continue;} // anusvara/chandrabindu
+      if(off===0x03){out+='h';continue;} // visarga
+      if(vowel!=null){out+=vowel;continue;}
+      if(script==='malayalam'&&INDIC_CHILLU[off]){out+=INDIC_CHILLU[off];continue;}
+      var stem=INDIC_CONS[off];
+      if(script==='bengali'&&(off===0x35))stem='b';
+      if(script==='bengali'&&off===0x2f)stem='j';
+      if(stem){
+        var j=i+1;
+        if(j<chars.length&&chars[j].codePointAt(0)-base===0x3c){ // nukta
+          if(stem==='j')stem='z';else if(stem==='f')stem='f';
+          else if(off===0x21)stem='r';else if(off===0x22)stem='rh';j++;}
+        var no=j<chars.length?chars[j].codePointAt(0)-base:-1;
+        var no2=j+1<chars.length?chars[j+1].codePointAt(0)-base:-1;
+        if(no===0x4d){out+=stem;i=j; // virama: inherent vowel nahi
+          while(i+1<chars.length&&/[\u200c\u200d]/.test(chars[i+1]))i++;}
+        else if(south&&(no===0x46||no===0x47)&&no2===0x3e){out+=stem+(no===0x46?'o':'oo');i=j+1;}
+        else if(south&&no===0x46&&no2===0x57){out+=stem+'au';i=j+1;}
+        else if(INDIC_MATRA[no]!=null){var mt=INDIC_MATRA[no];
+          if(!south&&no===0x47)mt='e';if(!south&&no===0x4b)mt='o';
+          out+=stem+mt;i=j;}
+        else out+=stem+'a';
+        continue;
+      }
+      if(INDIC_MATRA[off]!=null){out+=INDIC_MATRA[off];continue;}
+      // virama/nukta/signs chhod do, baaki character waise hi
+      if(off!==0x4d&&off!==0x3c)out+=chars[i];
+    }
+    return out;
+  }
+  /* v112 phonetic key: Roman spelling variants ek key par —
+     zh/l, sh/s, ch/j, aspirate (th/t, dh/d...), voicing (g/k,
+     d/t, b/p — Tamil script me ek hi letter), nasal ending
+     (nahin/nahi, mein/me, pranayam/pranayan), vowel length.
+     Sirf tokenEq ka dusra raasta hai, len guard ke saath —
+     chhote function words (hai/ho/hi) isse match NAHI honge. */
+  function phoneticKey(w){
+    var s=String(w||'')
+      .replace(/zh/g,'l').replace(/sh/g,'s').replace(/chh/g,'c').replace(/ch/g,'c')
+      .replace(/jh/g,'j').replace(/kh/g,'k').replace(/gh/g,'g')
+      .replace(/th/g,'t').replace(/dh/g,'d').replace(/bh/g,'b')
+      .replace(/g/g,'k').replace(/d/g,'t').replace(/b/g,'p').replace(/j/g,'c')
+      .replace(/ng/g,'n').replace(/([aeiou])\1+/g,'$1')
+      .replace(/[aeiou]$/,'').replace(/m(?=[bcdfghjklmnpqrstvxyz]|$)/g,'n');
+    if(s.length>=3&&/[aeiou]n$/.test(s))s=s.slice(0,-1);
+    return s;
   }
 
   /* v111: Groq Whisper Hindi gaane aksar Urdu script me deta hai —
@@ -473,9 +608,11 @@
     if(/[a-zA-Z]/.test(t))return 'roman';
     return t.trim()?'other':'empty';
   }
+  var CANON_ALIAS={u:'you',ur:'your'}; // English ASR short forms
   function canonTokens(text){
-    var t=urduToRoman(devanagariToRoman(String(text||'')));
-    return norm(t).split(' ').filter(Boolean).map(foldRoman).filter(Boolean);
+    var t=urduToRoman(indicToRoman(devanagariToRoman(String(text||''))));
+    return norm(t).split(' ').filter(Boolean).map(function(w){
+      var f=foldRoman(w);return CANON_ALIAS[f]||f;}).filter(Boolean);
   }
   function editDist(a,b){
     var dp=[];for(var i=0;i<=a.length;i++){dp.push([i]);}
@@ -487,11 +624,29 @@
   function tokenEq(a,b){
     if(a===b)return true;
     // v111 Urdu short vowels likhe nahi jaate (tm=tum, dl=dil):
-    // consonant skeleton barabar ho toh match (len>=2, hai/ho safe).
+    // consonant skeleton barabar + (ek token vowel-less ho ya
+    // pehla vowel same) — dil/dal, tum/team galat match nahi.
     var sa=a.replace(/[aeiouy]/g,''),sb=b.replace(/[aeiouy]/g,'');
-    if(sa.length>=2&&sa===sb)return true;
-    if(a.length<3||b.length<3)return false;
-    if(a.indexOf(b)===0||b.indexOf(a)===0)return Math.min(a.length,b.length)>=3;
+    var va=(a.match(/[aeiou]/)||[])[0],vb=(b.match(/[aeiou]/)||[])[0];
+    if(sa.length>=2&&sa===sb&&(!va||!vb||va===vb))return true;
+    // v112 phonetic key (zh/l, aspirate, voicing, nasal ending):
+    // key len>=2 aur dono token len>=2 — hai/ho/hi key 'h' len1,
+    // isliye function words isse kabhi match nahi honge.
+    if(a.length>=2&&b.length>=2){
+      var ka=phoneticKey(a),kb=phoneticKey(b);
+      if(ka.length>=2&&ka===kb)return true;
+    }
+    if(a.length<3||b.length<3){
+      // aan/aanu jaisa sirf prefix case — ni/hi/ji jaisi 1-edit
+      // takkar wrong-song match badha deti hai, woh nahi.
+      return Math.min(a.length,b.length)>=2&&va&&va===vb&&
+        (a.indexOf(b)===0||b.indexOf(a)===0);
+    }
+    // prefix sirf tab jab chhota token lambe ka bada hissa ho
+    // (varum/varumo haan, man/manassil nahi — wrong-song guard)
+    if(a.indexOf(b)===0||b.indexOf(a)===0)
+      return Math.min(a.length,b.length)>=4&&
+        Math.min(a.length,b.length)/Math.max(a.length,b.length)>=0.65;
     var d=editDist(a,b);
     return d<=1&&Math.max(a.length,b.length)>=4||d<=2&&Math.max(a.length,b.length)>=7;
   }
@@ -520,19 +675,21 @@
       return (beyond/timed.length>0.5&&near/timed.length>0.5)?clipStart:0;
     };
     var lyrOff=absOffset(rawLyr), heardOff=absOffset(rawHeard);
-    var lyr=[], lyrTimes=[], droppedLyr=0;
+    var lyr=[], lyrTimes=[], droppedLyr=0, unsupportedLyr=0;
     rawLyr.forEach(function(w){
       var st=startOf(w); if(st!=null)st-=lyrOff;
       if(clipLen>0&&st!=null&&(st<-0.5||st>clipLen+0.5)){droppedLyr++;return;}
-      canonTokens(textOf(w)).forEach(function(tok){
-        lyr.push(tok);lyrTimes.push(st);});
+      var toks=canonTokens(textOf(w));
+      if(!toks.length&&/[^\s\p{P}\p{S}]/u.test(textOf(w)))unsupportedLyr++;
+      toks.forEach(function(tok){lyr.push(tok);lyrTimes.push(st);});
     });
-    var heard=[], heardTimes=[], droppedHeard=0;
+    var heard=[], heardTimes=[], droppedHeard=0, unsupportedHeard=0;
     rawHeard.forEach(function(w){
       var st=startOf(w); if(st!=null)st-=heardOff;
       if(clipLen>0&&st!=null&&(st<-0.5||st>clipLen+2)){droppedHeard++;return;}
-      canonTokens(textOf(w)).forEach(function(tok){
-        heard.push(tok);heardTimes.push(st);});
+      var toks=canonTokens(textOf(w));
+      if(!toks.length&&/[^\s\p{P}\p{S}]/u.test(textOf(w)))unsupportedHeard++;
+      toks.forEach(function(tok){heard.push(tok);heardTimes.push(st);});
     });
     var heardRawText=rawHeard.map(textOf).join(' ');
     var diagnostics={
@@ -540,6 +697,7 @@
       lyricRaw:rawLyr.length,heardRaw:rawHeard.length,
       lyricCanon:lyr.length,heardCanon:heard.length,
       droppedLyricOutsideClip:droppedLyr,droppedHeardOutsideClip:droppedHeard,
+      droppedUnsupportedLyric:unsupportedLyr,droppedUnsupportedHeard:unsupportedHeard,
       lyricAbsoluteTimeCorrected:!!lyrOff,heardAbsoluteTimeCorrected:!!heardOff,
       heardScript:scriptOf(heardRawText),
       lyricScript:scriptOf(rawLyr.map(textOf).join(' ')),
@@ -547,20 +705,60 @@
       lyricSample:rawLyr.slice(0,8).map(textOf).join(' ').slice(0,120),
       reason:!heard.length?'heard canon tokens 0 — script/instrumental/hallucination check karo'
         :!lyr.length?'lyric canon tokens 0 — clip filter/script check karo':null};
+    /* v112 sequence alignment: LCS + split/joined moves —
+       ASR aksar do words jod deta hai (en manassil -> enmanassil)
+       ya ek word tod deta hai (thirike -> thiri ke); pehle ye
+       dono taraf match kho dete the. Value = matched lyric
+       tokens. Repeated chorus ek hi heard chorus se do baar
+       match nahi hoga (sequence ek baar hi consume hoti hai),
+       aur matchRatio 1 se upar kabhi nahi (cap min(n,m)).
+       Denominator sach me report hota hai: matchRatio =
+       matched/min(lyric,heard), coverage = matchedLyric/lyric,
+       precision = matchedHeard/heard. */
     var n=lyr.length,m=heard.length,dp=[];
+    // joined/split equality sakht: exact/phonetic/1-edit hi —
+    // loose edit-2 se en+manassil sirf manassil se match ho
+    // jaata tha aur repeated chorus coverage badh jaati thi.
+    var joinEq=function(x,y){
+      if(x.length<4||y.length<4)return false;
+      if(x===y)return true;
+      var kx=phoneticKey(x),ky=phoneticKey(y);
+      if(kx.length>=4&&kx===ky)return true;
+      return Math.max(x.length,y.length)>=6&&editDist(x,y)<=1;
+    };
     for(var i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));}
-    for(i=n-1;i>=0;i--)for(var j=m-1;j>=0;j--)
-      dp[i][j]=tokenEq(lyr[i],heard[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
-    var matched=(n&&m)?dp[0][0]:0;
+    for(i=n-1;i>=0;i--)for(var j=m-1;j>=0;j--){
+      var best=Math.max(dp[i+1][j],dp[i][j+1]);
+      if(tokenEq(lyr[i],heard[j]))best=Math.max(best,1+dp[i+1][j+1]);
+      if(i+1<n&&lyr[i].length>=2&&lyr[i+1].length>=2&&
+         joinEq(lyr[i]+lyr[i+1],heard[j]))best=Math.max(best,2+dp[i+2][j+1]);
+      if(j+1<m&&heard[j].length>=2&&heard[j+1].length>=2&&
+         joinEq(lyr[i],heard[j]+heard[j+1]))best=Math.max(best,1+dp[i+1][j+2]);
+      dp[i][j]=best;
+    }
+    var matchedLyric=(n&&m)?dp[0][0]:0;
+    var matched=Math.min(matchedLyric,n,m);
     var matchRatio=matched/Math.max(1,Math.min(n,m));
-    var coverage=matched/Math.max(1,n);
-    var deltas=[],a=0,b=0;
+    var coverage=matchedLyric/Math.max(1,n);
+    var deltas=[],a=0,b=0,matchedHeard=0;
     while(a<n&&b<m){
-      if(tokenEq(lyr[a],heard[b])){
+      if(tokenEq(lyr[a],heard[b])&&dp[a][b]===1+dp[a+1][b+1]){
         if(lyrTimes[a]!=null&&heardTimes[b]!=null)deltas.push(Math.abs(lyrTimes[a]-heardTimes[b]));
-        a++;b++;
+        matchedHeard++;a++;b++;
+      } else if(a+1<n&&lyr[a].length>=2&&lyr[a+1].length>=2&&
+          joinEq(lyr[a]+lyr[a+1],heard[b])&&dp[a][b]===2+dp[a+2][b+1]){
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null)deltas.push(Math.abs(lyrTimes[a]-heardTimes[b]));
+        matchedHeard++;a+=2;b++;
+      } else if(b+1<m&&heard[b].length>=2&&heard[b+1].length>=2&&
+          joinEq(lyr[a],heard[b]+heard[b+1])&&dp[a][b]===1+dp[a+1][b+2]){
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null)deltas.push(Math.abs(lyrTimes[a]-heardTimes[b]));
+        matchedHeard+=2;a++;b+=2;
       } else if(dp[a+1][b]>=dp[a][b+1])a++; else b++;
     }
+    var precision=matchedHeard/Math.max(1,m);
+    diagnostics.denominator=Math.min(n,m);
+    diagnostics.matchedLyric=matchedLyric;
+    diagnostics.matchedHeard=matchedHeard;
     deltas.sort(function(x,y){return x-y;});
     var median=deltas.length?deltas[Math.floor(deltas.length/2)]:null;
     var selfCheck=!!input.lyricsFromAsr;
@@ -570,9 +768,11 @@
       asr:{performed:true,independent:false,selfCheck:selfCheck,
         provider:'whisper-chain-local',model:input.model||'whisper',
         matchRatio:round3(matchRatio),coverage:round3(coverage),
-        matched:matched,lyricWords:n,heardWords:m,
+        precision:round3(precision),denominator:Math.min(n,m),
+        matched:matched,matchedLyric:matchedLyric,matchedHeard:matchedHeard,
+        lyricWords:n,heardWords:m,
         heardSample:diagnostics.heardSample,diagnostics:diagnostics,
-        normalization:'devanagari+urdu-roman+fold+fuzzy',
+        normalization:'indic+urdu-roman+phonetic-fold+fuzzy+split-merge-lcs',
         note:selfCheck?'lyrics khud Whisper se bane — self-check, independent nahi'
           :'Whisper ne audio suna, lyrics dusre source se — ASR evidence hai par dusra independent ASR provider nahi'},
       forcedAlignment:{performed:false,approximate:true,
@@ -733,8 +933,8 @@
         ' — evidence missing ho toh UNVERIFIED, fake VERIFIED nahi'};
   }
 
-  var api = { validateLyricsAudio: validateLyricsAudio, buildAsrEvidence: buildAsrEvidence, devanagariToRoman: devanagariToRoman, urduToRoman: urduToRoman, scriptOf: scriptOf, canonTokens: canonTokens, norm: norm, cleanTitle: cleanTitle, versionOf: versionOf,
-    languageGuess: languageGuess, titleScore: titleScore, artistScore: artistScore,
+  var api = { validateLyricsAudio: validateLyricsAudio, buildAsrEvidence: buildAsrEvidence, devanagariToRoman: devanagariToRoman, urduToRoman: urduToRoman, indicToRoman: indicToRoman, phoneticKey: phoneticKey, tokenEq: tokenEq, scriptOf: scriptOf, canonTokens: canonTokens, norm: norm, cleanTitle: cleanTitle, versionOf: versionOf,
+    languageGuess: languageGuess, asrLanguageHint: asrLanguageHint, titleScore: titleScore, artistScore: artistScore,
     identityKey: identityKey, verifyIdentity: verifyIdentity,
     clampOffset: clampOffset, parseOffsetStore: parseOffsetStore,
     getTrackOffset: getTrackOffset, setTrackOffset: setTrackOffset,

@@ -1,5 +1,5 @@
 /* ============================================================
-   INDEPENDENT ASR ADAPTER (v111)
+   INDEPENDENT ASR ADAPTER (v112)
    Dusra ASR provider — local Xenova Whisper se alag run.
    - Groq: dedicated Whisper transcription endpoint (saved Groq key),
      verbose_json + word timestamps maangta hai.
@@ -117,7 +117,9 @@
     if (opts.language) fd.append('language', opts.language);
     // Script hint sirf (lyrics kabhi prompt me nahi — independence safe):
     // Roman Hindi lyrics se match ke liye Roman output madad karta hai.
-    fd.append('prompt', 'Song lyrics transcription. Hindi or Urdu words in Roman letters.');
+    fd.append('prompt', 'Song lyrics transcription. ' +
+      (opts.languageName ? 'The song language is ' + opts.languageName + '. ' : '') +
+      'Hindi, Urdu, Malayalam, Tamil, Telugu, Kannada or Bengali words in Roman letters.');
     fd.append('temperature', '0');
     return { url: PROVIDERS.groq.endpoint,
       init: { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd } };
@@ -130,8 +132,9 @@
         headers: { 'Content-Type': 'application/json', 'x-goog-api-key': key },
         body: JSON.stringify({ contents: [{ role: 'user', parts: [
           { text: 'Transcribe only the sung/spoken words in this audio clip, in order, exactly as heard. ' +
+            (opts.languageName ? 'The song language is ' + opts.languageName + '. ' : '') +
             'Return plain text only — no timestamps, no explanation, no invented lyrics. ' +
-            'Write Hindi or Urdu words in Roman letters. ' +
+            'Write Hindi, Urdu, Malayalam, Tamil, Telugu, Kannada or Bengali words in Roman letters. ' +
             'If no words are audible, return empty text.' },
           { inline_data: { mime_type: 'audio/wav', data: base64(wavBytes) } }
         ] }], generationConfig: { temperature: 0 } }) } };
@@ -200,8 +203,8 @@
       function tryModel(mi) {
         var model = models[mi];
         var req = provider === 'groq'
-          ? buildGroqRequest(entry.key, wav, { model: model, language: opts.language })
-          : buildGeminiRequest(entry.key, wav, { model: model });
+          ? buildGroqRequest(entry.key, wav, { model: model, language: opts.language, languageName: opts.languageName })
+          : buildGeminiRequest(entry.key, wav, { model: model, languageName: opts.languageName });
         var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
         var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, opts.timeoutMs || 60000) : null;
         if (ctrl) req.init.signal = ctrl.signal;
@@ -224,6 +227,7 @@
               label: PROVIDERS[provider].label, kind: PROVIDERS[provider].kind,
               text: parsed.text, words: parsed.words, timedWords: parsed.timedWords,
               language: parsed.language || null, tried: tried,
+              languageHint: opts.language ? { code: opts.language, name: opts.languageName || null } : null,
               note: opts.mockTransport ? 'MOCK transport test — asal provider run nahi, independent evidence nahi'
                 : provider === 'groq'
                 ? 'Groq Whisper asal provider run — local Whisper se alag independent ASR'

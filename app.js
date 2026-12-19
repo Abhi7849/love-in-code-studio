@@ -1153,8 +1153,15 @@ async function scheduleIndependentAsr() {
     const ctx = new OfflineAudioContext(1, Math.ceil(S.len * sr), sr), src = ctx.createBufferSource();
     src.buffer = S.buf; src.connect(ctx.destination); src.start(0, S.start, S.len);
     const pcm = (await ctx.startRendering()).getChannelData(0);
+    // v112 language hint lyrics se (sirf code/name provider ko,
+    // lyric text kabhi nahi — independence safe). Manual asrlang
+    // chuna ho toh wahi jeetega, hint sirf khaali par lagega.
+    const manualLang = ($('asrlang') && $('asrlang').value) || '';
+    const langHint = (!manualLang && window.LCVMusicSync && LCVMusicSync.asrLanguageHint)
+      ? LCVMusicSync.asrLanguageHint($('lyrics').value) : null;
     const result = await LCVIndependentAsr.transcribe({ entries, pcm, sampleRate: sr,
-      language: ($('asrlang') && $('asrlang').value) || '' });
+      language: manualLang || (langHint && langHint.code) || '',
+      languageName: langHint ? langHint.name : '' });
     // clip/lyrics beech me badal gaye toh purana evidence naye par nahi
     const nowWords = S.judgeWords || [];
     const nowFp = nowWords.length + ':' + (nowWords[0] && nowWords[0].w || '') + ':' +
@@ -1180,6 +1187,7 @@ async function scheduleIndependentAsr() {
       '/' + (dg.heardRaw != null ? dg.heardRaw : '?') + ' words (' + (dg.heardScript || '?') + ')' +
       (dg.heardSample ? ' sample: "' + dg.heardSample + '"' : '') +
       (dg.reason ? ' · ' + dg.reason : '') +
+      ((result.languageHint && result.languageHint.name) ? ' · language hint ' + result.languageHint.name : '') +
       ' (asal provider run; forced alignment abhi bhi nahi)';
     S.judgeAutoSig = null; updateSyncDiag();
     if (typeof scheduleAutoJudge === 'function') scheduleAutoJudge();
@@ -4484,7 +4492,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '111', signature: autoJudgeSignature(),
+    appVersion: '112', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5782,7 +5790,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '111';
+  var APP_VERSION = '112';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

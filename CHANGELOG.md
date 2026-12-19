@@ -1,5 +1,18 @@
 # Changelog
 
+## v112 — Regional ASR match improvement (local, publish baaki)
+- Live KALYANI match sirf 32%: kaaran — Malayalam/Tamil/Telugu/Kannada/Bengali script heard `norm()` me strip ho jaata tha, Roman spelling variants (zh/aspirate/voicing/nasal ending/elongated vowel) fuzzy se bahar the, joined/split words (enmanassil, thiri ke) LCS me match hi nahi hote the, aur ASR ko language hint hi nahi milta tha.
+- `music-sync.js`: generic Indic script→Roman transliteration (chillu/south vowel/nukta handle), phonetic key (zh/l, sh/s, ch/j, aspirate, voicing g/k d/t b/p, nasal ending) len-guard ke saath (hai/ho/hi function words false-match nahi), split/joined-word LCS moves sakht joinEq ke saath, denominator/coverage/precision sach me report. Repeated chorus inflate nahi, wrong song low hi rehta hai.
+- Language hint lyrics se: script pakka ho toh wahi, Roman ho toh Malayalam/Kannada/Tamil/Telugu/Bengali/Hindi/English word-list score; sirf `{code,name}` provider ko jaata hai, lyric text kabhi nahi. Manual `asrlang` chuna ho toh wahi jeetega. Pakka na ho toh hint null — galat language force nahi.
+- `independent-asr.js`: Groq `language` field + prompt me language name, Gemini instruction me language name; result me `languageHint` record, status line me dikhta hai.
+- Keys preserve (`lcv_api_keys_v1` read-only), forced alignment abhi bhi nahi — UNVERIFIED cap 89, fake VERIFIED nahi.
+
+## v112 — ASR match improvement, regional scripts (local, publish baaki)
+- KALYANI match 32% ka diagnosis: (1) heard Malayalam/Tamil/Telugu/Kannada/Bengali script me aaye toh `norm()` strip kar deta tha — heard canon tokens gir jaate the (synthetic Malayalam-script case v111 me 0%, heard canon 0). Ab generic Indic offset transliteration (Bengali/Gurmukhi/Gujarati/Odia/Tamil/Telugu/Kannada/Malayalam, chillu/virama/matra/anusvara) — wahi synthetic case ab 100%. (2) Roman spelling variants edit-distance-1 se bahar the — phonetic key (zh/l, sh/s, ch/j, aspirate th/t, voicing g/k d/t b/p, nasal ending nahin/nahi + pranayam/pranayan, vowel length) len guard ke saath; hai/ho/hi, dil/dal, man/manassil galat match nahi. (3) Joined/split words (enmanassil, thiri ke) LCS me match nahi hote the — split/merge sequence alignment sakht join-equality ke saath; repeated chorus ek heard chorus se inflate nahi hota (coverage ~aadha sach me report).
+- Denominator sach me: `matchRatio=matched/min(lyric,heard)` ke saath `coverage=matchedLyric/lyric`, `precision=matchedHeard/heard`, `denominator` evidence + diagnostics me. Unsupported script tokens dropped-count diagnostics me.
+- Groq/Gemini prompt hint ab regional languages bhi Roman letters me (lyrics prompt me kabhi nahi, independence safe). Frontend clutter nahi, selected song auto-change nahi, keys preserve.
+- Forced alignment abhi bhi nahi — status UNVERIFIED cap 89, fake VERIFIED/92+ nahi. Live/heard sync unverified, publish baaki.
+
 ## v111 — ASR match 0% debug fix (local, publish baaki)
 - Live Tum Hi Ho clip 3:23–4:03 match 0%: teen kaaran fix — (1) Groq Hindi aksar Urdu script deta hai, `norm()` use strip karke heard tokens khaali kar deta tha; ab Urdu→Roman transliteration + fold (iy/i, ai/e-a). (2) Lyric/heard words absolute song-time me hon toh clipStart ghata kar relative — pehle clip filter me gir jaate the. (3) Stale even-timing judgeWords par attempt lock ho jaata tha; ab words fingerprint attempt key me, segment badle toh dobara check.
 - Diagnostics: status me heard canon/raw count, script, heard sample (8 words), 0% reason (instrumental/script/wrong-segment). Evidence `asr.diagnostics` me dropped-outside-clip counts + absolute-time correction flags.
