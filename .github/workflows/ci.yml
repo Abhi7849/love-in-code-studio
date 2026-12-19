@@ -1,4 +1,4 @@
-# Love in Code Studio CI (v123) — har push/PR par regression suites.
+# Love in Code Studio CI (v124) — har push/PR par regression suites.
 # Koi secret nahi chahiye: tests local/mock hain, live provider nahi.
 name: CI
 on:
