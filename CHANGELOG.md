@@ -1,5 +1,17 @@
 # Changelog
 
+## v131 — Backend-first: stored-key fingerprint response se hataya (local, publish baaki)
+- `GET/POST /api/connections` response me ab `fingerprint` (key ka
+  SHA-256 prefix) nahi jaata — frontend use hi nahi karta tha, aur
+  key-derived hash bahar dena offline guess-check kholta hai.
+  `CONNECTION_COLS` se bhi hataya (DB se select hi nahi hota);
+  dedupe DB fingerprint filter se barkarar (duplicate = 409),
+  `masked` pehchan ke liye bacha, `encrypted_key` pehle jaisa kabhi
+  bahar nahi.
+- Backend tests 25/25 (naya v131 test), naya `tools/v131_check.js`
+  11/11 behaviour. Keys/layout/features/score caps preserve.
+  Live hone ke liye publish + Vercel backend redeploy chahiye.
+
 ## v130 — Lazy load + mobile CI + MP4 report (local, publish baaki)
 - Lazy heavy JS: mp4mux/exporter/trending/audio-engine/recovery/final-validate/backend-client/independent-asr defer se idle/interaction load (app-gate respect, magic-link hash par turant), critical sync/rating defer hi. Payload gzip 295.0->259.6/320 KiB.
 - Mobile: Playwright Pixel7 emulation CI project + mobile.spec (overflow/44px/pageerror), MOBILE_TEST_REPORT physical device BLOCKED honest. studio.css 100vh->100dvh.
