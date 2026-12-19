@@ -1,0 +1,30 @@
+// v107 check — node tools/v107_check.js
+const fs=require('fs'),path=require('path');const R=path.join(__dirname,'..');
+const rd=n=>fs.readFileSync(path.join(R,n),'utf8');
+let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n)};
+const ver=JSON.parse(rd('version.json')),app=rd('app.js'),index=rd('index.html'),sw=rd('sw.js'),css=rd('studio.css');
+t('version 107',ver.version==='107'&&app.includes("APP_VERSION = '107'")&&index.includes('app.js?v=107')&&sw.includes('cache-v107')&&!index.includes('?v=106'));
+t('keys preserve',app.includes('lcv_api_keys_v1')&&!app.includes("localStorage.removeItem('lcv_api_keys_v1')"));
+t('bubble Off default',index.includes('Bubble emoji: Off'));
+t('mobile css',css.includes('@media(max-width:640px)')&&css.includes('min-height:44px')&&css.includes('@media(max-width:380px)')&&css.includes('overflow-x:clip'));
+t('reduced motion',css.includes('prefers-reduced-motion:reduce'));
+t('lazy precache bg',!sw.includes("'architecture.js?v=107'")&&!sw.includes("'agents-api.js?v=107'")&&sw.includes("'app.js?v=107'"));
+t('content-visibility lazy card',css.includes('content-visibility:auto')&&css.includes('.studio-card{content-visibility:visible}'));
+const T=require(path.join(R,'trending.js'));
+const now=Date.now();
+t('fallback not live',T.freshnessLabel(T.FALLBACK[0],{now}).live===false&&/static fallback/.test(T.freshnessLabel(T.FALLBACK[0]).label));
+t('live chart label',/live chart/.test(T.freshnessLabel({_src:'trending-apple-in',_fetchedAt:now-120000},{now}).label));
+t('no fetch time not live',T.freshnessLabel({_src:'trending-apple-in'},{now}).live===false);
+t('cache fresh label',/Cache \(fresh\).*2 min pehle/.test(T.cacheLabel({at:now-120000,sources:['trending-apple-in']},now)));
+t('cache stale label',/Cache \(stale\)/.test(T.cacheLabel({at:now-7*3600000,sources:[]},now)));
+t('rankFresh fallback label',/static fallback/.test(T.rankFresh([T.FALLBACK[0]],{now})[0]._trendLabel));
+t('app empty live honest',app.includes('static fallback (live trending nahi)')&&app.includes('T9.cacheLabel'));
+const E=require(path.join(R,'emoji-pack.js'));E.reset();
+t('emoji NaN guard',!!E.pick('romantic','dil',NaN,NaN).emoji);
+t('emoji unknown mood',!!E.pick('???','',3,2).emoji&&E.library().bubbleDefault==='Off');
+const F=require(path.join(R,'filters.js'));
+t('filter invalid keep',F.setCurrent('nope').id===F.getCurrent().id);
+let threw=false;try{F.drawOverlay(null,NaN,0,null,NaN);F.drawOverlay({},100,100,F.FILTERS['glitch'],NaN)}catch(e){threw=true}
+t('effects NaN guard',!threw);
+t('filter autoPick unknown',!!F.FILTERS[F.autoPick('','???')]);
+console.log(`v107_check ${pass}/${pass+fail} PASS`);process.exit(fail?1:0);
