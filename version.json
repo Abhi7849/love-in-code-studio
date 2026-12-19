@@ -1,1 +1,1 @@
-{"version": "130", "note": "v130 parallel: lazy heavy JS (export/trending/backend/ASR/audio idle load, payload 259.6/320 KiB gzip), mobile CI emulation + MP4 verification reports, magic-link BLOCKED authorized account, DB approval required, cap89 preserve — local, publish baaki"}
+{"version": "131", "note": "v131 backend-first: stored-key response se fingerprint (key SHA-256 prefix) hataya, dedupe DB filter se barkarar, backend tests 25/25, cap89 preserve — local, publish baaki"}
