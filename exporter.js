@@ -45,6 +45,65 @@
     const svg = `<svg xmlns="http://www.w3.org/2000/svg" width="${Math.round(W * scale)}" height="${Math.round(H * scale)}"><foreignObject x="0" y="0" width="${W}" height="${H}">${xml}</foreignObject></svg>`;
     return 'data:image/svg+xml;charset=utf-8,' + encodeURIComponent(svg);
   }
+  // v103 editor grade/crop/transition frame math (pure, testable:
+  // tools/editor_verify_check.js). Slider-range values (index.html:
+  // cropZoom 1-2, cropX/Y 0-1, transitionDur 0.1-2) preview/export exact
+  // same; corrupt state (NaN/Infinity/out-of-range, e.g. bad undo snapshot)
+  // clamp/fallback hota hai — warna NaN sx par drawImage chup-chaap kuch
+  // nahi kheenchta (bg-only frame), cropZoom=Infinity par sw=0 throw karta
+  // hai, aur transitionDur=Infinity par poora video alpha 0 (kaala) banta hai.
+  function clampNum(v, lo, hi, fallback) {
+    v = +v;
+    return isFinite(v) ? Math.min(hi, Math.max(lo, v)) : fallback;
+  }
+  function editorCss(css) {
+    // Sirf valid filter functions; ek bhi token galat (brightness(NaN) jaisa)
+    // toh poora grade drop — invalid ctx.filter assignment browser chup-chaap
+    // ignore karta hai aur base grade bhi kho jata. Slider bounds par clamp.
+    if (typeof css !== 'string' || !css.trim()) return '';
+    const bounds = { brightness: [0.5, 1.5], contrast: [0.5, 1.5], saturate: [0, 2] };
+    const out = [];
+    for (const tok of css.trim().split(/\s+/)) {
+      const m = /^([a-z-]+)\((-?\d*\.?\d+(?:e[+-]?\d+)?)(%|deg|px)?\)$/.exec(tok);
+      if (!m) return '';
+      const fn = m[1], unit = m[3] || '';
+      let val = +m[2];
+      if (bounds[fn]) {
+        if (unit !== '' && unit !== '%') return '';
+        const k = unit === '%' ? 100 : 1;
+        val = clampNum(val, bounds[fn][0] * k, bounds[fn][1] * k, k);
+      } else if (fn === 'hue-rotate') { if (unit !== '' && unit !== 'deg') return ''; }
+      else if (fn === 'blur') { if (unit !== '' && unit !== 'px') return ''; val = Math.max(0, val); }
+      else if (['grayscale', 'sepia', 'invert', 'opacity'].includes(fn)) {
+        if (unit !== '' && unit !== '%') return '';
+        val = clampNum(val, 0, unit === '%' ? 100 : 1, unit === '%' ? 100 : 1);
+      } else return '';
+      out.push(fn + '(' + val + unit + ')');
+    }
+    return out.join(' ');
+  }
+  function editorFrame(eg, iw, ih, canvasW, t) {
+    eg = eg && typeof eg === 'object' ? eg : null;
+    iw = isFinite(+iw) && +iw > 0 ? +iw : canvasW;
+    ih = isFinite(+ih) && +ih > 0 ? +ih : iw;
+    const zoom = clampNum(eg && eg.cropZoom, 1, 2, 1);
+    const cropX = clampNum(eg && eg.cropX != null ? eg.cropX : 0.5, 0, 1, 0.5);
+    const cropY = clampNum(eg && eg.cropY != null ? eg.cropY : 0.5, 0, 1, 0.5);
+    let alpha = 1, slideX = 0, tZoom = 1, td = 0.6;
+    const dur = eg ? +eg.duration : 0;
+    // Unknown transition preview me 'none' hai (showAt else-branch), export me bhi wahi.
+    if (eg && (eg.transition === 'fade' || eg.transition === 'slide' || eg.transition === 'zoom') &&
+        isFinite(dur) && dur > 0) {
+      td = eg.transitionDur ? clampNum(eg.transitionDur, 0.05, 2, 0.6) : 0.6;
+      const tt = isFinite(+t) ? +t : 0;
+      alpha = Math.max(0, Math.min(1, tt / td, (dur - tt) / td));
+      if (eg.transition === 'slide') { slideX = (1 - alpha) * canvasW * 0.06; alpha = 1; }
+      else if (eg.transition === 'zoom') { tZoom = 0.94 + 0.06 * alpha; alpha = 0.35 + 0.65 * alpha; }
+    }
+    const sw = iw / (zoom * tZoom), sh = ih / (zoom * tZoom);
+    return { css: editorCss(eg && eg.css), zoom, cropX, cropY, transitionDur: td,
+      alpha, slideX, tZoom, sw, sh, sx: (iw - sw) * cropX, sy: (ih - sh) * cropY };
+  }
   async function drawStage(ctx, stage, W, H, filter, t, scale) {
     // v96: scale<1 par clone poora layout rakh ke chhota render hota hai
     // (judge frame sample ke liye; crop nahi, poora frame).
@@ -65,21 +124,12 @@
     const vf = (typeof root !== 'undefined' && root.LCVFilters) ? root.LCVFilters.getCurrent() : null; // v85 auto filter, preview jaisa hi export me
     // v103 editor grade/crop/transition — preview jaisa hi export me
     const eg = (typeof root !== 'undefined' && root.LCVEditorGrade) || null;
-    try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)' + (eg && eg.css ? ' ' + eg.css : '') + (vf && vf.css !== 'none' ? ' ' + vf.css : '') + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {}
     const iw = img.naturalWidth || ctx.canvas.width, ih = img.naturalHeight || ctx.canvas.height;
-    const zoom = eg && eg.cropZoom > 1 ? eg.cropZoom : 1;
-    let alpha = 1, slideX = 0, tZoom = 1;
-    if (eg && eg.transition && eg.transition !== 'none' && eg.duration > 0) {
-      const td = Math.max(0.05, eg.transitionDur || 0.6), tt = t || 0;
-      alpha = Math.max(0, Math.min(1, tt / td, (eg.duration - tt) / td));
-      if (eg.transition === 'slide') { slideX = (1 - alpha) * ctx.canvas.width * 0.06; alpha = 1; }
-      else if (eg.transition === 'zoom') { tZoom = 0.94 + 0.06 * alpha; alpha = 0.35 + 0.65 * alpha; }
-    }
-    const sw = iw / (zoom * tZoom), sh = ih / (zoom * tZoom);
-    const sx = (iw - sw) * (eg ? (eg.cropX == null ? 0.5 : eg.cropX) : 0.5);
-    const sy = (ih - sh) * (eg ? (eg.cropY == null ? 0.5 : eg.cropY) : 0.5);
-    try { ctx.globalAlpha = alpha; } catch (e) {}
-    ctx.drawImage(img, sx, sy, sw, sh, slideX, 0, ctx.canvas.width, ctx.canvas.height);
+    const fr = editorFrame(eg, iw, ih, ctx.canvas.width, t);
+    try { ctx.filter = 'saturate(1.16) contrast(1.06) brightness(1.02)' + (fr.css ? ' ' + fr.css : '') + (vf && vf.css !== 'none' ? ' ' + vf.css : '') + (filter && filter !== 'none' ? ' ' + filter : ''); } catch (e) {}
+    const sx = fr.sx, sy = fr.sy, sw = fr.sw, sh = fr.sh;
+    try { ctx.globalAlpha = fr.alpha; } catch (e) {}
+    ctx.drawImage(img, sx, sy, sw, sh, fr.slideX, 0, ctx.canvas.width, ctx.canvas.height);
     try { ctx.globalAlpha = 1; ctx.filter = 'none'; } catch (e) {}
     if (vf && root.LCVFilters) root.LCVFilters.drawOverlay(ctx, W, H, vf, t || 0, img);
   }
@@ -252,5 +302,5 @@
     return { blob: mux.finish(), hasAudio: !!(acfg && aOut.length), bytes: vOut.reduce((s, x) => s + x[0].length, 0) };
   }
 
-  root.LCVExport = { exportMP4, capabilities, drawStage, snapshotURL, withTimeout };
+  root.LCVExport = { exportMP4, capabilities, drawStage, snapshotURL, withTimeout, editorFrame };
 })(typeof self !== 'undefined' ? self : this);

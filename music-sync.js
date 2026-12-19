@@ -500,12 +500,20 @@
     return out;
   }
   function foldRoman(w){
+    /* ASR Roman Hindi spelling variants: medial ai bhi e-family
+       hai (main/mein, kaise/kese, aise/ese, hain/hai) — pehle
+       ai->a se ye sabse aam function words hi match nahi hote
+       the. au bhi o likha jaata hai (aur/or, kaun/kon, Devanagari
+       औ/ौ se aaya au bhi). Malayalam/Tamil zh bhi l suna/likha
+       jaata hai (mazha/mala) — z->j se pehle zh->l, warna canon
+       majh ban kar phonetic key tak pahunchta hi nahi tha.
+       Dono taraf same fold, lyrics text kabhi badla nahi jaata. */
     return String(w||'').toLowerCase()
       .replace(/ph/g,'f').replace(/q/g,'k').replace(/w/g,'v')
-      .replace(/z/g,'j').replace(/c(?!h)/g,'k')
+      .replace(/zh/g,'l').replace(/z/g,'j').replace(/c(?!h)/g,'k')
       .replace(/aa+/g,'a').replace(/ee+/g,'i').replace(/oo+/g,'u')
       .replace(/ii+/g,'i').replace(/uu+/g,'u').replace(/ei/g,'e')
-      .replace(/iy/g,'i').replace(/ai$/,'e').replace(/ai/g,'a')
+      .replace(/iy/g,'i').replace(/ai/g,'e').replace(/au/g,'o')
       .replace(/([bcdfghjklmnpqrstvxyz])\1+/g,'$1')
       .replace(/h(?=[bcdfgjklmnpqrstvxyz])/g,'')
       .replace(/(.{2,})a$/,'$1');
@@ -585,7 +593,14 @@
       .replace(/g/g,'k').replace(/d/g,'t').replace(/b/g,'p').replace(/j/g,'c')
       .replace(/ng/g,'n').replace(/([aeiou])\1+/g,'$1')
       .replace(/[aeiou]$/,'').replace(/m(?=[bcdfghjklmnpqrstvxyz]|$)/g,'n');
+    /* ASR final nasal/h aksar girta hai: yahan/yaha, subah/suba,
+       kyun/kyu, baatein/baat, nahin/nahi ek key par. Len>=3
+       guard se hai/ho/hi jaisi chhoti takkar nahi banti, aur
+       sama/saman alag rehte hain (sa vs sam). */
     if(s.length>=3&&/[aeiou]n$/.test(s))s=s.slice(0,-1);
+    if(s.length>=3&&/[aeiou]$/.test(s))s=s.slice(0,-1);
+    if(s.length>=3&&/h$/.test(s))s=s.slice(0,-1);
+    if(s.length>=3&&/[aeiou]$/.test(s))s=s.slice(0,-1);
     return s;
   }
 

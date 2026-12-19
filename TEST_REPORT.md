@@ -1,3 +1,7 @@
+# Test Report — v132 (local)
+
+run_all_checks 50/50 suites PASS (pehla run 49/50 — sirf agents/dashboard.json stale v131 tha, regenerate karke 50/50; koi assertion kamzor nahi). asr_match_check 32/32 (Hindi variant fixture match 1.0 coverage 1.0, Malayalam 1.0, wrong english 0.25, wrong hindi-vs-malayalam 0, gate UNVERIFIED hardCap 89). editor_verify_check 91/91 (crop/transition preview parity, corrupt state finite). v131_check 11/11, v132_check 10/10 behaviour. Backend node --test 32/32 (quota cap/per-table/idempotency-replay/concurrent-burst + structured log redaction naye). ESLint 0 errors, 27 legacy warnings. size_budget gzip 259.9/320 KiB PASS. Local serve index 200 + version.json 132. Unverified: live v132, heard sync cap89, physical mobile, magic-link live (authorized account blocked), DB migration approval required.
+
 # Test Report — v130 (local)
 
 run_all_checks 46/46 suites PASS. Backend 24/24. v130_check 10/10. size_budget gzip 259.6/320 KiB PASS (lazy heavy JS). Playwright list 4 tests, local browser run missing executable — CI proof baaki. Unverified: live v130, heard sync cap89, physical mobile, magic-link live (authorized account blocked), DB migration approval required.

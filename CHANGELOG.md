@@ -1,5 +1,32 @@
 # Changelog
 
+## v132 — Parallel integrate: ASR variant match + editor export verify + backend quotas/logs (local, publish baaki)
+- ASR (`music-sync.js`): Roman spelling variants jo asal ASR deta hai
+  (main/mein, hai/hain, aise/ese, aur/or, kaun/kon, yahan/yaha,
+  mazha/mala) ab canon match hote hain — Hindi variant fixture
+  0.438 -> 1.0, Malayalam fixture 1.0, Devanagari/Malayalam/Urdu
+  script raaste safe. Wrong song ab bhi low (<=0.25), denominator/
+  coverage/precision sach. Perfect match bhi akela VERIFIED nahi —
+  bina independent ASR + forced alignment UNVERIFIED cap 89 hi.
+- Editor (`exporter.js`): `editorFrame` export parity (crop rect,
+  fade/slide/zoom alpha/offset preview jaisa) + corrupt editor state
+  (NaN/Infinity/out-of-range crop/transition/duration, ganda grade
+  css) par finite in-bounds frame — NaN drawImage/black frame nahi.
+- Backend (`backend/src/app.js`): per-user row quotas har POST table
+  par (projects 200, lyrics/cipher/history/usage 500, presets 100,
+  connections 20; cap 500 clamp, quota full = 403 clear error,
+  validator pehle 400, idempotent replay quota par bhi 201,
+  concurrent burst lock). Structured request log: sirf method/
+  route-pattern/status/duration/user-hash — body/token/key/email
+  kabhi nahi, logger throw safe, test env quiet.
+- v131 (unpublished) isme included: connections response se
+  fingerprint hataya, dedupe DB filter se barkarar.
+- Tests: run_all 50/50 suites (asr_match 32/32, editor_verify
+  91/91, v132_check 10/10), backend 32/32, ESLint 0 errors
+  (27 legacy warnings), size gzip 259.9/320 KiB. Keys/layout/
+  bubble Off/score caps preserve. Live ke liye backend pehle
+  publish + Vercel redeploy, phir frontend.
+
 ## v131 — Backend-first: stored-key fingerprint response se hataya (local, publish baaki)
 - `GET/POST /api/connections` response me ab `fingerprint` (key ka
   SHA-256 prefix) nahi jaata — frontend use hi nahi karta tha, aur
