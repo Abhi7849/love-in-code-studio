@@ -9,6 +9,7 @@ const { createMemoryStore } = require('../src/store');
 const { createAuth } = require('../src/auth');
 const { createRoutes, createServer } = require('../src/app');
 const { createRateLimiter } = require('../src/rateLimit');
+const { loadConfig, assertProductionConfig } = require('../src/config');
 
 const KEY = crypto.randomBytes(32).toString('base64');
 const config = { env: 'test', corsOrigins: [], supabaseConfigured: false, encryptionKey: KEY, rateLimitPerMinute: 1000, allowDevAuth: true, supabaseJwtSecret: 'test-secret' };
@@ -348,4 +349,35 @@ test('security top-level wrap: authenticate throw kare toh 500 JSON, leak nahi',
   assert.strictEqual(r.status, 500);
   assert.strictEqual(r.json.error, 'internal error');
   assert.ok(!JSON.stringify(r.json).includes('boom'));
+});
+
+test('fail-closed production: deployed host NODE_ENV bina bhi dev-auth/localhost band', async () => {
+  // Vercel par NODE_ENV missing + ALLOW_DEV_AUTH=true: pehle dev:<id>
+  // impersonation chal jata tha, ab nahi.
+  const cfg = loadConfig({ VERCEL: '1', VERCEL_ENV: 'production', ALLOW_DEV_AUTH: 'true',
+    CORS_ORIGINS: 'https://abhi7849.github.io,http://localhost:3000,http://127.0.0.1:8080' });
+  assert.strictEqual(cfg.isProduction, true);
+  assert.strictEqual(cfg.env, 'production');
+  assert.strictEqual(cfg.allowDevAuth, false);
+  assert.deepStrictEqual(cfg.corsOrigins, ['https://abhi7849.github.io']);
+  const auth = createAuth({ config: cfg });
+  assert.strictEqual(await auth({ headers: { authorization: 'Bearer dev:u1' } }), null);
+  // Required env missing -> deploy fail, memory-store fallback nahi.
+  assert.throws(() => assertProductionConfig(cfg), /Missing required env/);
+  // Preview deployment bhi deployed hai -> fail closed.
+  const preview = loadConfig({ VERCEL_ENV: 'preview', ALLOW_DEV_AUTH: 'true' });
+  assert.strictEqual(preview.allowDevAuth, false);
+  assert.throws(() => assertProductionConfig(preview), /Missing required env/);
+  // Local dev: dev-auth + localhost ab bhi chalta hai.
+  const dev = loadConfig({ ALLOW_DEV_AUTH: 'true', CORS_ORIGINS: 'http://localhost:3000' });
+  assert.strictEqual(dev.isProduction, false);
+  assert.strictEqual(dev.allowDevAuth, true);
+  assert.deepStrictEqual(dev.corsOrigins, ['http://localhost:3000']);
+  assert.doesNotThrow(() => assertProductionConfig(dev));
+  const devAuth = createAuth({ config: dev });
+  assert.strictEqual((await devAuth({ headers: { authorization: 'Bearer dev:u9' } })).id, 'u9');
+  // Manually bana galat config: allowDevAuth true + production flag ->
+  // auth layer khud dev token reject karega.
+  const manual = createAuth({ config: { ...config, allowDevAuth: true, isProduction: true } });
+  assert.strictEqual(await manual({ headers: { authorization: 'Bearer dev:u1' } }), null);
 });
