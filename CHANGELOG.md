@@ -1,5 +1,10 @@
 # Changelog
 
+## v108 — Whisper ASR evidence wiring (local, publish baaki)
+- `music-sync.js buildAsrEvidence`: Whisper chain ke sune words vs lyrics LCS match/coverage + anchor timing delta. Evidence asal hai par `independent:false` — dusra ASR provider nahi. Lyrics khud Whisper se bane hon toh self-check flag.
+- Alignment `approximate-asr-anchor-alignment` label ke saath, `performed:false` — forced alignment ka daava nahi; approximate ko performed bolne par bhi validation block.
+- App: Whisper success par evidence clip-guarded store, Judge/recovery ko jaata hai; clip badle/clear ho toh evidence null. Status ab bhi UNVERIFIED cap 89 jab tak independent ASR + asal forced alignment na ho. Keys preserve.
+
 ## v107 — UI/mobile + trending freshness + emoji/effects + lazy perf (local, publish baaki)
 - Trending freshness honest: live chart (fetch umar ke saath) / Cache fresh-stale (umar+sources) / static fallback (live trending nahi) / returning trend. Live source khaali aaye toh "Live refresh" nahi bolega, empty cache bhi nahi hoga.
 - Mobile/responsive: 640px/380px par overflow band, touch target 44px, preview/judge poora width, reduced-motion respect. Desktop/default waisa hi.

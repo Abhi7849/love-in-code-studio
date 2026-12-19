@@ -1,5 +1,5 @@
 /* ============================================================
-   MUSIC SYNC & SONG VERIFICATION ENGINE (v105)
+   MUSIC SYNC & SONG VERIFICATION ENGINE (v108)
    Song identity verify + per-track calibration + diagnostics.
    Pure logic: browser (window.LCVMusicSync) + Node tests.
    HONESTY: line-level LRC timing word-level nahi hoti; audio
@@ -400,6 +400,57 @@
      nahi. Evidence missing = UNVERIFIED (hard cap 89), mismatch =
      MISMATCH (79), wrong song = FAILED (39). Segment bhi bina
      segment evidence ke 'verified' nahi banta. */
+
+  /* v108 Whisper-chain ASR evidence (feasible local).
+     Whisper ne asal audio suna hai, isliye match evidence asal hai —
+     par ye dusra independent ASR provider NAHI hai, aur anchor
+     alignment forced alignment NAHI hai (approximate label).
+     Lyrics khud Whisper se bane hon toh self-check hai, independent
+     bilkul nahi. VERIFIED isse akela kabhi nahi milega. */
+  function buildAsrEvidence(input) {
+    input = input || {};
+    var lyr = (input.lyricWords || []).map(function(w){return norm(w.w||w.text||w);}).filter(Boolean);
+    var heard = (input.asrWords || []).filter(function(w){return norm(w.w||w.text||w);});
+    var heardTok = heard.map(function(w){return norm(w.w||w.text||w);});
+    if (!lyr.length || !heardTok.length) return null;
+    // LCS sequence match (order-sensitive, repeated chorus safe)
+    var n=lyr.length,m=heardTok.length,dp=[];
+    for(var i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));}
+    for(i=n-1;i>=0;i--)for(var j=m-1;j>=0;j--)
+      dp[i][j]=lyr[i]===heardTok[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+    var matched=dp[0][0];
+    var matchRatio=matched/Math.max(1,Math.min(n,m));
+    var coverage=matched/Math.max(1,n);
+    // anchor timing deltas: matched pairs walk
+    var deltas=[],a=0,b=0;
+    var lyrW=input.lyricWords||[];
+    while(a<n&&b<m){
+      if(lyr[a]===heardTok[b]){
+        var lt=lyrW[a]&&(lyrW[a].start!=null?lyrW[a].start:lyrW[a].t);
+        var ht=heard[b]&&(heard[b].start!=null?heard[b].start:heard[b].t);
+        if(lt!=null&&ht!=null&&isFinite(lt)&&isFinite(ht))deltas.push(Math.abs(lt-ht));
+        a++;b++;
+      } else if(dp[a+1][b]>=dp[a][b+1])a++; else b++;
+    }
+    deltas.sort(function(x,y){return x-y;});
+    var median=deltas.length?deltas[Math.floor(deltas.length/2)]:null;
+    var selfCheck=!!input.lyricsFromAsr;
+    return {
+      asr:{performed:true,independent:false,selfCheck:selfCheck,
+        provider:'whisper-chain-local',model:input.model||'whisper',
+        matchRatio:round3(matchRatio),coverage:round3(coverage),
+        matched:matched,lyricWords:n,heardWords:m,
+        note:selfCheck?'lyrics khud Whisper se bane — self-check, independent nahi'
+          :'Whisper ne audio suna, lyrics dusre source se — ASR evidence hai par dusra independent ASR provider nahi'},
+      forcedAlignment:{performed:false,approximate:true,
+        method:'approximate-asr-anchor-alignment',
+        label:'approximate alignment (ASR anchor) — forced alignment nahi',
+        coverage:round3(coverage),
+        confidence:round3(Math.min(0.74,coverage*(median==null?0.5:median<=0.35?1:median<=0.8?0.8:0.55))),
+        medianAnchorDeltaSec:median==null?null:round3(median),anchors:deltas.length}
+    };
+  }
+
   function validateLyricsAudio(input) {
     input = input || {};
     var words = input.words || [], identity = input.identity || null;
@@ -416,7 +467,7 @@
     var alignCov = align ? norm01(align.coverage) : null;
     var alignConf = align ? norm01(align.confidence) : null;
     var asrOk = !!(asr && asr.performed && asr.independent && asrMatch != null && asrMatch >= 0.85);
-    var alignOk = !!(align && align.performed && alignCov != null && alignCov >= 0.9 &&
+    var alignOk = !!(align && align.performed && !align.approximate && alignCov != null && alignCov >= 0.9 &&
       alignConf != null && alignConf >= 0.75);
     var methods = [];
     words.forEach(function (w) { var m = timingMethodOf(w, src);
@@ -449,10 +500,14 @@
     var windowsUsable = windows.length > 0 && mean > 0.005;
     if (!windowsUsable) issues.push({kind:'audio-evidence-missing',severity:'major',at:null,
       what:'Audio windows evidence nahi hai — audio se verification nahi hua, UNVERIFIED'});
+    var asrPartial = !!(asr && asr.performed && asrMatch != null);
+    var alignApprox = !!(align && align.approximate);
     if (!asrOk) issues.push({kind:'asr-evidence-missing',severity:'major',at:null,
-      what:'Independent ASR lyrics verification nahi hua — lyrics text VERIFIED nahi'});
+      what:asrPartial?('Whisper ASR evidence hai (match '+Math.round(asrMatch*100)+'%) par dusra independent ASR nahi — lyrics text VERIFIED nahi')
+        :'Independent ASR lyrics verification nahi hua — lyrics text VERIFIED nahi'});
     if (!alignOk) issues.push({kind:'alignment-evidence-missing',severity:'major',at:null,
-      what:'Forced alignment evidence nahi hai — word timing VERIFIED nahi'});
+      what:alignApprox?'Alignment approximate hai (ASR anchor) — forced alignment nahi, word timing VERIFIED nahi'
+        :'Forced alignment evidence nahi hai — word timing VERIFIED nahi'});
     // line segments
     var lines=[], cur=[];
     words.forEach(function(w,i){ if(i && (w.line!==words[i-1].line || w.start-words[i-1].end>1.2)){lines.push(cur);cur=[];} cur.push(w); });
@@ -468,7 +523,7 @@
     var confCap = 100;
     if (!identityOk) confCap = Math.min(confCap, 64);
     if (!windowsUsable) confCap = Math.min(confCap, 64);
-    if (!asrOk || !alignOk) confCap = Math.min(confCap, 74);
+    if (!asrOk || !alignOk) confCap = Math.min(confCap, (asrPartial && asrMatch>=0.7 && !asr.selfCheck) ? 84 : 74);
     if (interpolated) confCap = Math.min(confCap, 64);
     lines.forEach(function(line,li){
       var start=line[0].start, end=line[line.length-1].end;
@@ -477,7 +532,7 @@
       line.forEach(function(w){ var win=windows[Math.floor(w.start/winSec)]; if(win&&mean>0.005){c++;checked++; if(win.rms<mean*0.12){q++;quietWords++;}} });
       var conf=identity?Math.min(identity.confidence,80):45;
       if(windowsUsable&&c)conf+=5;
-      if(asrOk)conf+=Math.round(asrMatch*10);
+      if(asrOk)conf+=Math.round(asrMatch*10); else if(asrPartial&&!asr.selfCheck)conf+=Math.round(asrMatch*5);
       if(alignOk)conf+=Math.round(alignCov*10);
       if(c)conf-=Math.round(q/c*45);
       if(density>4.5){conf-=8;issues.push({kind:'fast-rap',severity:'minor',at:start,what:'Fast/dense vocals ('+density.toFixed(1)+' words/s) — segment confidence kam'});}
@@ -535,18 +590,18 @@
       verification:{state:status,missing:missing,evidence:{
         identity:identity?identity.confidence+'/100 '+identity.verdict:'missing',
         audioWindows:windowsUsable?checked+'/'+words.length+' words checked':'missing',
-        independentAsr:asrOk?'match '+Math.round(asrMatch*100)+'%':'missing/insufficient',
-        forcedAlignment:alignOk?'coverage '+Math.round(alignCov*100)+'%':'missing/insufficient',
+        independentAsr:asrOk?'match '+Math.round(asrMatch*100)+'%':(asrPartial?'whisper match '+Math.round(asrMatch*100)+'% (independent provider nahi)':'missing/insufficient'),
+        forcedAlignment:alignOk?'coverage '+Math.round(alignCov*100)+'%':(alignApprox?'approximate ASR-anchor coverage '+Math.round((alignCov||0)*100)+'% (forced nahi)':'missing/insufficient'),
         timingMethod:timingMethod}},
       evidence:'identity '+(identity?identity.confidence+'/100 '+identity.verdict:'nahi')+
         ', timing '+timingMethod+', '+segments.length+' segments, avg confidence '+avgConf+
         '/100, audio windows '+(checked?checked+'/'+words.length+' words checked':'nahi')+
-        ', independent ASR '+(asrOk?'match '+Math.round(asrMatch*100)+'%':'nahi')+
-        ', forced alignment '+(alignOk?'coverage '+Math.round(alignCov*100)+'%':'nahi')+
+        ', ASR '+(asrOk?'independent match '+Math.round(asrMatch*100)+'%':asrPartial?'whisper match '+Math.round(asrMatch*100)+'% (independent nahi)':'nahi')+
+        ', alignment '+(alignOk?'forced coverage '+Math.round(alignCov*100)+'%':alignApprox?'approximate (forced nahi)':'nahi')+
         ' — evidence missing ho toh UNVERIFIED, fake VERIFIED nahi'};
   }
 
-  var api = { validateLyricsAudio: validateLyricsAudio, norm: norm, cleanTitle: cleanTitle, versionOf: versionOf,
+  var api = { validateLyricsAudio: validateLyricsAudio, buildAsrEvidence: buildAsrEvidence, norm: norm, cleanTitle: cleanTitle, versionOf: versionOf,
     languageGuess: languageGuess, titleScore: titleScore, artistScore: artistScore,
     identityKey: identityKey, verifyIdentity: verifyIdentity,
     clampOffset: clampOffset, parseOffsetStore: parseOffsetStore,

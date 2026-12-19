@@ -1,3 +1,7 @@
+# Test Report — v108 (local)
+
+`tools/v108_check.js` 17/17 PASS (evidence match, approximate label, anchor delta, UNVERIFIED cap89, self-check, wrong lyrics, approximate-as-performed blocked, repeated chorus). Existing: v107 19/19, v106 21/21, v105 41/41, v104 20/20, music_sync 46/46. Unverified: live v108, asal Whisper run browser me, heard sync, independent ASR/forced alignment provider blocked.
+
 # Test Report — v107 (local)
 
 `tools/v107_check.js` 19/19 PASS (version/assets, keys, bubble Off, mobile CSS, reduced-motion, lazy precache, freshness live/cache/stale/static-fallback, emoji NaN, effects NaN). Existing: v106 21/21, v105 41/41, v104 20/20, music_sync 46/46, filters ALL PASS, trending_duration PASS. Syntax changed files pass, local serve index/version/css 200. Unverified: live v107, asal mobile device, heard sync, final MP4.

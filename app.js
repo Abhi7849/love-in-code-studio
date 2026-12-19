@@ -1120,7 +1120,7 @@ function trySyncedTiming() {
   return true;
 }
 function clearAsrResult() {
-  S.asrRel = null; S.asrClipStart = null; S.asrClipLen = null; S.asrInfo = '';
+  S.asrRel = null; S.asrClipStart = null; S.asrClipLen = null; S.asrInfo = ''; S.asrEvidence = null; S.asrEvidenceClip = '';
   if (asrBusy) return;
   const m = $('asrmsg'); if (m) { m.className = 'hint'; m.textContent = ''; }
 }
@@ -1398,6 +1398,12 @@ $('asrgo').addEventListener('click', async () => {
       autoHash = ''; scheduleAuto(); return;
     }
     S.asrRel = inRange; S.asrClipStart = S.start; S.asrClipLen = S.len;
+    // v108: Whisper asal evidence Judge tak — approximate alignment label ke saath, fake VERIFIED nahi
+    try { S.asrEvidence = (window.LCVMusicSync && LCVMusicSync.buildAsrEvidence)
+      ? LCVMusicSync.buildAsrEvidence({ lyricWords: inRange,
+          asrWords: words.map((w) => ({ w: w.w, start: w.start + shift, end: w.end + shift })),
+          lyricsFromAsr: !lyr, model: asrTargetModel || model }) : null;
+      S.asrEvidenceClip = S.start + '|' + S.len; } catch (e) { S.asrEvidence = null; }
     S.method = 'auto'; markMethod();
     asrStopTimer();
     bar.style.width = '100%'; msg.className = 'hint ok'; msg.textContent = S.asrInfo; updateTimeMsg(); rebuild();
@@ -4408,11 +4414,11 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '107', signature: autoJudgeSignature(),
+    appVersion: '108', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
-      evidence: { asr: null, forcedAlignment: null }, // v105: independent ASR/alignment abhi wired nahi — UNVERIFIED hi rahega
+      evidence: (S.asrEvidence && S.asrEvidenceClip === S.start + '|' + S.len) ? S.asrEvidence : { asr: null, forcedAlignment: null }, // v108 Whisper evidence; independent/forced abhi bhi nahi — UNVERIFIED hi rahega
       title: S.songTitle || '',
       duration: S.project.duration, audio: judgeAudioInput() }) : null,
     previousRating: S.judgeReport && S.judgeReport.total != null
@@ -4434,7 +4440,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
         index: sg.index, start: sg.start, end: sg.end, confidence: sg.confidence,
         mismatch: sg.status === 'MISMATCH',
         evidence: { identityOk: !!(S.syncIdentity && S.syncIdentity.verdict === 'accept'),
-          asrMatch: null, alignConfidence: null, audioCoverage: null } })));
+          asrMatch: (S.asrEvidence && S.asrEvidence.asr && !S.asrEvidence.asr.selfCheck) ? S.asrEvidence.asr.matchRatio : null, alignConfidence: null, audioCoverage: null } })));
   } catch (e) { input.recovery = null; }
   try {
     if (window.LCVFinalValidate) {
@@ -5706,7 +5712,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '107';
+  var APP_VERSION = '108';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
