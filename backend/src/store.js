@@ -5,15 +5,24 @@ const TABLES = ['profiles', 'user_settings', 'api_connections', 'projects', 'lyr
 // (pehle memory insert me ...row id/user_id badal sakta tha).
 const clean = row => { const r = { ...(row || {}) }; delete r.id; delete r.user_id; delete r.created_at; delete r.updated_at; return r; };
 const clampLimit = n => Math.min(500, Math.max(1, Math.floor(Number(n) || 100)));
+// v125 lean list: caller sirf chahiye columns maange (connections list
+// me encrypted_key DB se fetch hi nahi hoga). Internal allowlist shape.
+const safeCols = cols => Array.isArray(cols)
+  ? [...new Set(cols.filter(c => typeof c === 'string' && /^[a-z_][a-z0-9_]*$/.test(c)))] : null;
+const project = (row, cols) => {
+  const c = safeCols(cols); if (!c || !c.length) return row;
+  return Object.fromEntries(c.filter(k => k in row).map(k => [k, row[k]]));
+};
 
 function createMemoryStore() {
   const data = Object.fromEntries(TABLES.map(t => [t, new Map()]));
   const now = () => new Date().toISOString();
   return {
     kind: 'memory',
-    async list(table, userId, filter = {}, limit) {
+    async list(table, userId, filter = {}, limit, columns) {
       return [...data[table].values()].filter(r => r.user_id === userId && Object.entries(filter).every(([k, v]) => r[k] === v))
-        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, clampLimit(limit));
+        .sort((a, b) => String(b.created_at).localeCompare(String(a.created_at))).slice(0, clampLimit(limit))
+        .map(r => project(r, columns));
     },
     async get(table, userId, id) { const r = data[table].get(id); return r && r.user_id === userId ? r : null; },
     async insert(table, userId, row) {
@@ -52,8 +61,9 @@ function createSupabaseStore(config, client) {
   const unwrap = ({ data, error }) => { if (error) throw new Error(error.message); return data; };
   return {
     kind: 'supabase',
-    async list(table, userId, filter = {}, limit) {
-      let q = getClient().from(table).select('*').eq('user_id', userId).order('created_at', { ascending: false }).limit(clampLimit(limit));
+    async list(table, userId, filter = {}, limit, columns) {
+      const cols = safeCols(columns);
+      let q = getClient().from(table).select(cols && cols.length ? cols.join(',') : '*').eq('user_id', userId).order('created_at', { ascending: false }).limit(clampLimit(limit));
       for (const [k, v] of Object.entries(filter)) q = q.eq(k, v);
       return unwrap(await q) || [];
     },

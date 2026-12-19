@@ -1,4 +1,5 @@
 'use strict';
+const crypto = require('node:crypto');
 const { encryptSecret, fingerprint, mask, detectProvider } = require('./crypto');
 const { createRateLimiter } = require('./rateLimit');
 
@@ -15,6 +16,7 @@ const jsonOk = (v, maxBytes = 65536) => {
 };
 const PROVIDERS = ['openai', 'anthropic', 'gemini', 'groq', 'openrouter', 'xai', 'other'];
 const STATUSES = ['queued', 'running', 'done', 'failed', 'cancelled', 'stored'];
+const CONNECTION_COLS = ['id', 'provider', 'label', 'masked', 'fingerprint', 'status', 'created_at', 'updated_at'];
 const publicConnection = r => ({ id: r.id, provider: r.provider, label: r.label, masked: r.masked, fingerprint: r.fingerprint, status: r.status, created_at: r.created_at, updated_at: r.updated_at });
 const limitOf = q => Math.min(500, Math.max(1, Math.floor(Number(q && q.limit) || 100)));
 
@@ -103,7 +105,7 @@ function createRoutes({ config, store, authenticate }) {
     return { status: 200, json: await store.upsertSettings(user.id, { preferences: body.preferences }) };
   });
 
-  add('GET', '/api/connections', async ({ user, query }) => ({ status: 200, json: { items: (await store.list('api_connections', user.id, {}, limitOf(query))).map(publicConnection) } }));
+  add('GET', '/api/connections', async ({ user, query }) => ({ status: 200, json: { items: (await store.list('api_connections', user.id, {}, limitOf(query), CONNECTION_COLS)).map(publicConnection) } }));
   add('POST', '/api/connections', async ({ user, body }) => {
     if (!obj(body) || !str(body.apiKey, 500) || /[\s\x00-\x1f\x7f]/.test(body.apiKey.trim()))
       return { status: 400, json: { error: 'apiKey required (no whitespace/control chars)' } };
@@ -113,7 +115,7 @@ function createRoutes({ config, store, authenticate }) {
     const key = body.apiKey.trim();
     const provider = body.provider ? String(body.provider).toLowerCase() : detectProvider(key);
     const fp = fingerprint(key);
-    const existing = (await store.list('api_connections', user.id, {}, 500)).find(r => r.fingerprint === fp);
+    const existing = (await store.list('api_connections', user.id, { fingerprint: fp }, 1, CONNECTION_COLS))[0];
     if (existing) return { status: 409, json: { error: 'key already stored', connection: publicConnection(existing) } };
     const row = await store.insert('api_connections', user.id, {
       provider, label: str(body.label, 100) ? body.label.trim() : provider,
@@ -146,7 +148,7 @@ function createRoutes({ config, store, authenticate }) {
     return { status: 201, json: await store.insert('history_events', user.id, { event: body.event.trim(), detail: body.detail || {} }) };
   });
   add('GET', '/api/usage', async ({ user }) => {
-    const items = await store.list('usage_events', user.id, {}, 500);
+    const items = await store.list('usage_events', user.id, {}, 500, ['kind', 'tokens']);
     const byKind = {}; let totalTokens = 0;
     for (const i of items) { byKind[i.kind] = (byKind[i.kind] || 0) + 1; totalTokens += Number(i.tokens || 0) || 0; }
     // Sach: summary latest 500 events par hai, poori history ka daava nahi.
@@ -161,6 +163,26 @@ function createRoutes({ config, store, authenticate }) {
     return { status: 201, json: await store.insert('usage_events', user.id, { kind: body.kind.trim(), provider: body.provider ? String(body.provider).toLowerCase() : null, tokens: Math.floor(tokens), detail: body.detail || {} }) };
   });
 
+  // v125 idempotency: retry/queue-flush par duplicate POST row nahi
+  // banega. Cache instance-local hai (serverless me har instance alag) —
+  // isliye ye duplicate-window ghataata hai, DB unique constraint ka
+  // daava nahi. Sirf 201 cache hota hai; fail par retry allowed.
+  const idemCache = new Map();
+  const IDEM_TTL_MS = 10 * 60 * 1000, IDEM_MAX = 1000;
+  const stable = v => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
+    : v && typeof v === 'object'
+      ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'
+      : JSON.stringify(v === undefined ? null : v);
+  const bodyHash = b => crypto.createHash('sha256').update(stable(b || {})).digest('hex');
+  const clone = o => JSON.parse(JSON.stringify(o));
+  function idemPrune(now) {
+    for (const [k, e] of idemCache) if (e.done && e.expires <= now) idemCache.delete(k);
+    while (idemCache.size > IDEM_MAX) {
+      let removed = false;
+      for (const [k, e] of idemCache) if (e.done) { idemCache.delete(k); removed = true; break; }
+      if (!removed) break;
+    }
+  }
   const limiter = createRateLimiter({ limit: config.rateLimitPerMinute });
   const ipLimiter = createRateLimiter({ limit: Math.max(config.rateLimitPerMinute * 2, 4) });
 
@@ -187,8 +209,34 @@ function createRoutes({ config, store, authenticate }) {
         const rl = limiter('user:' + user.id);
         if (!rl.allowed) return { status: 429, json: { error: 'rate limited', retryAfterSec: rl.retryAfterSec }, headers: { 'Retry-After': String(rl.retryAfterSec) } };
       }
-      try { return await r.handler({ user, params, body: body || {}, query }); }
-      catch { return { status: 500, json: { error: 'internal error' } }; }
+      const run = async () => {
+        try { return await r.handler({ user, params, body: body || {}, query }); }
+        catch { return { status: 500, json: { error: 'internal error' } }; }
+      };
+      const idemKey = method === 'POST' && r.auth
+        ? (headers['idempotency-key'] || headers['Idempotency-Key']) : null;
+      if (!idemKey) return run();
+      if (typeof idemKey !== 'string' || !/^[A-Za-z0-9._:-]{8,128}$/.test(idemKey))
+        return { status: 400, json: { error: 'Idempotency-Key must be 8-128 chars [A-Za-z0-9._:-]' } };
+      const scope = user.id + '|' + method + '|' + parts.join('/') + '|' + idemKey;
+      const hash = bodyHash(body);
+      const now = Date.now();
+      idemPrune(now);
+      const existing = idemCache.get(scope);
+      if (existing && existing.expires > now) {
+        if (existing.hash !== hash)
+          return { status: 409, json: { error: 'Idempotency-Key reused with different body' } };
+        const out = await existing.promise;
+        if (out.status !== 201) return clone(out);
+        return { ...clone(out), headers: { ...(out.headers || {}), 'Idempotency-Replayed': 'true' } };
+      }
+      const entry = { hash, expires: now + IDEM_TTL_MS, done: false, promise: null };
+      entry.promise = run().then(out => { entry.done = true; return out; });
+      idemCache.set(scope, entry);
+      idemPrune(now);
+      const out = await entry.promise;
+      if (out.status !== 201) idemCache.delete(scope); // fail par retry band nahi
+      return out;
     }
     return { status: 404, json: { error: 'not found' } };
   }
@@ -202,7 +250,8 @@ function createServer(deps) {
     const origin = req.headers.origin;
     if (origin && config.corsOrigins.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin);
     res.setHeader('Vary', 'Origin');
-    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type');
+    res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key');
+    res.setHeader('Access-Control-Expose-Headers', 'Idempotency-Replayed, Retry-After');
     res.setHeader('Access-Control-Allow-Methods', 'GET,POST,PUT,DELETE,OPTIONS');
     res.setHeader('Access-Control-Max-Age', '600');
     res.setHeader('X-Content-Type-Options', 'nosniff');
