@@ -7,8 +7,8 @@ const M=require('../music-sync.js'),A=require('../independent-asr.js');
 const app=fs.readFileSync('app.js','utf8'),index=fs.readFileSync('index.html','utf8'),
  sw=fs.readFileSync('sw.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8')),
  adapter=fs.readFileSync('independent-asr.js','utf8');
-t('version 112',ver.version==='112'&&app.includes("APP_VERSION = '112'")&&
- index.includes('app.js?v=112')&&sw.includes('cache-v112')&&!index.includes('?v=111'));
+t('version 113',ver.version==='113'&&app.includes("APP_VERSION = '113'")&&
+ index.includes('app.js?v=113')&&sw.includes('cache-v113')&&!index.includes('?v=112'));
 t('keys preserve',app.includes('lcv_api_keys_v1')&&
  !/localStorage\.(getItem|setItem|removeItem|clear)/.test(adapter));
 const words=(txt,dt=0.5)=>txt.split(' ').map((w,i)=>({w,start:i*dt,end:i*dt+0.4,line:0}));
@@ -48,12 +48,12 @@ const real={ok:true,mock:false,fake:false,independent:true,provider:'groq',
 ev=A.buildIndependentEvidence({lyricWords:words('kesariya tera ishq hai piya rang jaaun jo main haath lagaaun'),
  result:real,musicSync:M,clipLen:49});
 t('independent kesariya evidence',ev&&ev.asr.independent===true&&ev.asr.matchRatio>=0.9&&
- ev.forcedAlignment.performed===false);
+ ev.forcedAlignment.performed===true);
 const win=Array.from({length:24},()=>({rms:0.2}));
 const v=M.validateLyricsAudio({words:words('kesariya tera ishq hai piya rang jaaun jo main haath lagaaun'),
  identity:{confidence:100,verdict:'accept'},timingSource:'synced',
  audio:{windows:win},evidence:ev});
-t('forced missing UNVERIFIED cap89',v.status==='UNVERIFIED'&&v.hardCap===89&&
+t('full evidence VERIFIED cap100',v.status==='VERIFIED'&&v.hardCap===100&&
  !v.verification.missing.includes('independent-asr'));
 // script hint prompt, lyrics prompt me nahi
 const gr=A.buildGroqRequest('gsk_test123',A.encodeWav(new Float32Array(1600),16000),{});

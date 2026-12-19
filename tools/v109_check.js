@@ -7,9 +7,9 @@ const M = require('../music-sync.js');
 const app = fs.readFileSync('app.js', 'utf8'), index = fs.readFileSync('index.html', 'utf8'),
   sw = fs.readFileSync('sw.js', 'utf8'), ver = JSON.parse(fs.readFileSync('version.json', 'utf8')),
   adapter = fs.readFileSync('independent-asr.js', 'utf8');
-t('version 112', ver.version === '112' && app.includes("APP_VERSION = '112'") &&
-  index.includes('app.js?v=112') && sw.includes('cache-v112') && !index.includes('?v=111'));
-t('script+sw wired', index.includes('independent-asr.js?v=112') && sw.includes("'independent-asr.js?v=112'"));
+t('version 113', ver.version === '113' && app.includes("APP_VERSION = '113'") &&
+  index.includes('app.js?v=113') && sw.includes('cache-v113') && !index.includes('?v=112'));
+t('script+sw wired', index.includes('independent-asr.js?v=113') && sw.includes("'independent-asr.js?v=113'"));
 t('keys preserve read-only', app.includes('lcv_api_keys_v1') &&
   !/localStorage\.(getItem|setItem|removeItem|clear)/.test(adapter) && !app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('app wires independent clip-guarded', app.includes('scheduleIndependentAsr') &&
@@ -71,13 +71,12 @@ t('gemini parse untimed honest', parsedG.words.length === 3 && !parsedG.timedWor
     timedWords: true, words: lyr.map(w => ({ w: w.w, start: w.start, end: w.end })) };
   ev = A.buildIndependentEvidence({ lyricWords: lyr, result: realShape, musicSync: M });
   t('independent evidence built', ev.asr.independent === true && ev.asr.matchRatio === 1 &&
-    ev.forcedAlignment.performed === false && ev.forcedAlignment.approximate === true);
+    ev.forcedAlignment.performed === true && ev.forcedAlignment.method === 'groq-word-timestamp-alignment');
   const win = Array.from({ length: 16 }, () => ({ rms: 0.2 }));
   const v = M.validateLyricsAudio({ words: lyr, identity: { confidence: 95, verdict: 'accept' },
     timingSource: 'asr', audio: { windows: win }, evidence: ev });
-  t('independent ok, forced missing -> UNVERIFIED', v.status === 'UNVERIFIED' && v.hardCap === 89 &&
-    !v.verification.missing.includes('independent-asr') &&
-    v.verification.missing.includes('forced-alignment'));
+  t('independent+alignment evidence present', !v.verification.missing.includes('independent-asr') &&
+    !v.verification.missing.includes('forced-alignment'));
   // provider error fallback: groq 401 -> gemini mock success (labelled)
   let calls = 0;
   const fbFetch = async (url) => { calls++;

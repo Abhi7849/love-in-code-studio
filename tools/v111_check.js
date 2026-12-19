@@ -7,8 +7,8 @@ const M=require('../music-sync.js'),A=require('../independent-asr.js');
 const app=fs.readFileSync('app.js','utf8'),index=fs.readFileSync('index.html','utf8'),
  sw=fs.readFileSync('sw.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8')),
  adapter=fs.readFileSync('independent-asr.js','utf8');
-t('version 112',ver.version==='112'&&app.includes("APP_VERSION = '112'")&&
- index.includes('app.js?v=112')&&sw.includes('cache-v112')&&!index.includes('?v=111'));
+t('version 113',ver.version==='113'&&app.includes("APP_VERSION = '113'")&&
+ index.includes('app.js?v=113')&&sw.includes('cache-v113')&&!index.includes('?v=112'));
 t('keys preserve',app.includes('lcv_api_keys_v1')&&
  !/localStorage\.(getItem|setItem|removeItem|clear)/.test(adapter));
 const w=(txt,off=0,dt=1)=>txt.split(' ').map((x,i)=>({w:x,start:off+i*dt,end:off+i*dt+0.8}));

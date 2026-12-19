@@ -3,7 +3,7 @@ const fs=require('fs');let pass=0,fail=0;const t=(n,c)=>{c?pass++:(fail++,consol
 const M=require('../music-sync.js');
 const app=fs.readFileSync('app.js','utf8'),index=fs.readFileSync('index.html','utf8'),
  sw=fs.readFileSync('sw.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8'));
-t('version 112',ver.version==='112'&&app.includes("APP_VERSION = '112'")&&index.includes('app.js?v=112')&&sw.includes('cache-v112')&&!index.includes('?v=111'));
+t('version 113',ver.version==='113'&&app.includes("APP_VERSION = '113'")&&index.includes('app.js?v=113')&&sw.includes('cache-v113')&&!index.includes('?v=112'));
 t('keys preserve',app.includes('lcv_api_keys_v1'));
 t('app wires evidence clip-guarded',app.includes('buildAsrEvidence')&&app.includes('asrEvidenceClip === S.start'));
 const lyr='tum hi ho mere dil ki dhadkan'.split(' ').map((w,i)=>({w,start:i*0.5,end:i*0.5+0.4,line:0,timingMethod:'asr-timestamp'}));

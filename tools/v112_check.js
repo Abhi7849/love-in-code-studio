@@ -10,8 +10,8 @@ const M=require('../music-sync.js'),A=require('../independent-asr.js');
 const app=fs.readFileSync('app.js','utf8'),index=fs.readFileSync('index.html','utf8'),
  sw=fs.readFileSync('sw.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8')),
  adapter=fs.readFileSync('independent-asr.js','utf8');
-t('version 112',ver.version==='112'&&app.includes("APP_VERSION = '112'")&&
- index.includes('app.js?v=112')&&sw.includes('cache-v112')&&!index.includes('?v=111'));
+t('version 113',ver.version==='113'&&app.includes("APP_VERSION = '113'")&&
+ index.includes('app.js?v=113')&&sw.includes('cache-v113')&&!index.includes('?v=112'));
 t('keys preserve',app.includes('lcv_api_keys_v1')&&
  !/localStorage\.(getItem|setItem|removeItem|clear)/.test(adapter));
 const w=(txt,off=0)=>txt.split(' ').map((x,i)=>({w:x,start:off+i,end:off+i+0.8}));
@@ -75,14 +75,13 @@ const real={ok:true,mock:false,fake:false,independent:true,provider:'groq',
  model:'whisper-large-v3-turbo',label:'Groq Whisper',timedWords:true,
  words:w('കല്യാണി നീ എൻ മനസ്സിൽ വന്നു തിരികെ വരുമോ നീ എന്റെ പ്രണയം ആണ്')};
 ev=A.buildIndependentEvidence({lyricWords:w(lyrMl),result:real,musicSync:M,clipLen:40});
-t('independent malayalam evidence, forced nahi',ev&&ev.asr.independent===true&&
- ev.asr.matchRatio>=0.85&&ev.forcedAlignment.performed===false);
+t('independent malayalam evidence, groq alignment',ev&&ev.asr.independent===true&&
+ ev.asr.matchRatio>=0.85&&ev.forcedAlignment.performed===true&&ev.forcedAlignment.method==='groq-word-timestamp-alignment');
 const lv=M.validateLyricsAudio({words:w(lyrMl).map(x=>({w:x.w,start:x.start,end:x.end})),
  identity:{verdict:'accept',confidence:90},timingSource:'synced',
  windows:Array.from({length:44},()=>({rms:0.2})),winSec:0.25,
  evidence:{asr:ev.asr,forcedAlignment:ev.forcedAlignment}});
-t('forced missing UNVERIFIED cap89',lv.status==='UNVERIFIED'&&lv.hardCap===89&&
- lv.verified===false);
+t('full evidence VERIFIED cap100',lv.status==='VERIFIED'&&lv.hardCap===100&&lv.verified===true);
 // 10) prompt hint regional Roman, lyrics prompt me kabhi nahi
 const gr=A.buildGroqRequest('gsk_testkey123456',new Uint8Array([1,2,3]),{});
 t('groq regional roman hint no lyrics',/Malayalam/.test(gr.init.body.get('prompt')||'')&&

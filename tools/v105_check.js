@@ -12,8 +12,8 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('app.js'), index = read('index.html'), sw = read('sw.js');
 const ver = JSON.parse(read('version.json'));
 
-t('version 105 assets', +ver.version >= 105 && app.includes("APP_VERSION = '112'") &&
-  sw.includes('cache-v112') && index.includes('app.js?v=112') && !index.includes('?v=104'));
+t('version 105 assets', +ver.version >= 105 && app.includes("APP_VERSION = '113'") &&
+  sw.includes('cache-v113') && index.includes('app.js?v=113') && !index.includes('?v=104'));
 t('keys storage preserved, no delete', app.includes('lcv_api_keys_v1') &&
   !app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('bubble/desktop defaults in index', /id="bubbleemoji"[^>]*>/.test(index) || index.includes('bubble'));
@@ -23,7 +23,7 @@ const words = Array.from({ length: 20 }, (_, i) =>
 const win = Array.from({ length: 100 }, () => ({ rms: 0.5 }));
 const idOk = { confidence: 99, verdict: 'accept' };
 const fullEv = { asr: { performed: true, independent: true, matchRatio: 0.95 },
-  forcedAlignment: { performed: true, coverage: 0.98, confidence: 0.9 } };
+  forcedAlignment: { performed: true, method: 'forced-alignment', coverage: 0.98, confidence: 0.9 } };
 
 /* A. false VERIFIED loopholes */
 let v = M.validateLyricsAudio({ words, identity: idOk, timingSource: 'synced', audio: { windows: win } });
@@ -169,7 +169,7 @@ t('configured provider unverified not fake-verified',
   AE.capabilityMatrix({ 'acoustid-or-equivalent': { endpoint: 'https://example.invalid' } })
     .find(c => c.id === 'fingerprint').status === 'configured-unverified');
 t('audio UI wiring advanced only', index.includes('id="audiocapability"') &&
-  index.includes('audio-engine.js?v=112') && sw.includes("'audio-engine.js?v=112'"));
+  index.includes('audio-engine.js?v=113') && sw.includes("'audio-engine.js?v=113'"));
 
 AE.createProviderAdapter('acoustid-or-equivalent', {}).run({}).then(x => {
   t('provider adapter honest blocked', x.ok === false && x.status === 'blocked-provider' && x.fake === false);
