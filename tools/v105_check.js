@@ -12,8 +12,8 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('app.js'), index = read('index.html'), sw = read('sw.js');
 const ver = JSON.parse(read('version.json'));
 
-t('version 105 assets', +ver.version >= 105 && app.includes("APP_VERSION = '107'") &&
-  sw.includes('cache-v107') && index.includes('app.js?v=107') && !index.includes('?v=104'));
+t('version 105 assets', +ver.version >= 105 && app.includes("APP_VERSION = '108'") &&
+  sw.includes('cache-v108') && index.includes('app.js?v=108') && !index.includes('?v=104'));
 t('keys storage preserved, no delete', app.includes('lcv_api_keys_v1') &&
   !app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('bubble/desktop defaults in index', /id="bubbleemoji"[^>]*>/.test(index) || index.includes('bubble'));
@@ -74,7 +74,7 @@ t('asr anchored vs interpolated tags', al.words[0].timingMethod === 'asr-timesta
   al.words[1].timingMethod === 'interpolated-estimate' && al.words[2].timingMethod === 'asr-timestamp');
 t('app attribution from word tags, no synced infer',
   app.includes("w.timingMethod || 'unknown'") && !app.includes("syncedTiming ? 'synced'"));
-t('app validation evidence honest null', app.includes('evidence: { asr: null, forcedAlignment: null }'));
+t('app validation evidence honest (v108 whisper ya null)', app.includes('S.asrEvidence') && app.includes('{ asr: null, forcedAlignment: null }'));
 
 /* C. Judge fail-closed */
 function box(type, body) { const b = Buffer.alloc(8 + body.length);
@@ -169,7 +169,7 @@ t('configured provider unverified not fake-verified',
   AE.capabilityMatrix({ 'acoustid-or-equivalent': { endpoint: 'https://example.invalid' } })
     .find(c => c.id === 'fingerprint').status === 'configured-unverified');
 t('audio UI wiring advanced only', index.includes('id="audiocapability"') &&
-  index.includes('audio-engine.js?v=107') && sw.includes("'audio-engine.js?v=107'"));
+  index.includes('audio-engine.js?v=108') && sw.includes("'audio-engine.js?v=108'"));
 
 AE.createProviderAdapter('acoustid-or-equivalent', {}).run({}).then(x => {
   t('provider adapter honest blocked', x.ok === false && x.status === 'blocked-provider' && x.fake === false);
