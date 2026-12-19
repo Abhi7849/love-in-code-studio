@@ -5,8 +5,8 @@ const index=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf
  app=fs.readFileSync('app.js','utf8'),client=fs.readFileSync('backend-client.js','utf8'),
  judge=fs.readFileSync('quality-judge.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8'));
 const B=require('../backend-client.js'),R=require('../recovery.js'),F=require('../final-validate.js');
-t('version 106',ver.version==='110'&&app.includes("APP_VERSION = '110'"));
-t('scripts+sw wired',index.includes('recovery.js?v=110')&&index.includes('final-validate.js?v=110')&&sw.includes('recovery.js?v=110'));
+t('version 106',ver.version==='111'&&app.includes("APP_VERSION = '111'"));
+t('scripts+sw wired',index.includes('recovery.js?v=111')&&index.includes('final-validate.js?v=111')&&sw.includes('recovery.js?v=111'));
 t('auth UI Advanced only',index.indexOf('id="backendemail"')>index.indexOf('id="advancedbox"')||index.includes('id="backendsignin"'));
 t('keys never touched',!client.includes("lcv_api_keys_v1')")&&!app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('no service secret frontend',!/SERVICE_ROLE|service_role/.test(client+index));
