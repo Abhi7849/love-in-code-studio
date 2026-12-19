@@ -1,1 +1,1 @@
-{"version": "116", "note": "v116 backend authenticated CRUD readiness + security audit fixes (JWT exp/aud/iss strict, pre-auth IP rate limit, validation/pagination/uuid, provider/status allowlist, duplicate key 409, /api/me, refresh-token flow, session-fixation guard, queue secret-block + permanent-failure drop, full CRUD client, DB hardening migration) — local, publish baaki"}
+{"version": "118", "note": "v118 Task panel sabse upar (hero se pehle, Advanced/Agents se bahar), label v118, IDs/wiring waisi hi, frontend simple — local, publish baaki"}

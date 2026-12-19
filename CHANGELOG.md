@@ -271,3 +271,49 @@ Wrong-song FAILED/hard caps, segment confidence, regional trending cache/refresh
   result pre-export projected score se judge nahi hoga.
 - Score/VERIFIED/caps bilkul waise hi — koi inflation nahi.
   Saved API keys waise ke waise.
+
+## v103–v113 — summary (detail TEST_REPORT / git history me)
+- v103: song khud change nahi hoga, session exact restore, multi-source
+  audio, editor grade/crop/transition, Auto Edit presets, CIPHER logs.
+- v104: backend live (Vercel) + frontend health check (Advanced me).
+- v105: verification fail-closed — bina independent ASR + alignment
+  evidence lyrics UNVERIFIED cap 89, fake VERIFIED band; audio engine
+  capability matrix honest (blocked provider = blocked).
+- v106: backend CRUD/auth client (magic-link, offline queue), segment
+  recovery bounded, final-render validation gate.
+- v107: trending freshness honest label, mobile CSS, lazy loading.
+- v108–v111: Whisper + independent ASR (Groq/Gemini) evidence,
+  Devanagari/Urdu transliteration, diagnostics sample/reason.
+- v112: regional (Malayalam/Tamil/Telugu/Kannada/Bengali) script
+  transliteration + phonetic match + language hint (lyrics provider
+  ko kabhi nahi). Live: Perfect par Groq ASR match 98%.
+- v113: Groq word-timestamp alignment evidence (forced alignment ka
+  daava nahi); VERIFIED sirf pura evidence par.
+
+## v116 — Backend authenticated CRUD readiness + security (local)
+- JWT exp/aud/iss strict, pre-auth IP rate limit, input validation/
+  pagination/uuid, provider/status allowlist, duplicate key 409,
+  /api/me, refresh-token flow, session-fixation guard, queue
+  secret-block + permanent-failure drop, full CRUD client, DB
+  hardening migration. Live authenticated CRUD abhi unverified hai.
+
+## v117 — Final QA regression consolidation (local, publish baaki)
+- Ek runner: `node tools/run_all_checks.js` — 32/32 suites PASS.
+- Obsolete version assertions dynamic (version.json se); purane
+  "good" fixtures me ab pura evidence (lyrics VERIFIED + final
+  validation + beat events) hai, taaki READY path asal me test ho —
+  score inflate nahi kiya, fail-closed caps waise hi hain.
+- Asal stale refs fix: `sw.js?v=103` aur `presets.json?v=103` ab
+  current version par; static badge v105 ki jagah v117.
+- `KNOWN_ISSUES.md` — honest list: heard sync, forced alignment,
+  backend live CRUD, mobile device, final MP4 sab unverified likha hai.
+- Usage guide v116 tak update (your_files). Keys preserve.
+
+## v118 — Task panel sabse upar (local, publish baaki)
+- Screenshot wala Task panel Advanced/Agents ke andar se nikaal kar
+  main ke sabse upar (hero se pehle) rakh diya — scroll/Advanced
+  khole bina seedha dikhega. Label v105/v117 se v118.
+- IDs/wiring waisi hi (tasktext/taskrun/taskcopy/taskout), Chalao/
+  Copy/auto-run same; agent example click par panel tak scroll hoga;
+  lazy agents load ab task panel touch par bhi trigger hoga.
+- Frontend simple: koi naya button/option nahi, keys preserve.

@@ -981,3 +981,7 @@ img,canvas,video{max-width:100%}
   #cipherorb{width:52px;height:52px}.orb-core{inset:9px}
   .phone:not(.desktop){width:min(100%,calc((100dvh - 90px)*9/16))}
 }
+
+/* v118: Task panel sabse upar (hero se pehle), frontend simple */
+.agent-task-box.task-top{margin:14px 0 0}
+.agent-task-box.task-top textarea{min-height:64px}

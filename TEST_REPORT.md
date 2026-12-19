@@ -227,3 +227,36 @@ asal gaane par beat score (91.9 wala case), mobile, heard sync.
 - Unverified: live v115, asal mobile device layout/touch, asal
   gaane par measured-gain repair ka score asar, heard sync,
   final MP4 — publish ke baad browser/device me verify hoga.
+
+## v116 (local)
+- `tools/v116_check.js` 21/21 PASS; backend `node --test
+  tests/backend.test.js` 16/16 PASS. Live authenticated CRUD /
+  magic-link / Supabase persistence unverified.
+
+## v117 — final QA regression consolidation (local)
+- `node tools/run_all_checks.js`: **32/32 suites PASS** (audio_load,
+  consolidation 32/32, editor_design 45/45, filters, music_sync
+  46/46, quality_judge 36/36, reel1000 1000/1000, spelling,
+  trending, v96 43/43, v97 17/17, v98 41/41, v99 20/20, v100 16/16,
+  v101 14/14, v102 18/18, v103 34/34, v104 20/20, v105 41/41,
+  v106 21/21, v107 19/19, v108 17/17, v109 20/20, v110 15/15,
+  v111 14/14, v112 33/33, v113 24/24, v114 14/14, v115 37/37,
+  v116 21/21, v117 7/7, writing_visible).
+- Pehle fail hone wali obsolete suites ka kaaran frozen version
+  assertions (v103/v116 hardcode) aur purane fixtures me final
+  evidence missing tha — dono fix, koi assertion kamzor nahi ki:
+  good fixture ko pura evidence diya, timeout report ab total null
+  (v105 fail-closed) assert karta hai.
+- Backend tests 16/16 PASS. Saari root JS `node --check` pass.
+  Local serve: index 200, version.json 117.
+- Unverified: live v117, heard sync, asal mobile device, final MP4
+  evidence run, backend authenticated CRUD live. KNOWN_ISSUES.md dekho.
+
+## v118 — Task panel upar (local)
+- `tools/v118_check.js` 8/8 PASS (panel main me hero/layout/Advanced
+  se pehle, ek hi baar, label v118, wiring/lazy-trigger/CSS, keys).
+- `node tools/run_all_checks.js`: **33/33 suites PASS**.
+- Syntax app/quality-judge/sw pass; local serve index 200,
+  version.json 118, task-before-hero confirm.
+- Unverified: live v118 (badge/keys 4/bubble Off/desktop/error 0,
+  panel upar dikhna + Chalao) publish ke baad browser me.
