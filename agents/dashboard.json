@@ -1,6 +1,6 @@
 {
-  "generatedAt": "2026-12-19T04:31:58.997Z",
-  "version": "127",
+  "generatedAt": "2026-12-19T04:43:57.063Z",
+  "version": "128",
   "agents": 10,
   "lead": "Lead Software Architect",
   "workers": [
@@ -72,8 +72,8 @@
       "owns": []
     }
   ],
-  "testSuites": 43,
-  "knownIssueBullets": 17,
+  "testSuites": 44,
+  "knownIssueBullets": 25,
   "ci": "configured",
   "orchestrator": "muse-subagents (agent-swarm: docker unavailable, host below requirements)"
 }
