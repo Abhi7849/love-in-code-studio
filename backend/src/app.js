@@ -8,10 +8,27 @@ const optStr = (v, max) => v === undefined || v === null || (typeof v === 'strin
 const obj = v => v && typeof v === 'object' && !Array.isArray(v);
 const UUID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
 const isUuid = v => typeof v === 'string' && UUID.test(v);
+// JSON depth cap: deeply nested body (20k levels) recursive
+// stable()/stringify ko stack-overflow crash kar sakta tha
+// (authenticated DoS). Iterative check — khud recursion nahi karta,
+// circular object par bhi depth badhte-badhte ruk jata hai.
+const MAX_JSON_DEPTH = 32;
+const depthOk = (v, max = MAX_JSON_DEPTH) => {
+  if (!v || typeof v !== 'object') return true;
+  const stack = [[v, 1]];
+  while (stack.length) {
+    const [cur, d] = stack.pop();
+    if (d > max) return false;
+    for (const child of Object.values(cur))
+      if (child && typeof child === 'object') stack.push([child, d + 1]);
+  }
+  return true;
+};
 // JSON field size cap: 1MB body ke andar bhi ek field poora bhar ke
 // DB/response bloat nahi karega.
 const jsonOk = (v, maxBytes = 65536) => {
   if (v === undefined) return true;
+  if (!depthOk(v)) return false;
   try { return JSON.stringify(v).length <= maxBytes; } catch { return false; }
 };
 const PROVIDERS = ['openai', 'anthropic', 'gemini', 'groq', 'openrouter', 'xai', 'other'];
@@ -169,9 +186,12 @@ function createRoutes({ config, store, authenticate }) {
   // daava nahi. Sirf 201 cache hota hai; fail par retry allowed.
   const idemCache = new Map();
   const IDEM_TTL_MS = 10 * 60 * 1000, IDEM_MAX = 1000;
-  const stable = v => Array.isArray(v) ? '[' + v.map(stable).join(',') + ']'
+  // depth guard defence-in-depth hai: handle() pehle hi >32 reject
+  // karta hai, phir bhi stable() kabhi unbounded recurse nahi karega.
+  const stable = (v, d = 0) => d > MAX_JSON_DEPTH ? '"[too-deep]"'
+    : Array.isArray(v) ? '[' + v.map(x => stable(x, d + 1)).join(',') + ']'
     : v && typeof v === 'object'
-      ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k])).join(',') + '}'
+      ? '{' + Object.keys(v).sort().map(k => JSON.stringify(k) + ':' + stable(v[k], d + 1)).join(',') + '}'
       : JSON.stringify(v === undefined ? null : v);
   const bodyHash = b => crypto.createHash('sha256').update(stable(b || {})).digest('hex');
   const clone = o => JSON.parse(JSON.stringify(o));
@@ -186,7 +206,7 @@ function createRoutes({ config, store, authenticate }) {
   const limiter = createRateLimiter({ limit: config.rateLimitPerMinute });
   const ipLimiter = createRateLimiter({ limit: Math.max(config.rateLimitPerMinute * 2, 4) });
 
-  async function handle({ method, path, query = {}, body = {}, headers = {}, ip = 'unknown' }) {
+  async function handleInner({ method, path, query = {}, body = {}, headers = {}, ip = 'unknown' }) {
     const parts = String(path || '/').split('/').filter(Boolean);
     for (const r of routes) {
       if (r.method !== method || r.parts.length !== parts.length) continue;
@@ -209,6 +229,10 @@ function createRoutes({ config, store, authenticate }) {
         const rl = limiter('user:' + user.id);
         if (!rl.allowed) return { status: 429, json: { error: 'rate limited', retryAfterSec: rl.retryAfterSec }, headers: { 'Retry-After': String(rl.retryAfterSec) } };
       }
+      // Depth check IP-limit + auth ke baad, handler/idempotency-hash
+      // se pehle: deep body 400, crash kabhi nahi, row bhi nahi banta.
+      if (body && typeof body === 'object' && !depthOk(body))
+        return { status: 400, json: { error: 'json too deep (max ' + MAX_JSON_DEPTH + ')' } };
       const run = async () => {
         try { return await r.handler({ user, params, body: body || {}, query }); }
         catch { return { status: 500, json: { error: 'internal error' } }; }
@@ -239,6 +263,13 @@ function createRoutes({ config, store, authenticate }) {
       return out;
     }
     return { status: 404, json: { error: 'not found' } };
+  }
+  // Top-level wrap: auth/store/hash kahin bhi throw kare toh saaf 500
+  // JSON — Express 4 async rejection pakadta nahi, invocation crash
+  // (DoS/cost) hota tha.
+  async function handle(args) {
+    try { return await handleInner(args); }
+    catch { return { status: 500, json: { error: 'internal error' } }; }
   }
   return { handle, routes };
 }
@@ -276,7 +307,12 @@ function createServer(deps) {
     app.use((req, res, next) => { cors(req, res); if (req.method === 'OPTIONS') return res.sendStatus(204); next(); });
     app.use(express.json({ limit: '1mb' }));
     app.all('*', async (req, res) => {
-      send(res, await handle({ method: req.method, path: req.path, query: req.query, body: req.body, headers: req.headers, ip: req.ip }));
+      try {
+        send(res, await handle({ method: req.method, path: req.path, query: req.query, body: req.body, headers: req.headers, ip: req.ip }));
+      } catch {
+        if (!res.headersSent) { res.statusCode = 500; res.setHeader('Content-Type', 'application/json'); res.end('{"error":"internal error"}'); }
+        else res.end();
+      }
     });
     // Bad/oversize JSON: HTML stack page nahi, saaf JSON error.
     app.use((err, req, res, next) => {
@@ -294,11 +330,16 @@ function createServer(deps) {
     req.on('data', c => { bytes += c.length; if (bytes > 1e6) { tooBig = true; req.destroy(); } else chunks.push(c); });
     req.on('end', async () => {
       if (tooBig) return;
-      const url = new URL(req.url, 'http://localhost');
-      let body = {};
-      try { const raw = Buffer.concat(chunks).toString('utf8'); body = raw ? JSON.parse(raw) : {}; }
-      catch { return send(res, { status: 400, json: { error: 'bad json' } }); }
-      send(res, await handle({ method: req.method, path: url.pathname, query: Object.fromEntries(url.searchParams), body, headers: req.headers, ip: req.socket.remoteAddress }));
+      try {
+        const url = new URL(req.url, 'http://localhost');
+        let body = {};
+        try { const raw = Buffer.concat(chunks).toString('utf8'); body = raw ? JSON.parse(raw) : {}; }
+        catch { return send(res, { status: 400, json: { error: 'bad json' } }); }
+        send(res, await handle({ method: req.method, path: url.pathname, query: Object.fromEntries(url.searchParams), body, headers: req.headers, ip: req.socket.remoteAddress }));
+      } catch {
+        if (!res.headersSent) { res.writeHead(500, { 'Content-Type': 'application/json' }); res.end('{"error":"internal error"}'); }
+        else res.end();
+      }
     });
   });
 }
