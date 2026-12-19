@@ -326,3 +326,22 @@ Wrong-song FAILED/hard caps, segment confidence, regional trending cache/refresh
 - Cards strip ab index.html ke `#cardslot` (hero aur Task ke beech)
   me insert hota hai, taaki order DOM me pakka rahe. Label v119,
   IDs/wiring waisi hi, koi naya button/option nahi, keys preserve.
+
+## v120 — Impeccable redesign, frontend only (local, publish baaki)
+- pbakaus/impeccable skill seekha (repo read-only inspect, Apache-2.0,
+  installer/binary/hooks nahi chalaye, paid kuch nahi) aur distilled
+  skill `~/workspace/custom-skills/impeccable/SKILL.md` me rakha.
+- Operate mode redesign: solid ink editor-desk surface, solid type
+  (CODE rose), ek cyan accent. AI-slop hataya: purple-blue gradient,
+  gradient text, glass blur, glow halo, grid background, particles,
+  3D tilt/magnetic/cursor, eyebrow label, chamakta orb (flat status
+  disc, asal CIPHER state waisa hi), gradient buttons/templates.
+- Sirf frontend: index.html, studio.css, ui3d.js (version comment),
+  app.js/quality-judge.js/sw.js/version.json me sirf version strings.
+  **Backend files bilkul nahi chhue** (backend/ + backend-client.js
+  checksum se verify).
+- Layout order hero -> 6 cards -> Task panel left waisa hi; saare
+  IDs/features/saved keys/desktop default/bubble Off preserve.
+- Empty-space fix: Task panel left ke right wala bada khaali black
+  space khatm — CSS grid se preview/workspace Task ki row se upar
+  align, controls Task ke neeche left column me. DOM order same.

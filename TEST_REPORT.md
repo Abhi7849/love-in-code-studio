@@ -274,3 +274,20 @@ asal gaane par beat score (91.9 wala case), mobile, heard sync.
 - Unverified: live v119 — badge/keys 4/bubble Off/desktop/error 0
   aur asal browser me hero -> cards -> Task-left order, publish
   ke baad confirm hoga.
+
+## v120 Impeccable redesign (frontend only)
+- tools/v120_check.js 13/13 PASS; v119 layout test dynamic version par.
+- Backend checksum before/after same (backend/src + backend-client.js).
+- Live v120 / asal browser screenshot abhi unverified (publish baaki).
+- Impeccable critique me mili purani frontend galtiyaan (v119):
+  1. Purple-blue gradient har jagah + gradient text (CODE).
+  2. Glass blur panels + glow halo + grid background + particles.
+  3. Eyebrow kicker label hero ke upar.
+  4. 3D tilt/magnetic/custom-cursor/reveal — scattered motion.
+  5. Chamkata CIPHER orb rings/sparks ke saath, status se zyada sajawat.
+  6. Gradient buttons + gradient template tiles, rang ka koi ek system nahi.
+  7. Cards nested/glass, icon tile har card par, sab ek jaise weight.
+  8. Task panel left ke right bada khaali black space, workspace neeche.
+  9. Dim/faint text contrast kamzor, focus/selection/caret default-ish.
+  10. Step number tile sajawat; sequence hai par visual weight zyada.
+  Sab v120 me frontend-only fix; backend untouched.

@@ -115,7 +115,7 @@
       });
       strip.appendChild(b);
     });
-    /* v119 order: hero -> 6 cards -> Task panel (cards Task ke upar) */
+    /* v120 order: hero -> 6 cards -> Task panel (cards Task ke upar) */
     var cardSlot = document.getElementById('cardslot');
     if (cardSlot) cardSlot.replaceWith(strip); else hero.after(strip);
 

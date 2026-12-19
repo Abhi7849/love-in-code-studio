@@ -989,3 +989,173 @@ img,canvas,video{max-width:100%}
 .agent-task-box.task-under-cards textarea{min-height:64px}
 @media(max-width:1020px){.agent-task-box.task-under-cards{width:min(380px,100%)}}
 @media(max-width:900px){.agent-task-box.task-under-cards{width:100%}}
+
+/* ===== v120 Impeccable redesign (frontend only, backend untouched) =====
+   Mode: Operate (tool hai, landing nahi). World: raat ka editor desk —
+   solid ink surface, kagaz-jaisa text, ek signature: lyrics-code ke
+   syntax rang sirf preview/editor ke andar. Shell me ek accent (cyan,
+   code/state), rose sirf trending/primary-pink action ke liye.
+   Hataya gaya AI-slop: purple-blue gradient har jagah, gradient text,
+   glass blur, glow halo, grid background, particles, 3D tilt/magnetic,
+   eyebrow label, nested-card chamak. Layout order/IDs/features waisi:
+   hero -> 6 cards -> Task panel left -> workspace. */
+:root{--bg:#0b0e14;--bg-soft:#0e1219;--panel:#10141d;--deep:#0b0e14;
+  --line:rgba(233,237,248,.1);--line-2:rgba(233,237,248,.2);
+  --tx:#eef1f8;--dim:#b9c1d4;--faint:#9aa4bc;
+  --a:#3fd6f2;--neon:#3fd6f2;--b:#ff5c7a;--pink-soft:#ff8fa3;
+  --electric:#3fd6f2;--violet:#9aa4bc;--radius:14px}
+body{background:var(--bg);font-size:15.5px;line-height:1.55}
+.bg-fx{background:var(--bg)}
+.bg-fx::before{display:none}
+::selection{background:rgba(63,214,242,.32);color:#fff}
+:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+*{scrollbar-color:#2c3448 transparent}
+input,textarea,select{caret-color:var(--a)}
+/* topbar: solid, glass nahi */
+.topbar{backdrop-filter:none;-webkit-backdrop-filter:none;background:var(--bg);
+  border-bottom:1px solid var(--line)}
+.brand-mark{background:var(--a);color:#06222b;box-shadow:none;border-radius:8px}
+.brand-name{font-family:var(--sans);font-weight:750;letter-spacing:-.2px}
+.local-badge{border-color:var(--line);background:transparent;color:var(--dim);border-radius:8px}
+.local-badge i{box-shadow:none;animation:none}
+.lang{background:transparent;border-radius:8px}
+.lang button{border-radius:6px}
+.lang button.on{background:rgba(63,214,242,.14);color:var(--a);box-shadow:none}
+.icon-btn{border-radius:8px;background:transparent}
+/* hero: panel-card nahi, seedha page par; solid type, gradient text nahi */
+.hero.hero-simple{background:none;border:0;box-shadow:none;border-radius:0;
+  padding:34px 2px 20px;margin-top:6px;perspective:none}
+#herofx{display:none}
+.hero-copy{transform:none}
+.logo3d{color:var(--tx);text-shadow:none;transform:none;animation:none;
+  letter-spacing:-.03em!important;font-weight:820}
+.logo3d .grad{background:none;-webkit-background-clip:initial;background-clip:initial;
+  color:var(--b);filter:none}
+.hero-tag{color:var(--dim);font-weight:560;max-width:62ch}
+.hero-tag .grad{color:var(--tx);font-weight:700}
+/* pipeline: pill-gradient nahi, saade steps; on = cyan text + dot */
+.pipe{gap:10px;margin-top:16px}
+.pipe span{padding:0;border:0;background:none;color:var(--faint);font-weight:650}
+.pipe span.on{color:var(--a);background:none;box-shadow:none}
+.pipe span.on::before{content:"";display:inline-block;width:6px;height:6px;
+  border-radius:50%;background:var(--a);margin-right:7px;vertical-align:2px}
+.pipe i{color:var(--faint)}
+/* CIPHER status: chamakta orb nahi, flat status disc (asal state waisa hi) */
+.orb-wrap{transform:none;gap:6px}
+#cipherorb{width:54px;height:54px;animation:none;transform:none}
+.orb-core{inset:0;background:#141a26;border:1px solid var(--line-2);box-shadow:none}
+#cipherorb[data-state="THINKING"] .orb-core,#cipherorb[data-state="RESEARCHING"] .orb-core,
+#cipherorb[data-state="PROCESSING"] .orb-core,#cipherorb[data-state="TESTING"] .orb-core{
+  filter:none;border-color:var(--a);animation:none}
+#cipherorb[data-state="COMPLETED"] .orb-core{filter:none;border-color:var(--ok);box-shadow:none}
+#cipherorb[data-state="ERROR"] .orb-core{filter:none;border-color:var(--bad);box-shadow:none}
+.orb-ring,.orb-spark{display:none}
+.orb-label{letter-spacing:.08em}
+.orb-label b{color:var(--a)}
+#musicviz{opacity:.9}
+/* 6 cards: nav strip, flat, tilt/glow nahi; order waisa hi */
+.cards3d{perspective:none;gap:8px;margin:4px 0 2px}
+.card3d{background:var(--panel);border:1px solid var(--line);border-radius:12px;
+  backdrop-filter:none;box-shadow:none;transform:none!important;
+  padding:12px 13px;min-height:60px;transition:border-color .15s,background .15s}
+.card3d::after{display:none}
+.card3d:hover,.card3d:focus-visible{border-color:var(--line-2);background:#131926;box-shadow:none}
+.card3d-ico{font-size:16px;filter:none;transform:none}
+.card3d b{transform:none;font-weight:700;letter-spacing:-.1px}
+/* Task panel left (v119 width/order same), flat surface */
+.agent-task-box{background:var(--panel);border:1px solid var(--line);
+  border-radius:var(--radius);box-shadow:none;backdrop-filter:none;padding:16px}
+.agent-task-box textarea{background:#0a0d13}
+/* workspace panels: solid, glass/gradient/glow nahi */
+.card,.advanced-box,.simple-more{background:var(--panel);border:1px solid var(--line);
+  backdrop-filter:none;-webkit-backdrop-filter:none;box-shadow:none;border-radius:var(--radius)}
+.card::after{display:none}
+.advanced-box,.simple-more{background:transparent}
+.step-num{background:none;border:0;box-shadow:none;width:auto;height:auto;
+  color:var(--faint);font:700 12px var(--mono)}
+.step.done .step-num{background:none;color:var(--ok)}
+.step-check{box-shadow:none}
+.step-head h2{letter-spacing:-.2px;text-wrap:balance}
+/* form + buttons: solid rang, gradient nahi */
+input[type=text],input[type=search],input[type=url],input[type=email],textarea,select{
+  background:#0a0d13;border-color:var(--line);border-radius:10px}
+input:focus,textarea:focus,select:focus{border-color:var(--a);
+  box-shadow:0 0 0 3px rgba(63,214,242,.16);background:#0a0d13}
+::placeholder{color:var(--faint);opacity:1}
+.btn{border-radius:10px;translate:none!important;transition:background .15s,border-color .15s}
+.btn:hover{filter:none}
+.btn.primary{background:var(--a);color:#06222b;box-shadow:none}
+.btn.primary:hover{background:#63e0f6;box-shadow:none}
+.btn.pink{background:var(--b);color:#2b0710;box-shadow:none}
+.btn.pink:hover{background:#ff748f}
+.btn.ghost{background:transparent;border:1px solid var(--line-2)}
+.btn.ghost:hover{background:rgba(233,237,248,.05);border-color:var(--line-2)}
+.btn:active{transform:none}
+.hint{color:var(--faint)}
+.l{color:var(--dim)}
+/* templates/presets: gradient tile nahi, muted solid tint + saaf label */
+.templates-grid .btn{text-shadow:none;color:var(--tx);border:1px solid var(--line);
+  border-radius:12px;min-height:56px}
+.templates-grid .btn:nth-child(1){background:rgba(255,92,122,.14)}
+.templates-grid .btn:nth-child(2){background:rgba(63,214,242,.12)}
+.templates-grid .btn:nth-child(3){background:rgba(233,237,248,.07)}
+.templates-grid .btn:nth-child(4){background:rgba(255,177,84,.13)}
+.templates-grid .btn:nth-child(5){background:rgba(75,227,138,.12)}
+.chip{background:#0d1119;border-radius:12px}
+.chip:hover{transform:none}
+.chip.on{background:rgba(63,214,242,.1);border-color:var(--a);box-shadow:none}
+.dropzone{background:#0d1119;border:1.5px dashed var(--line-2);border-radius:12px}
+.dropzone:hover,.dropzone.dragover{background:#101623;border-color:var(--a)}
+.editor,.wave-card{background:#0a0d13;border-radius:12px}
+.method{background:#0d1119;border-radius:12px}
+/* preview: ek hi authored depth — offset soft shadow, halo nahi */
+.phone{background:#0a0d13;border:1px solid var(--line-2);
+  box-shadow:0 24px 48px -24px rgba(0,0,0,.8)}
+.transport{background:transparent;border:0;padding:9px 0}
+.edtimeline{background:#0d1119;border:1px solid var(--line);border-radius:12px}
+.edclip{background:rgba(63,214,242,.22);color:var(--tx)}
+.tl-lyr.active{background:var(--b);color:#2b0710;box-shadow:none}
+.edplayhead{box-shadow:none;background:var(--tx)}
+.edtrim{background:var(--a)}
+.music-sync-box,#judgereport{background:#0d1119;border:1px solid var(--line);border-radius:12px}
+#judgereport .judge-score{font-variant-numeric:tabular-nums}
+.bar>div{background:var(--a);animation:none}
+/* motion: ek hi moment (state badlav), scattered reveal/cursor nahi */
+.reveal{opacity:1;transform:none}
+#cursorfx{display:none}
+.tilt{will-change:auto}
+@media(max-width:900px){
+  .hero.hero-simple{padding:24px 2px 16px}
+  #cipherorb{width:46px;height:46px}
+}
+@media(max-width:560px){
+  .hero.hero-simple{padding:20px 2px 14px}
+  .card3d{min-height:56px}
+}
+@media(prefers-reduced-motion:reduce){
+  .logo3d,#cipherorb,.bar>div{animation:none!important}
+}
+/* v120 empty-space fix: Task left ke right wala bada khaali black
+   space khatm — preview/workspace Task ke barabar upar align hoga.
+   DOM order waisa hi (hero -> cards -> Task -> layout); sirf CSS grid:
+   Task + controls left column, studio preview right column Task ki
+   row se shuru. Koi ID/feature/backend change nahi. */
+@media(min-width:901px){
+  main.app{display:grid;grid-template-columns:minmax(330px,440px) minmax(0,1fr);
+    column-gap:18px;align-items:start}
+  main.app>.hero{grid-column:1/-1}
+  main.app>.cards3d{grid-column:1/-1}
+  main.app>.agent-task-box.task-under-cards{grid-column:1;grid-row:3;
+    width:auto;margin:14px 0 0}
+  main.app>.layout{display:contents}
+  main.app .col-controls{grid-column:1;grid-row:4;margin-top:14px;min-width:0}
+  main.app .studio{grid-column:2;grid-row:3/span 2;margin-top:14px;
+    align-self:start;min-width:0}
+}
+@media(min-width:901px) and (max-width:1020px){
+  main.app{grid-template-columns:minmax(300px,380px) minmax(0,1fr)}
+}
+@media(max-width:900px){
+  main.app{display:block}
+  main.app>.agent-task-box.task-under-cards{width:100%;margin:14px 0 0}
+}
