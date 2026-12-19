@@ -308,7 +308,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=121'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=122'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -536,15 +536,20 @@ function parseAudioTags(bytes) {
   } catch (e) { /* tag na mile toh filename hi sahi */ }
   return null;
 }
+const MAX_AUDIO_BYTES = 80 * 1024 * 1024; // v122: bada file pura memory me decode se pehle roko
 async function loadAudioFile(f, gen) {
   if (!f) return;
+  if (!f.size || f.size > MAX_AUDIO_BYTES || (f.type && !f.type.startsWith('audio/') && !/\.(mp3|m4a|wav|ogg)$/i.test(f.name || ''))) {
+    $('songinfo').textContent = T('noaudio') + (f.size > MAX_AUDIO_BYTES ? ' (80MB se chhoti file do)' : '');
+    $('songinfo').className = 'hint err'; return;
+  }
   $('songinfo').className = 'hint'; $('songinfo').textContent = '…';
   let tags = null;
   try {
     const bytes = await f.arrayBuffer();
     tags = parseAudioTags(bytes.slice(0, 512 * 1024));
     const ctx = new (window.AudioContext || window.webkitAudioContext)();
-    const decoded = await ctx.decodeAudioData(bytes); ctx.close && ctx.close();
+    let decoded; try { decoded = await ctx.decodeAudioData(bytes); } finally { if (ctx.close) ctx.close().catch(() => {}); }
     if (!isCurrentSong(gen)) return false; // v82 purane gaane ka decode naye par nahi
     S.buf = decoded;
   } catch (err) {
@@ -556,7 +561,8 @@ async function loadAudioFile(f, gen) {
   }
   S.fileName = f.name; S.songDur = S.buf.duration; S.peaks = computePeaks(S.buf);
   if (S.outUrl) { URL.revokeObjectURL(S.outUrl); S.outUrl = null; }
-  aud.src = URL.createObjectURL(f);
+  if (S.fileUrl) URL.revokeObjectURL(S.fileUrl); // v122 purana upload URL leak nahi
+  S.fileUrl = URL.createObjectURL(f); aud.src = S.fileUrl;
   const base = f.name.replace(/\.[^.]+$/, '').replace(/[^\p{L}\p{N} ]+/gu, ' ').trim();
   $('title').value = base.slice(0, 28) || 'song';
   $('start').max = Math.max(10, Math.ceil(S.songDur));
@@ -4528,7 +4534,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '121', signature: autoJudgeSignature(),
+    appVersion: '122', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5839,7 +5845,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '121';
+  var APP_VERSION = '122';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5938,7 +5944,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=121', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=122', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

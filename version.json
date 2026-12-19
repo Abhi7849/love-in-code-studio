@@ -1,1 +1,1 @@
-{"version": "121", "note": "v121 Impeccable polish/audit/critique frontend only: bache gradient/glow solid, states/touch/focus/empty-state/skip-link/scroll-margin sudhaar, layout order hero-cards-Task-left aur saare IDs/features/keys waisi, backend bilkul untouched — local, publish baaki"}
+{"version": "122", "note": "v122 Master audit stage1-2: MASTER_AUDIT/TECH_STACK/ARCHITECTURE docs, audio upload size/type guard, objectURL + AudioContext leak fix, frontend Impeccable same, backend bilkul untouched — local, publish baaki"}

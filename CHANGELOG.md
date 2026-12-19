@@ -1,5 +1,8 @@
 # Changelog
 
+## v122 — Master audit stage 1-2 (local, publish baaki)
+- MASTER_AUDIT.md/TECH_STACK.md/ARCHITECTURE.md distilled; framework migration nahi (benefit nahi, working PWA). Bugs fix: audio upload 80MB+type guard, upload objectURL leak, AudioContext decode-error leak. Frontend Impeccable same, backend bilkul untouched (md5 same), keys/IDs/layout preserve.
+
 ## v121 — Impeccable polish/audit/critique, frontend only (local, publish baaki)
 - Critique: v120 ke baad bhi #make, layout-on, method-on, tap button par purane gradient/glow bache the — sab solid ek-accent system par. Khaali taskout/hint box jagah gherte the — empty state collapse. Anchor scroll sticky topbar ke neeche chhup sakta tha — scroll-margin.
 - Audit: skip-link + main id (keyboard), summary/range/select focus saaf, desktop par bhi har button 44px, lambe label overflow-wrap, tabular numerals data par, hint text-wrap pretty, reduced-motion me transform band par colour badlav bacha.
