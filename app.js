@@ -2770,7 +2770,7 @@ async function fetchTrendingCandidates(force) {
   if (!force) {
     try { const cache=JSON.parse(localStorageGet(TRENDING_CACHE_KEY)||'null');
       if(cache && T9.cacheState(cache).fresh && Array.isArray(cache.items) && cache.items.length){
-        S.trendingSourceInfo='Cache · '+new Date(cache.at).toLocaleString('en-IN')+' · sources: '+(cache.sources||[]).join(', ');
+        S.trendingSourceInfo=T9.cacheLabel?T9.cacheLabel(cache):'Cache · sources: '+(cache.sources||[]).join(', ');
         return cache.items;
       } } catch(e){}
   }
@@ -2790,8 +2790,9 @@ async function fetchTrendingCandidates(force) {
   const lists = await Promise.all(jobs);
   let items=T9.rankFresh(lists.flat(),{history:trendingHistory()});
   const at=Date.now(), sources=[...new Set(items.map(x=>x._src).filter(Boolean))];
-  S.trendingSourceInfo='Live refresh · '+new Date(at).toLocaleString('en-IN')+' · sources: '+sources.join(', ');
-  try{localStorageSet(TRENDING_CACHE_KEY,JSON.stringify({at,sources,items:items.slice(0,120)}));}catch(e){}
+  if(items.length){S.trendingSourceInfo='Live refresh · abhi · '+new Date(at).toLocaleString('en-IN')+' · sources: '+sources.join(', ');
+  try{localStorageSet(TRENDING_CACHE_KEY,JSON.stringify({at,sources,items:items.slice(0,120)}));}catch(e){}}
+  else S.trendingSourceInfo='Live source se kuch nahi aaya · static fallback (live trending nahi)';
   return items;
 }
 async function autoSelectTrendingSong(force) {
@@ -2857,7 +2858,7 @@ async function autoSelectTrendingSong(force) {
       recordTrendingHistory(pick); // v86 attempt bhi history me — agla press alag gaana
       S.trendingPart = true; S.trendingPending = true; S.trendingSeg = null; S.trendingSegKey = ''; S.pickedStart = false;
       const title = [pick.artistName, pick.trackName].filter(Boolean).join(' - ');
-      if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select: ' + title + (pick._returningTrend?' (returning trend)':'') + ' — '+(S.trendingSourceInfo||'source time nahi')+' — lyrics/link/audio automatic'; }
+      if (msg) { msg.className = 'hint ok'; msg.textContent = '🔥 Trending select: ' + title + (' ('+((T9.freshnessLabel&&T9.freshnessLabel(pick,{returning:pick._returningTrend}).label)||pick._trendLabel||'source time nahi')+')') + ' — '+(S.trendingSourceInfo||'source time nahi')+' — lyrics/link/audio automatic'; }
       toast('🔥 Trending: ' + title);
       const audioOk = await pickSuggestion(pick, { audioTimeout: 30000 });
       const seg = applyTrendingSegment();
@@ -4407,7 +4408,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '106', signature: autoJudgeSignature(),
+    appVersion: '107', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5705,7 +5706,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '106';
+  var APP_VERSION = '107';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

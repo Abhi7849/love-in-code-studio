@@ -41,14 +41,15 @@
   function pick(mood,word,index,energy){
     const category=categoryFor(mood,word);
     if(!cache.has(category))cache.set(category,dedupe(CATEGORIES[category]));
-    const set=cache.get(category); let i=Math.abs(index||0)%set.length;
+    const set=cache.get(category); const idx=Number.isFinite(+index)?Math.floor(Math.abs(+index)):0; let i=set.length?idx%set.length:0;
     if(last.includes(set[i]))i=(i+1)%set.length; // avoid repeat combo
-    const emoji=set[i]; last=[...last.slice(-3),emoji];
-    const e=Math.max(0,Math.min(1,energy==null?0.5:energy));
+    const emoji=set[i]||'✨'; last=[...last.slice(-3),emoji];
+    const e=Math.max(0,Math.min(1,Number.isFinite(+energy)?+energy:0.5));
     return {emoji,category,intensity:e>0.75?'high':e>0.4?'medium':'soft',beatSync:true,source:'Unicode system emoji',licence:SOURCES[0].licence};
   }
   function validateSource(s){return !!(s&&s.free&&s.commercial&&s.licence&&!/paid|subscription|unknown/i.test(s.licence));}
   function library(){return {categories:Object.keys(CATEGORIES),counts:Object.fromEntries(Object.entries(CATEGORIES).map(([k,v])=>[k,dedupe(v).length])),sources:SOURCES.map(s=>({...s,allowed:validateSource(s)})),lazy:true,cachedCategories:[...cache.keys()],bubbleDefault:'Off'};}
-  root.LCVEmojiPack={CATEGORIES,SOURCES,categoryFor,pick,validateSource,library,dedupe};
+  function reset(){cache.clear();last=[];}
+  root.LCVEmojiPack={CATEGORIES,SOURCES,categoryFor,pick,validateSource,library,dedupe,reset};
   if(typeof module!=='undefined')module.exports=root.LCVEmojiPack;
 })(typeof window!=='undefined'?window:globalThis);

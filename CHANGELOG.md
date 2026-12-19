@@ -1,5 +1,12 @@
 # Changelog
 
+## v107 — UI/mobile + trending freshness + emoji/effects + lazy perf (local, publish baaki)
+- Trending freshness honest: live chart (fetch umar ke saath) / Cache fresh-stale (umar+sources) / static fallback (live trending nahi) / returning trend. Live source khaali aaye toh "Live refresh" nahi bolega, empty cache bhi nahi hoga.
+- Mobile/responsive: 640px/380px par overflow band, touch target 44px, preview/judge poora width, reduced-motion respect. Desktop/default waisa hi.
+- Emoji/effects reliability: NaN index/energy, unknown mood, invalid filter, NaN canvas size/time par crash nahi, bubble Off default preserve.
+- Performance lazy: agents/cipher/whisper/bg/architecture SW precache se bahar (idle load par runtime-cache), offscreen card content-visibility (preview/rating kabhi lazy-hide nahi).
+- Saved keys/features preserve. Mobile asal device + live v107 unverified.
+
 ## v106 — Phase 2+ backend CRUD/auth + recovery/confidence + final validation (local, publish baaki)
 - Backend: `GET /api/public-config` (sirf publishable anon key + URL, service/encryption secret kabhi nahi), lyrics cross-user project guard 403, HS256 JWT alg/iss/aud check.
 - Frontend `backend-client.js`: Supabase email magic-link sign-in (Advanced only), session sessionStorage me, CRUD projects/lyrics/presets/settings/history/usage/cipher, unauth write local queue (dedupe) + sign-in ke baad sync, read unauth honest fail. Saved keys kabhi touch nahi.

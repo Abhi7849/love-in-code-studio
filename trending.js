@@ -434,8 +434,36 @@
       const seen=(opts.history||[]).some(e=>(e.key||e)===keyOf(c)||(e.key||e)===dedupeKey(c));
       return {...c,_freshScore:Math.round((100-Math.min(60,((+c._rank||20)-1)*3)+recency+sourceCount*8+growth)*10)/10,
         _ageDays:ageDays==null?null:Math.round(ageDays),_growthMeasured:!!prev[dedupeKey(c)],
-        _returningTrend:!!seen,_trendLabel:seen?'returning trend':'fresh'};
+        _returningTrend:!!seen,_trendLabel:freshnessLabel(c,{now,returning:seen}).label};
     }).sort((a,b)=>b._freshScore-a._freshScore);
+  }
+  // v107 honest freshness: static fallback kabhi live/fresh nahi,
+  // cache apni umar ke saath, live sirf asal fetch timestamp par.
+  function sourceKind(c){
+    const src=String((c&&c._src)||'');
+    if(src==='trending-fallback')return 'static-fallback';
+    if(src.startsWith('trending-'))return 'live-chart';
+    return 'unknown-source';
+  }
+  function ageText(ms){
+    if(ms==null||!isFinite(ms)||ms<0)return 'time nahi';
+    const m=Math.floor(ms/60000);
+    if(m<1)return 'abhi';
+    if(m<60)return m+' min pehle';
+    const h=Math.floor(m/60); return h<24?h+' ghante pehle':Math.floor(h/24)+' din pehle';
+  }
+  function freshnessLabel(c,opts){
+    opts=opts||{}; const now=+opts.now||Date.now(), kind=sourceKind(c);
+    if(kind==='static-fallback')return {kind,label:'static fallback (live trending nahi)',live:false};
+    if(opts.returning)return {kind,label:'returning trend',live:kind==='live-chart'};
+    const at=+(c&&c._fetchedAt)||0;
+    if(kind==='live-chart'&&at)return {kind,label:'live chart · '+ageText(now-at),live:now-at<TREND_CACHE_MS,ageMs:now-at};
+    if(kind==='live-chart')return {kind,label:'chart source · fetch time nahi',live:false};
+    return {kind,label:'source time nahi',live:false};
+  }
+  function cacheLabel(cache,now){
+    const st=cacheState(cache,now), src=((cache&&cache.sources)||[]).join(', ')||'source nahi';
+    return (st.fresh?'Cache (fresh)':'Cache (stale)')+' · '+ageText(st.ageMs)+' · sources: '+src;
   }
   function cacheState(cache, now){
     now=+now||Date.now(); const at=+(cache&&cache.at)||0;
@@ -446,5 +474,5 @@
 
   return { FALLBACK, BAD_WORDS, NON_SONG, HISTORY_MAX, norm, keyOf, cleanTitle, hasBadWord,
     isSpamCandidate, isNonSong, isOnlySong, hasLyrics, musicSignal, sameSong, normalizeHistory, recordHistory,
-    parseAppleRss, parseVideoItems, parseITunes, dedupeCandidates, rankFresh, cacheState, scoreCandidate, choose, TREND_CACHE_MS };
+    parseAppleRss, parseVideoItems, parseITunes, dedupeCandidates, rankFresh, cacheState, freshnessLabel, cacheLabel, sourceKind, ageText, scoreCandidate, choose, TREND_CACHE_MS };
 });

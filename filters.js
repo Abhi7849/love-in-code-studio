@@ -100,7 +100,8 @@
 
   // Export canvas par wahi overlay (deterministic, frame time ke hisaab se)
   function drawOverlay(ctx, W, H, f, t, img) {
-    f = f || current; t = t || 0;
+    f = f || current; t = Number.isFinite(+t) ? +t : 0;
+    if (!ctx || typeof ctx.save !== 'function' || !Number.isFinite(+W) || !Number.isFinite(+H) || W<=0 || H<=0) return;
     if (!f || f.id === 'none') return;
     ctx.save();
     try {

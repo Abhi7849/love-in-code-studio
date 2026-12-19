@@ -1,1 +1,1 @@
-{"version": "106", "note": "v106 Phase2+: backend CRUD + Supabase magic-link auth (Advanced only, offline queue, keys safe), segment recovery/confidence, final-render validation fail-closed — auth/evidence bina fake VERIFIED/APPROVED nahi"}
+{"version": "107", "note": "v107 UI/mobile responsive + trending freshness labels honest (live/cache/static fallback) + emoji/effects guards + lazy precache — keys/features preserve, fake live/verified nahi"}

@@ -900,3 +900,24 @@ html,body{overflow-x:clip}
 #judgereport .judge-score{flex:0 0 auto}
 #judgereport ul{padding-left:20px;margin-left:2px}
 #judgereport li{overflow-wrap:anywhere}
+
+/* v107 mobile/responsive + perf: chhoti screen par overflow nahi,
+   touch target 44px, preview/judge poora, offscreen card render lazy.
+   Desktop layout/default bilkul waisa hi. */
+.card,.studio-card{content-visibility:auto;contain-intrinsic-size:auto 320px}
+.studio-card{content-visibility:visible} /* preview/rating kabhi lazy-hide nahi */
+img,canvas,video{max-width:100%}
+@media(max-width:640px){
+  .btn,button,input,select,textarea{min-height:44px}
+  .row{flex-wrap:wrap}
+  .phone.desktop,.phone,#pvwrap,#judgereport{width:100%;max-width:100%;min-width:0;box-sizing:border-box}
+  #judgereport{overflow-wrap:anywhere}
+  .music-sync-box .btn{flex:1 1 auto}
+}
+@media(max-width:380px){
+  .brand{min-width:0}
+  .btn{padding-left:10px;padding-right:10px}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
+}

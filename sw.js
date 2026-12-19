@@ -6,15 +6,15 @@
 // hoti — SW sirf Cache Storage saaf karta hai, keys waise ke waise rehte hain.
 // Install par app shell precache hota hai taaki app offline bhi khule;
 // online par network-first hai taaki naya version turant mile.
-const CACHE = 'love-in-code-cache-v106';
+const CACHE = 'love-in-code-cache-v107';
 const CORE = [
-  './', 'index.html', 'manifest.json?v=106', 'icon.svg?v=106',
+  './', 'index.html', 'manifest.json?v=107', 'icon.svg?v=107',
   'icon-192.png', 'icon-512.png', 'icon-maskable-512.png', 'icon-180.png',
-  'studio.css?v=106', 'engine.js?v=106', 'lcv-core.js?v=106', 'roman.js?v=106',
-  'synced.js?v=106', 'mp4mux.js?v=106', 'exporter.js?v=106', 'mood.js?v=106', 'trending.js?v=106', 'filters.js?v=106',
-  'quality-judge.js?v=106', 'music-sync.js?v=106', 'audio-engine.js?v=106', 'emoji-pack.js?v=106', 'recovery.js?v=106', 'final-validate.js?v=106', 'backend-client.js?v=106', 'app.js?v=106', 'ui3d.js?v=106', 'agents-api.js?v=106', 'cipher-core.js?v=106',
-  'whisper-chain.js?v=106', 'transcript.js?v=106', 'bg-skills.js?v=106',
-  'bg-engine.js?v=106', 'keystore-fallback.js?v=106', 'agenttask-fallback.js?v=106', 'architecture.js?v=106',
+  'studio.css?v=107', 'engine.js?v=107', 'lcv-core.js?v=107', 'roman.js?v=107',
+  'synced.js?v=107', 'mp4mux.js?v=107', 'exporter.js?v=107', 'mood.js?v=107', 'trending.js?v=107', 'filters.js?v=107',
+  'quality-judge.js?v=107', 'music-sync.js?v=107', 'audio-engine.js?v=107', 'emoji-pack.js?v=107', 'recovery.js?v=107', 'final-validate.js?v=107', 'backend-client.js?v=107', 'app.js?v=107', 'ui3d.js?v=107',
+  // v107 lazy: agents/cipher/whisper/bg/architecture precache nahi —
+  // app open/idle par load hote hain, tab runtime-cache ho jayenge.
   'presets.json', 'trends.json'
 ];
 self.addEventListener('install', (e) => {

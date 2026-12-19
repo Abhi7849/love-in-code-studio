@@ -1,3 +1,7 @@
+# Test Report — v107 (local)
+
+`tools/v107_check.js` 19/19 PASS (version/assets, keys, bubble Off, mobile CSS, reduced-motion, lazy precache, freshness live/cache/stale/static-fallback, emoji NaN, effects NaN). Existing: v106 21/21, v105 41/41, v104 20/20, music_sync 46/46, filters ALL PASS, trending_duration PASS. Syntax changed files pass, local serve index/version/css 200. Unverified: live v107, asal mobile device, heard sync, final MP4.
+
 # Test Report — v106 Phase 2+ (local)
 
 `tools/v106_check.js` 21/21 PASS, `tools/v105_check.js` 41/41, `tools/v104_check.js` 20/20 (obsolete version/storage assertions update), `tools/music_sync_check.js` 46/46, backend `node --test tests/backend.test.js` 10/10 (public-config secret-free, lyrics cross-user 403, iss/aud/alg). Live backend `/health/ready` 200 supabase; `/api/public-config` live 404 (deploy baaki — CRUD live unverified). Unverified: magic-link asal email flow, Supabase CRUD asal project par, final MP4 validation asal export par, heard sync, mobile.
