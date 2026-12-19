@@ -28,6 +28,7 @@
     } catch (e) { return []; }
   }
   var running = false, timer = null, lastHash = '', waitingOpen = false;
+  function say(msg) { out.textContent = msg; } // copy-button status (pehle undefined tha — ESLint WS8)
   function run(manual) {
     // v64: app open na ho toh agent kuch nahi karega — open hone par chalega
     if (!manual && document.visibilityState !== 'visible') {

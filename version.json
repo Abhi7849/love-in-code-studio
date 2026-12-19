@@ -1,1 +1,1 @@
-{"version": "128", "note": "v128 parallel: backend fail-closed production (VERCEL detect, dev auth/localhost CORS band, required env), KNOWN_ISSUES refresh v127 live, keys/layout preserve — local, publish baaki"}
+{"version": "129", "note": "v129 parallel: frontend share/a11y (og absolute, canonical, twitter card, range focus, 12px text), backend public-config key validation fail-closed, keys/layout preserve \u2014 local, publish baaki"}

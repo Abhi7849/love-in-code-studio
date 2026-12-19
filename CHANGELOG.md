@@ -1,5 +1,9 @@
 # Changelog
 
+## v129 — Parallel frontend share/a11y + backend public-config validation (local, publish baaki)
+- Frontend: og:image absolute URL, og:url + canonical + twitter summary_large_image (share preview fix), range slider focus-visible 2px ring (keyboard a11y), chhota text 11px->12px (judge-honest/agent-card/secure-key-status/suggest-badge).
+- Backend: /api/public-config key validation fail-closed — sirf sb_publishable_* ya legacy anon JWT (role=anon, ref SUPABASE_URL project se match, https://<ref>.supabase.co host allowlist) public hota hai; sb_secret_*, service_role JWT, dusre project ki key, service-role ke barabar value, non-Supabase host — sab reject, endpoint 503 bina kuch leak kiye; assertProductionConfig deploy par hi galat anon key par fail.
+- Naya tools/v129_check.js behaviour test. Keys/layout/features preserve.
 ## v128 — Parallel backend fail-closed + KNOWN_ISSUES refresh (local, publish baaki)
 - Parallel specialist tasks: backend production fail-closed (VERCEL/VERCEL_ENV/VERCEL_URL detect — NODE_ENV missing/mis-set par bhi dev auth band, localhost CORS band, assertProductionConfig required env maangta hai, memory-store chup fallback nahi; auth.js defence-in-depth dev: token production par reject; app.js CORS localhost guard), KNOWN_ISSUES.md v127 live sach par refresh (heard sync/VERIFIED cap89, magic-link CRUD, hardening migration, Agent Swarm — sab honest unverified).
 - Naya tools/v128_check.js behaviour test (loadConfig/assert/auth asal run). Keys/layout/features preserve.

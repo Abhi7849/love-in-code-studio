@@ -311,7 +311,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=128'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=129'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -1783,8 +1783,8 @@ function queryVariants(raw) {
     pyaar:'प्यार',ishq:'इश्क़',mohabbat:'मोहब्बत',zindagi:'ज़िंदगी',raat:'रात',baat:'बात',
     tum:'तुम',hi:'ही',ho:'हो',mera:'मेरा',meri:'मेरी',tera:'तेरा',teri:'तेरी',hai:'है',
     nahi:'नहीं',bhi:'भी',kya:'क्या',hum:'हम',aaj:'आज',kal:'कल',chand:'चाँद',
-    khushi:'खुशी',aankhein:'आँखें',barsaat:'बरसात',saath:'साथ',naam:'नाम',tera:'तेरा',
-    gaana:'गाना',song:'गाना',baari:'बारी',meri:'मेरी',ab:'अब',aashiqui:'आशिक़ी',
+    khushi:'खुशी',aankhein:'आँखें',barsaat:'बरसात',saath:'साथ',naam:'नाम',
+    gaana:'गाना',song:'गाना',baari:'बारी',ab:'अब',aashiqui:'आशिक़ी',
     kesariya:'केसरिया',dard:'दर्द',chain:'चैन',safar:'सफ़र',manzil:'मंज़िल',khwab:'ख़्वाब',
     sapna:'सपना',yaad:'याद',bhula:'भुला',roya:'रोया',hasa:'हँसा',jiya:'जिया'};
   if (words.length>=2 && words.filter((w)=>DEV[w]).length>=Math.ceil(words.length/2))
@@ -5795,7 +5795,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '128';
+  var APP_VERSION = '129';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5894,7 +5894,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=128', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=129', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
@@ -5936,6 +5936,7 @@ if ($('agentgrid')) {
 // state se (audio/lyrics/timing/export/keys count), auto-run silent.
 (function () {
   var QKEY = 'lcv_improve_queue';
+  var escHtml = (window.LCVUtils && window.LCVUtils.escapeHtml) || function (x) { return String(x == null ? '' : x).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }; // dusra IIFE — pehle wala escHtml scope me nahi tha (ESLint WS8)
   var SEENKEY = 'lcv_improve_seen_ideas';
   // v61: Refresh (🔄 Naye ideas) — pasand na aaye toh dusre update ideas.
   // Pool bada hai; refresh har baar pehle na dikhe hue 5 ideas deta hai,

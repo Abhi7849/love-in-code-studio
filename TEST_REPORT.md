@@ -1,3 +1,7 @@
+# Test Report — v129 (local)
+
+run_all_checks 45/45 suites PASS (pehla run hi pass, koi legacy fail nahi). Backend node --test 24/24 (public-config key validation naya test: publishable/legacy anon ok, service-role/secret/other-project/evil-host reject, endpoint 503 leak nahi, production assert throw). v129_check 14/14 behaviour. size_budget gzip 295.0/320 KiB PASS. Local serve index 200 + version.json 129. Unverified: live v129, share preview asal crawler, heard sync, mobile device, magic-link CRUD live.
+
 # Test Report — v128 (local)
 
 run_all_checks 44/44 suites PASS (pehla run 34/44 — quality-judge version string 127 par atka tha, 128 fix + dashboard regenerate). Backend node --test 23/23 (fail-closed production naya test). v128_check 9/9 behaviour. Local serve index 200 + version.json 128. Unverified: live v128, heard sync, mobile device, magic-link CRUD live.

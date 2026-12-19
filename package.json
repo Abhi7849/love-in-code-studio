@@ -1,0 +1,14 @@
+{
+  "name": "love-in-code-studio",
+  "private": true,
+  "version": "0.1.0",
+  "description": "Love in Code Studio — static frontend (GitHub Pages) + backend/ (Vercel). Root package only for lint/E2E tooling.",
+  "scripts": {
+    "lint": "eslint .",
+    "test:e2e": "playwright test"
+  },
+  "devDependencies": {
+    "@playwright/test": "^1.49.0",
+    "eslint": "^9.0.0"
+  }
+}
