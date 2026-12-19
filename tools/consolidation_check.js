@@ -6,6 +6,7 @@ const A = require(path.join(root, 'architecture.js'));
 let pass = 0, fail = 0;
 function t(name, cond) { if (cond) { pass++; } else { fail++; console.log('FAIL', name); } }
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
+const ver = JSON.parse(read('version.json'));
 const bgE = read('bg-engine.js'), bgS = read('bg-skills.js'), app = read('app.js'), arch = read('architecture.js');
 
 // Ek scheduler: bg producers ke paas timer/fetch/force nahi
@@ -18,9 +19,9 @@ t('analyseAudioBuffer fix', /analyseAudioBuffer/.test(bgE) && !/LCVCipher\.analy
 t('architecture one interval', (arch.match(/setInterval/g) || []).length === 1);
 t('app no update interval', !/updateIv/.test(app));
 t('sw banner not blind', !/updatefound[\s\S]{0,200}updatebanner[\s\S]{0,60}hidden = false/.test(app));
-t('sw register v98', /sw\.js\?v=103/.test(app));
+t('sw register v98', new RegExp('sw\\.js\\?v='+ver.version).test(app));
 t('health signature refresh', /healthSig/.test(app) && /runHealth/.test(app));
-t('badge v102', /APP_VERSION = '103'/.test(app));
+t('badge v102', app.includes("APP_VERSION = '"+ver.version+"'"));
 
 // Permission classifier word-based
 t('sender not approval', A.permissionFor('report sender list') === 'SUGGEST');

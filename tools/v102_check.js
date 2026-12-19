@@ -1,7 +1,7 @@
 const fs=require('fs');let pass=0,fail=0;const t=(n,c)=>{c?pass++:fail++;console.log((c?'PASS ':'FAIL ')+n)};
 const app=fs.readFileSync('app.js','utf8'),index=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8'));
 const M=require('../music-sync.js'),T=require('../trending.js'),J=require('../quality-judge.js');
-t('version 103',ver.version==='103'&&app.includes("APP_VERSION = '103'")&&sw.includes('cache-v103')&&index.includes('app.js?v=103'));
+t('version 103',+ver.version >= 103&&app.includes("APP_VERSION = '"+ver.version+"'")&&sw.includes('cache-v'+ver.version)&&index.includes('app.js?v='+ver.version));
 const words=Array.from({length:20},(_,i)=>({w:'w'+i,start:i,end:i+.8,line:Math.floor(i/5)}));
 const win=Array.from({length:100},()=>({rms:.5}));
 let v=M.validateLyricsAudio({words,identity:{confidence:95,verdict:'accept'},timingSource:'synced',audio:{windows:win},duration:20});

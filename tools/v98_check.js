@@ -10,9 +10,9 @@ const index = read('index.html'), css = read('studio.css'), app = read('app.js')
   sw = read('sw.js'), ver = JSON.parse(read('version.json'));
 const v98 = css.slice(css.indexOf('v98 bada clear preview'));
 
-t('version 99', ver.version === '103' && app.includes("APP_VERSION = '103'") && sw.includes('cache-v103'));
-t('assets ?v=103', (index.match(/\?v=103/g) || []).length >= 10 && !index.includes('?v=97'));
-t('badge v102', index.includes('>v103<'));
+t('version 99', +ver.version >= 103 && app.includes("APP_VERSION = '"+ver.version+"'") && sw.includes('cache-v'+ver.version));
+t('assets ?v='+ver.version, (index.match(new RegExp('\\?v='+ver.version,'g')) || []).length >= 10 && !index.includes('?v=97'));
+t('badge v102', index.includes('>v'+ver.version+'<'));
 // preview dominant: v98 block me shrink calc nahi, width 100%
 t('preview full width dominant', /\.phone\.desktop\{width:100%;max-width:none;min-width:0/.test(v98));
 t('v98 no shrink calc', !v98.includes('100dvh - 560px') && !v98.includes('100dvh - 520px'));
@@ -41,10 +41,10 @@ function goodInput() {
   const words = []; for (let i = 0; i < 40; i++) words.push({ w: 'word' + i, start: i * 0.7, end: i * 0.7 + 0.5 });
   const frames = [3, 10, 16, 22, 27].map((tt, i) => ({ t: tt, mean: 0.35 + i * 0.01, std: 0.22, sat: 0.3, black: false, hash: 1000 + i * 77 }));
   return { phase: 'pre-export', duration: 30, fps: 30, width: 1920, height: 1080, words,
-    timingSource: 'synced',
+    timingSource: 'synced', lyricsValidation:{status:'VERIFIED',verified:true,hardCap:100,confidence:95,issues:[],evidence:'synthetic fixture'},finalValidation:{ok:true,status:'FINAL_VALIDATED',inspected:true},
     audio: { present: true, duration: 30, rms: 0.18, peak: 0.85, clipRatio: 0, windows: Array.from({ length: 120 }, (_, i) => ({ t: i * 0.25, rms: 0.18, peak: 0.85 })), silenceRanges: [], clipRanges: [] },
     frames, text: { expected: 40, rendered: 40, uncertain: 0, garbled: 0 },
-    layout: { longLines: 0, overflowLines: 0, minFontPx: 40 },
+    layout: { longLines: 0, overflowLines: 0, minFontPx: 40 }, editing: { preset:'trend', moodMatch:true, effectsCount:3, emojiOn:false, beatEvents: words.map(w=>({t:w.start})) },
     exportInfo: { preflight: { encoderVideo: true, encoderAudio: true,
       audioBuffer: { present: true, duration: 200, sampleRate: 48000, channels: 2, clipStart: 40, clipDuration: 30 },
       width: 1920, height: 1080, duration: 30, fps: 30 } } };
@@ -88,7 +88,7 @@ t('improvement safe actions gain-down', r.improvement.safeActions.some(a => a.ac
 // final file still earns full + READY
 inp = goodInput(); inp.phase = 'post-export';
 inp.exportInfo = { blobSize: 3 * 1048576, type: 'video/mp4',
-  mp4: { hasFtyp: true, hasMoov: true, hasMdat: true, duration: 30, errors: [],
+  mp4: { ok: true, hasFtyp: true, hasMoov: true, hasMdat: true, duration: 30, errors: [],
     video: { handler: 'vide', width: 1920, height: 1080, duration: 30, samples: 900, fps: 30 },
     audio: { handler: 'soun', duration: 30 } },
   probe: { playable: true, duration: 30, videoWidth: 1920, videoHeight: 1080 } };

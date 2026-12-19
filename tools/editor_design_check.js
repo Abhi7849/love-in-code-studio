@@ -8,7 +8,7 @@ let pass = 0, fail = 0;
 function t(name, cond) { if (cond) pass++; else { fail++; console.log('FAIL', name); } }
 const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('app.js'), index = read('index.html'), css = read('studio.css'),
-  sw = read('sw.js'), exp = read('exporter.js'), ver = read('version.json');
+  sw = read('sw.js'), exp = read('exporter.js'), ver = JSON.parse(read('version.json'));
 
 (async () => {
   // Judge hard deadline: latka promise fallback de, jaldi wala asal de
@@ -17,7 +17,7 @@ const app = read('app.js'), index = read('index.html'), css = read('studio.css')
   t('judge deadline hung fallback', hung === '__timeout__' && Date.now() - t0 < 1500);
   t('judge deadline fast real', await J.withDeadline(Promise.resolve(42), 1000, -1) === 42);
   const tr = J.timeoutReport({ total: 84, categories: [], critical: [] }, 'pre-export', 8000);
-  t('timeout report honest', tr.timeout && tr.total === 84 && !tr.canDownload &&
+  t('timeout report honest', tr.timeout && tr.total === null && tr.previousTotal === 84 && !tr.canDownload &&
     /timeout/.test(tr.decision) && /pass claim nahi/.test(tr.problems[0].what));
   t('timeout report no prev', J.timeoutReport(null, 'pre-export', 8000).total === null);
 
@@ -53,8 +53,8 @@ const app = read('app.js'), index = read('index.html'), css = read('studio.css')
   t('fullscreen real', /requestFullscreen/.test(app));
 
   // Preserve + version
-  t('version 99', /"version": ?"103"/.test(ver) && /APP_VERSION = '103'/.test(app) && /cache-v103/.test(sw));
-  t('index v99 refs', (index.match(/\?v=103/g) || []).length >= 15 && !/\?v=94/.test(index));
+  t('version 99', +ver.version >= 99 && app.includes("APP_VERSION = '"+ver.version+"'") && new RegExp('cache-v'+ver.version).test(sw));
+  t('index v99 refs', (index.match(new RegExp('\\?v='+ver.version,'g')) || []).length >= 15 && !/\?v=94/.test(index));
   t('keys store untouched name', /lcv_api_keys_v1/.test(app));
   t('desktop default preserved', /data-layout="desktop"/.test(index));
   t('bubble off default preserved', /Bubble emoji: Off/.test(index));

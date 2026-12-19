@@ -7,9 +7,9 @@ const ver = JSON.parse(rd('version.json')), app = rd('app.js'), index = rd('inde
   sw = rd('sw.js'), css = rd('studio.css'), judgeSrc = rd('quality-judge.js');
 const J = require(path.join(R, 'quality-judge.js'));
 
-t('version 115', ver.version === '116' && app.includes("APP_VERSION = '116'") &&
-  index.includes('app.js?v=116') && index.includes('studio.css?v=116') &&
-  sw.includes('cache-v116') && sw.includes("'studio.css?v=116'") && !index.includes('?v=115'));
+t('version 115', +ver.version >= 116 && app.includes("APP_VERSION = '"+ver.version+"'") &&
+  index.includes('app.js?v='+ver.version) && index.includes('studio.css?v='+ver.version) &&
+  sw.includes('cache-v'+ver.version) && sw.includes("\'studio.css?v="+ver.version+"\'") && !index.includes('?v=115'));
 t('keys preserve', app.includes('lcv_api_keys_v1') &&
   !app.includes("localStorage.removeItem('lcv_api_keys_v1')"));
 t('bubble Off default', index.includes('Bubble emoji: Off'));
@@ -86,7 +86,7 @@ r = J.judge(audioInp({ present: true, duration: 30, rms: 0.01, peak: 0.85, clipR
 const quiet = r.problems.find(p => p.action === 'gain-up');
 t('judge quiet measure + ceiling factor', !!quiet && quiet.measure.rms === 0.01 &&
   J.repairPlan(r).find(p => p.action === 'gain-up').gainFactor <= 0.89 / 0.85 + 0.001);
-t('judge version 116', r.version === '116');
+t('judge version 116', r.version === ver.version);
 
 // --- app wiring: measured apply, rollback, phase guard ---
 t('app measured gain apply', app.includes('step.gainFactor || 0.8') &&

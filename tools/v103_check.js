@@ -7,8 +7,8 @@ const app = fs.readFileSync('app.js', 'utf8'), index = fs.readFileSync('index.ht
   ver = JSON.parse(fs.readFileSync('version.json', 'utf8'));
 const A = require('../architecture.js');
 
-t('version 103', ver.version === '103' && app.includes("APP_VERSION = '103'") &&
-  sw.includes('cache-v103') && index.includes('app.js?v=103') && index.includes('>v103<'));
+t('version 103', +ver.version >= 103 && app.includes("APP_VERSION = '"+ver.version+"'") &&
+  sw.includes('cache-v'+ver.version) && index.includes('app.js?v='+ver.version) && index.includes('>v'+ver.version+'<'));
 
 // No auto song change on open
 t('boot no recent auto-pick', !app.includes('pickSuggestion(__recent)') &&

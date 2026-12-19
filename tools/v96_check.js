@@ -11,11 +11,11 @@ const index = read('index.html'), app = read('app.js'), css = read('studio.css')
   exp = read('exporter.js'), sw = read('sw.js'), ver = JSON.parse(read('version.json'));
 
 // version
-t('version 96', ver.version === '103');
-t('badge v102', index.includes('id="appversion"') && index.includes('>v103<'));
-t('assets ?v=103', (index.match(/\?v=103/g) || []).length >= 10 && !index.includes('?v=97'));
-t('sw cache v97', sw.includes('love-in-code-cache-v103') && !sw.includes('?v=95'));
-t('app version 96', app.includes("APP_VERSION = '103'"));
+t('version 96', +ver.version >= 103);
+t('badge v102', index.includes('id="appversion"') && index.includes('>v'+ver.version+'<'));
+t('assets ?v='+ver.version, (index.match(new RegExp('\\?v='+ver.version,'g')) || []).length >= 10 && !index.includes('?v=97'));
+t('sw cache v97', sw.includes('love-in-code-cache-v'+ver.version) && !sw.includes('?v=95'));
+t('app version 96', app.includes("APP_VERSION = '"+ver.version+"'"));
 
 // compact agents
 const names = ['Solver','Checker/Verify','Research','Coding','Best Editing','Memory','Planner','Browser','Design','Data','Voice','Auto Improve','Reel/Social'];
@@ -51,12 +51,12 @@ function goodInput() {
   const words = []; for (let i = 0; i < 40; i++) words.push({ w: 'word' + i, start: i * 0.7, end: i * 0.7 + 0.5 });
   const frames = [3, 10, 16, 22, 27].map((tt, i) => ({ t: tt, mean: 0.35 + i * 0.01, std: 0.22, sat: 0.3, black: false, hash: 1000 + i * 77 }));
   return { phase: 'post-export', duration: 30, fps: 30, width: 1280, height: 720, words,
-    timingSource: 'synced',
+    timingSource: 'synced', lyricsValidation:{status:'VERIFIED',verified:true,hardCap:100,confidence:95,issues:[],evidence:'synthetic fixture'},finalValidation:{ok:true,status:'FINAL_VALIDATED',inspected:true},
     audio: { present: true, duration: 30, rms: 0.18, peak: 0.85, clipRatio: 0, windows: Array.from({length:120},(_,i)=>({t:i*0.25,rms:0.18,peak:0.85})), silenceRanges: [], clipRanges: [] },
     frames, text: { expected: 40, rendered: 40, uncertain: 0, garbled: 0 },
-    layout: { longLines: 0, overflowLines: 0, minFontPx: 40 },
+    layout: { longLines: 0, overflowLines: 0, minFontPx: 40 }, editing: { preset:'trend', moodMatch:true, effectsCount:3, emojiOn:false, beatEvents: words.map(w=>({t:w.start})) },
     exportInfo: { blobSize: 3 * 1048576, type: 'video/mp4',
-      mp4: { hasFtyp: true, hasMoov: true, hasMdat: true, duration: 30, errors: [],
+      mp4: { ok: true, hasFtyp: true, hasMoov: true, hasMdat: true, duration: 30, errors: [],
         video: { handler: 'vide', width: 1280, height: 720, duration: 30, samples: 900, fps: 30 },
         audio: { handler: 'soun', duration: 30 } },
       probe: { playable: true, duration: 30, videoWidth: 1280, videoHeight: 720 } } };
