@@ -1,5 +1,10 @@
 # Changelog
 
+## v121 — Impeccable polish/audit/critique, frontend only (local, publish baaki)
+- Critique: v120 ke baad bhi #make, layout-on, method-on, tap button par purane gradient/glow bache the — sab solid ek-accent system par. Khaali taskout/hint box jagah gherte the — empty state collapse. Anchor scroll sticky topbar ke neeche chhup sakta tha — scroll-margin.
+- Audit: skip-link + main id (keyboard), summary/range/select focus saaf, desktop par bhi har button 44px, lambe label overflow-wrap, tabular numerals data par, hint text-wrap pretty, reduced-motion me transform band par colour badlav bacha.
+- Backend bilkul untouched (md5 same), layout order hero -> cards -> Task left, IDs/features/keys/desktop/bubble Off waisi.
+
 ## v116 — Backend authenticated CRUD readiness + security audit fixes (local, publish baaki)
 - Audit findings fix: JWT bina `exp` kabhi expire nahi hota tha (ab exp mandatory, aud/iss/role/nbf strict, token cap, Auth-API timeout); rate limit auth ke baad tha (unauth flood Supabase Auth ko unthrottled — ab IP limit pehle + Retry-After); partial-update type crash 500 (title:number), bina-cap content/timing/payload, arbitrary provider/status, NaN tokens, settings wipe — sab validators strict + JSON size caps; list unbounded + har table par project_id filter 500 — pagination limit<=500, filter sirf lyrics; non-UUID id DB error 500 — 404; memory store row id/user_id override, health DB error leak, anon-key store fallback — band; duplicate stored key 409; `GET /api/me` session verify.
 - Frontend client: session-fixation guard (hash token sirf pending sign-in par), refresh-token store + auto-refresh + 401 par ek retry, fetch timeout, queue me secret kabhi nahi (connections/apiKey blocked), queue byte-cap/quota-safe, dedupe sirf explicit opId, flush permanent-4xx drop + DELETE-404 done (queue hamesha block nahi), signOut server revoke, full CRUD surface (lyrics/presets/connections/history/usage/cipher get/update/delete).

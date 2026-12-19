@@ -1159,3 +1159,57 @@ input:focus,textarea:focus,select:focus{border-color:var(--a);
   main.app{display:block}
   main.app>.agent-task-box.task-under-cards{width:100%;margin:14px 0 0}
 }
+
+/* ===== v121 Impeccable polish + audit + critique (frontend only) =====
+   Critique: v120 ke baad bhi #make/layout-on/method-on/tap par purane
+   gradient+glow bache the, khaali taskout/hint box dikhte the, anchor
+   scroll sticky topbar ke neeche chhup sakta tha, desktop par kuch
+   button 44px se chhote the. Audit: skip-link nahi tha, summary/range
+   focus kamzor, lambe label desktop par overflow kar sakte the.
+   Backend bilkul untouched; IDs/layout order/features waisi. */
+/* bache hue gradient/glow -> solid, ek accent system */
+#make{background:var(--a);color:#06222b;box-shadow:none}
+#make:hover{background:#63e0f6;filter:none}
+#layoutbtns .btn.on,.lang button.on{background:rgba(63,214,242,.16);color:var(--a)}
+.method.on{background:rgba(255,92,122,.1);border-color:var(--b);box-shadow:none}
+.agent-card.sel{border-color:var(--a);box-shadow:inset 0 0 0 1px var(--a)}
+#tapbtn{background:var(--b);color:#2b0710;box-shadow:none;border-color:transparent}
+#tapbtn::after{display:none}
+.editor-map i{background:rgba(63,214,242,.55)}
+.judge-improve{border-color:rgba(255,209,102,.45);background:rgba(255,209,102,.06);border-radius:12px}
+.bar>div{background:var(--a);box-shadow:none}
+/* states: har control 44px, saaf focus/active/disabled */
+.btn,summary,.lang button{min-height:44px}
+.btn{overflow-wrap:anywhere;min-width:0}
+.btn:active{background:rgba(233,237,248,.1)}
+.btn.primary:active{background:#2fb9d4}
+.btn.pink:active{background:#e64a68}
+.btn:disabled{opacity:.45}
+summary{cursor:pointer;border-radius:8px}
+summary:focus-visible,a:focus-visible,select:focus-visible,
+input[type=range]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
+[aria-pressed="true"]{border-color:var(--a)!important}
+/* empty states: khaali box jagah nahi gherega */
+#taskout:empty,.hint:empty{display:none}
+.agent-task-out{overflow-wrap:anywhere}
+/* type + rhythm: data tabular, hint pretty, heading saans */
+.local-badge,.l b,#judgereport .judge-score,.exp-top b{font-variant-numeric:tabular-nums}
+.hint{text-wrap:pretty;max-width:68ch}
+.card{padding:18px}
+.step-head{margin-bottom:12px}
+.l{margin-top:14px}
+.l:first-child{margin-top:0}
+/* anchor/card click par section sticky topbar ke neeche na chhupe */
+.card,.advanced-box,.agent-task-box,.studio-card{scroll-margin-top:76px}
+/* skip link: keyboard user seedha studio par */
+.skip-link{position:absolute;left:12px;top:-60px;z-index:60;padding:10px 14px;
+  background:var(--a);color:#06222b;font-weight:750;border-radius:0 0 10px 10px;
+  transition:top .15s}
+.skip-link:focus{top:0}
+/* motion: ek authored moment = state badlav; reduced me transform band,
+   opacity/colour badlav bacha (global kill nahi) */
+@media(prefers-reduced-motion:reduce){
+  .card3d,.chip,.btn{transition:background .15s,border-color .15s}
+  .skip-link{transition:none}
+}
+@media(max-width:640px){.card{padding:14px}.l{margin-top:12px}}
