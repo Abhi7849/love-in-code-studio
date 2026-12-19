@@ -2,6 +2,7 @@
 const crypto = require('node:crypto');
 const { encryptSecret, fingerprint, mask, detectProvider } = require('./crypto');
 const { createRateLimiter } = require('./rateLimit');
+const { validatePublicSupabaseConfig } = require('./config');
 
 const str = (v, max = 500) => typeof v === 'string' && v.trim().length > 0 && v.length <= max;
 const optStr = (v, max) => v === undefined || v === null || (typeof v === 'string' && v.length <= max);
@@ -106,12 +107,27 @@ function createRoutes({ config, store, authenticate }) {
   add('GET', '/', async () => ({ status: 200, json: { ok: true, service: 'love-in-code-studio-backend', store: store.kind, supabaseConfigured: config.supabaseConfigured, endpoints: ['/health', '/health/ready', '/api/public-config'] } }), false);
   add('GET', '/health', async () => ({ status: 200, json: { ok: true, service: 'love-in-code-studio-backend', store: store.kind, supabaseConfigured: config.supabaseConfigured } }), false);
   add('GET', '/health/ready', async () => { const h = await store.health(); return { status: h.ok ? 200 : 503, json: h }; }, false);
-  add('GET', '/api/public-config', async () => ({ status: 200, json: {
-    supabaseUrl: config.supabaseUrl || null,
-    supabaseAnonKey: config.supabaseAnonKey || null,
-    authConfigured: Boolean(config.supabaseUrl && config.supabaseAnonKey),
-    store: store.kind,
-  } }), false);
+  // Public-config defence-in-depth: assertProductionConfig deploy par
+  // validate karta hai, par manually bana galat config bhi yahan leak
+  // nahi karega. Key/url present par invalid (service-role/secret key,
+  // dusre project ki key, non-Supabase host) -> 503, kuch public nahi.
+  // Config absent (local dev) -> pehle jaisa 200 + authConfigured false.
+  add('GET', '/api/public-config', async () => {
+    const check = validatePublicSupabaseConfig(config);
+    if (check.ok) return { status: 200, json: {
+      supabaseUrl: config.supabaseUrl,
+      supabaseAnonKey: config.supabaseAnonKey,
+      authConfigured: true,
+      store: store.kind,
+    } };
+    if (check.reason === 'missing') return { status: 200, json: {
+      supabaseUrl: null, supabaseAnonKey: null, authConfigured: false, store: store.kind,
+    } };
+    return { status: 503, json: {
+      error: 'public config misconfigured',
+      supabaseUrl: null, supabaseAnonKey: null, authConfigured: false, store: store.kind,
+    } };
+  }, false);
   // v116: session verify readiness — frontend signed-in sach me confirm kare.
   add('GET', '/api/me', async ({ user }) => ({ status: 200, json: { id: user.id, email: user.email || null, store: store.kind } }));
 

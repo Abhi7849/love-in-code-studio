@@ -1,5 +1,47 @@
 'use strict';
 const { parseKey } = require('./crypto');
+
+// Public-config key validation: /api/public-config unauthenticated hai,
+// isliye SUPABASE_ANON_KEY me galti se service-role/secret key paste ho
+// jaye toh wo kabhi public response me nahi jana chahiye. Sirf do format
+// accept hote hain:
+//  1. Nayi publishable key: sb_publishable_...
+//  2. Legacy anon JWT: payload role === 'anon' aur ref SUPABASE_URL ke
+//     project ref se match kare (signature verify nahi hota — ye sirf
+//     misconfiguration guard hai, auth decision nahi).
+// sb_secret_*, service_role JWT, random string, dusre project ki key,
+// ya service-role key ke barabar value — sab reject (fail closed).
+function validatePublicSupabaseConfig(cfg) {
+  const url = cfg && cfg.supabaseUrl;
+  const key = cfg && cfg.supabaseAnonKey;
+  if (!url || !key) return { ok: false, reason: 'missing' };
+  if (typeof key !== 'string' || key.length > 4096 || /\s/.test(key))
+    return { ok: false, reason: 'invalid-key' };
+  if (cfg.supabaseServiceRoleKey && key === cfg.supabaseServiceRoleKey)
+    return { ok: false, reason: 'key-equals-service-role' };
+  let parsed;
+  try { parsed = new URL(url); } catch { return { ok: false, reason: 'invalid-url' }; }
+  // Sirf hosted Supabase project URL: https://<ref>.supabase.co
+  // (credentials/port/path/query wala URL auth token galat host par
+  // bhej sakta hai, isliye allowlist strict hai).
+  const host = /^([a-z0-9][a-z0-9-]{6,30}[a-z0-9])\.supabase\.co$/.exec(parsed.hostname);
+  if (parsed.protocol !== 'https:' || !host || parsed.username || parsed.password ||
+      parsed.port || parsed.search || parsed.hash ||
+      (parsed.pathname !== '/' && parsed.pathname !== ''))
+    return { ok: false, reason: 'invalid-url' };
+  const ref = host[1];
+  if (/^sb_publishable_[A-Za-z0-9_-]{16,}$/.test(key)) return { ok: true, ref };
+  const parts = key.split('.');
+  if (parts.length !== 3) return { ok: false, reason: 'invalid-key' };
+  let payload;
+  try { payload = JSON.parse(Buffer.from(parts[1], 'base64url').toString('utf8')); }
+  catch { return { ok: false, reason: 'invalid-key' }; }
+  if (!payload || payload.role !== 'anon') return { ok: false, reason: 'invalid-key' };
+  if (payload.iss !== undefined && payload.iss !== 'supabase')
+    return { ok: false, reason: 'invalid-key' };
+  if (payload.ref !== ref) return { ok: false, reason: 'key-url-mismatch' };
+  return { ok: true, ref };
+}
 function loadConfig(env = process.env) {
   // Fail-closed production: safety sirf NODE_ENV par depend nahi karegi.
   // Deployed host (Vercel) par NODE_ENV missing/mis-set ho toh bhi
@@ -38,6 +80,10 @@ function assertProductionConfig(cfg) {
   if (missing.length) throw new Error('Missing required env: ' + missing.join(', '));
   parseKey(cfg.encryptionKey); // galat format deploy par hi fail, pehle request par nahi
   if (!/^https:\/\//.test(cfg.supabaseUrl)) throw new Error('SUPABASE_URL must be https');
+  // Anon key asal me anon/publishable ho aur usi project ki ho — warna
+  // public-config service-role secret leak kar sakta hai. Deploy par hi fail.
+  if (!validatePublicSupabaseConfig(cfg).ok)
+    throw new Error('SUPABASE_ANON_KEY must be the anon/publishable key for SUPABASE_URL project');
   if (cfg.allowDevAuth) throw new Error('ALLOW_DEV_AUTH must be off in production');
 }
-module.exports = { loadConfig, assertProductionConfig };
+module.exports = { loadConfig, assertProductionConfig, validatePublicSupabaseConfig };
