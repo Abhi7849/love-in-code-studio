@@ -1,9 +1,9 @@
 # Love in Code Studio — Backend
 
-Node/Express + Supabase backend. **Local only right now — not deployed, not connected.**
-The live frontend (GitHub Pages) does not call this yet; saved browser API keys are untouched.
-Deploying needs Abhishek's own hosting + Supabase accounts (steps below). No credentials are
-stored in this repo; `.env.example` has placeholders only.
+Node/Express + Supabase backend. **Deployed (Vercel + Supabase, health live); frontend
+Advanced panel se health/auth/CRUD client wired hai.** Authenticated CRUD asal
+magic-link sign-in par abhi live-verify baaki hai. Saved browser API keys untouched.
+No credentials are stored in this repo; env values host dashboard me hi hain.
 
 ## What it does
 - **Auth:** Supabase access-token verification (HS256 locally if `SUPABASE_JWT_SECRET` set,
@@ -13,13 +13,18 @@ stored in this repo; `.env.example` has placeholders only.
   Responses show provider, label, masked key, fingerprint only.
 - **Data:** settings, projects, lyrics, presets, history, CIPHER tasks/jobs, usage — all
   scoped by `user_id` in code and by Row Level Security in Postgres.
-- **Safety:** per-user rate limit, CORS allowlist, 1 MB body cap, security headers, generic 500s.
+- **Safety (v116):** pre-auth IP + per-user rate limit (Retry-After), CORS https allowlist,
+  1 MB body + per-field JSON caps, strict validators/UUID/pagination, provider/status
+  allowlists, duplicate-key 409, JWT exp/aud/iss strict, security headers + no-store,
+  generic 500s, health error leak band. DB hardening: `supabase/migrations/202612190002_hardening.sql`
+  (Supabase SQL editor me chalana baaki).
 
 ## API
 | Route | Notes |
 |---|---|
 | `GET /health`, `GET /health/ready` | public |
-| `GET/PUT /api/settings` | preferences |
+| `GET /api/me` | session verify (id/email/store) |
+| `GET/PUT /api/settings` | preferences object required |
 | `GET/POST /api/connections`, `DELETE /api/connections/:id` | encrypted keys |
 | `GET/POST/PUT/DELETE /api/projects[/:id]` | + `lyrics`, `presets`, `cipher/tasks`, `cipher/jobs` same shape |
 | `GET/POST /api/history` | events |
