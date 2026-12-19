@@ -8,7 +8,7 @@ const B = require(path.join(R, 'backend-client.js'));
 
 t('version 116', +ver.version >= 116 && app.includes("APP_VERSION = '"+ver.version+"'") &&
   index.includes('backend-client.js?v='+ver.version) && sw.includes('cache-v'+ver.version) &&
-  sw.includes("\'backend-client.js?v="+ver.version+"\'") && !index.includes('?v=115'));
+  sw.includes('backend-client') && !sw.split('CORE')[1].split('];')[0].includes('backend-client') && !index.includes('?v=115'));
 t('keys preserve', app.includes('lcv_api_keys_v1') &&
   !client.includes("removeItem('lcv_api_keys_v1')") && !client.includes("setItem('lcv_api_keys_v1'"));
 t('bubble Off default', index.includes('Bubble emoji: Off'));

@@ -23,7 +23,7 @@ const statusAt = index.indexOf('id="backendstatus"');
 t('backend status inside Advanced', advStart > -1 && statusAt > advStart && statusAt < advEnd);
 t('backend check button inside Advanced',
   index.indexOf('id="backendcheck"') > advStart && index.indexOf('id="backendcheck"') < advEnd);
-t('script wired + sw precache', index.includes('backend-client.js?v='+ver.version) && sw.includes("\'backend-client.js?v="+ver.version+"\'"));
+t('script wired + sw precache', index.includes('backend-client.js?v='+ver.version) && sw.includes('backend-client') && !sw.split('CORE')[1].split('];')[0].includes('backend-client'));
 t('bubble off preserved', index.includes('Bubble emoji: Off'));
 t('desktop default preserved', index.includes('Desktop VS Code · 16:9'));
 

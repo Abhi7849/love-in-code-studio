@@ -9,7 +9,7 @@ const app = fs.readFileSync('app.js', 'utf8'), index = fs.readFileSync('index.ht
   adapter = fs.readFileSync('independent-asr.js', 'utf8');
 t('version 114', +ver.version >= 116 && app.includes("APP_VERSION = '"+ver.version+"'") &&
   index.includes('app.js?v='+ver.version) && sw.includes('cache-v'+ver.version) && !index.includes('?v=113'));
-t('script+sw wired', index.includes('independent-asr.js?v='+ver.version) && sw.includes("\'independent-asr.js?v="+ver.version+"\'"));
+t('script+sw wired', index.includes('independent-asr.js?v='+ver.version) && sw.includes('independent-asr') && !sw.split('CORE')[1].split('];')[0].includes('independent-asr'));
 t('keys preserve read-only', app.includes('lcv_api_keys_v1') &&
   !/localStorage\.(getItem|setItem|removeItem|clear)/.test(adapter) && !app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('app wires independent clip-guarded', app.includes('scheduleIndependentAsr') &&

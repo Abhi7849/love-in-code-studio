@@ -149,7 +149,7 @@ t('app dl guard', /Quality Judge: critical failure, download block/.test(app));
 t('app fix approval click only', /Approve fix:/.test(app) && /judgeGainFactor/.test(app));
 t('app task manager record', /quality-judge-/.test(app) && /__lcvCipher\.tasks/.test(app));
 t('index judge script+report', new RegExp('quality-judge\\.js\\?v='+ver.version).test(index) && /id="judgereport"/.test(index));
-t('sw precache judge v97', new RegExp('quality-judge\\.js\\?v='+ver.version).test(sw) && new RegExp('cache-v'+ver.version).test(sw));
+t('sw runtime-cache judge v127 shell precache', sw.includes('quality-judge') && !sw.split('CORE')[1].split('];')[0].includes('quality-judge') && new RegExp('cache-v'+ver.version).test(sw));
 t('architecture judge mapped', /quality-judge\.js/.test(arch) && /Quality Judge/.test(arch));
 t('badge v102', app.includes("APP_VERSION = '"+ver.version+"'"));
 t('keys storage untouched by judge', !/lcv_api_keys/.test(read('quality-judge.js')));

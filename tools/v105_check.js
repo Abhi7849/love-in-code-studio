@@ -169,7 +169,7 @@ t('configured provider unverified not fake-verified',
   AE.capabilityMatrix({ 'acoustid-or-equivalent': { endpoint: 'https://example.invalid' } })
     .find(c => c.id === 'fingerprint').status === 'configured-unverified');
 t('audio UI wiring advanced only', index.includes('id="audiocapability"') &&
-  index.includes('audio-engine.js?v='+ver.version) && sw.includes("\'audio-engine.js?v="+ver.version+"\'"));
+  index.includes('audio-engine.js?v='+ver.version) && sw.includes('audio-engine') && !sw.split('CORE')[1].split('];')[0].includes('audio-engine'));
 
 AE.createProviderAdapter('acoustid-or-equivalent', {}).run({}).then(x => {
   t('provider adapter honest blocked', x.ok === false && x.status === 'blocked-provider' && x.fake === false);
