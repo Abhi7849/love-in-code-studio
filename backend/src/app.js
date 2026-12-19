@@ -34,8 +34,12 @@ const jsonOk = (v, maxBytes = 65536) => {
 };
 const PROVIDERS = ['openai', 'anthropic', 'gemini', 'groq', 'openrouter', 'xai', 'other'];
 const STATUSES = ['queued', 'running', 'done', 'failed', 'cancelled', 'stored'];
-const CONNECTION_COLS = ['id', 'provider', 'label', 'masked', 'fingerprint', 'status', 'created_at', 'updated_at'];
-const publicConnection = r => ({ id: r.id, provider: r.provider, label: r.label, masked: r.masked, fingerprint: r.fingerprint, status: r.status, created_at: r.created_at, updated_at: r.updated_at });
+// v131: fingerprint (key ka SHA-256 prefix) response me nahi jaata —
+// frontend use hi nahi karta tha, aur key-derived hash bahar dena
+// offline guess-check ka raasta kholta hai. Dedupe ke liye fingerprint
+// DB me rehta hai aur filter se match hota hai, select/response me nahi.
+const CONNECTION_COLS = ['id', 'provider', 'label', 'masked', 'status', 'created_at', 'updated_at'];
+const publicConnection = r => ({ id: r.id, provider: r.provider, label: r.label, masked: r.masked, status: r.status, created_at: r.created_at, updated_at: r.updated_at });
 const limitOf = q => Math.min(500, Math.max(1, Math.floor(Number(q && q.limit) || 100)));
 
 function createRoutes({ config, store, authenticate }) {
