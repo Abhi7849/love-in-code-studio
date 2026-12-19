@@ -9,7 +9,7 @@ const { createMemoryStore } = require('../src/store');
 const { createAuth } = require('../src/auth');
 const { createRoutes, createServer } = require('../src/app');
 const { createRateLimiter } = require('../src/rateLimit');
-const { loadConfig, assertProductionConfig } = require('../src/config');
+const { loadConfig, assertProductionConfig, validatePublicSupabaseConfig } = require('../src/config');
 
 const KEY = crypto.randomBytes(32).toString('base64');
 const config = { env: 'test', corsOrigins: [], supabaseConfigured: false, encryptionKey: KEY, rateLimitPerMinute: 1000, allowDevAuth: true, supabaseJwtSecret: 'test-secret' };
@@ -112,7 +112,7 @@ test('migration has RLS + owner policies + no plaintext key column', () => {
 });
 
 test('v106 public-config: anon only, no secrets; lyrics cross-user project 403', async () => {
-  const cfg = { ...config, supabaseUrl: 'https://x.supabase.co', supabaseAnonKey: 'anon-publishable', supabaseServiceRoleKey: 'SERVICE-SECRET', encryptionKey: KEY };
+  const cfg = { ...config, supabaseUrl: 'https://abcdefghijklmnopqrst.supabase.co', supabaseAnonKey: 'sb_publishable_abcdefghijklmnopqrstuv', supabaseServiceRoleKey: 'SERVICE-SECRET', encryptionKey: KEY };
   const { call } = setup(cfg);
   const pc = await call('GET', '/api/public-config', { user: null });
   assert.strictEqual(pc.status, 200);
@@ -380,4 +380,45 @@ test('fail-closed production: deployed host NODE_ENV bina bhi dev-auth/localhost
   // auth layer khud dev token reject karega.
   const manual = createAuth({ config: { ...config, allowDevAuth: true, isProduction: true } });
   assert.strictEqual(await manual({ headers: { authorization: 'Bearer dev:u1' } }), null);
+});
+
+test('public-config key validation: service-role/secret/mismatch kabhi public nahi', async () => {
+  const ref = 'abcdefghijklmnopqrst';
+  const url = 'https://' + ref + '.supabase.co';
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const jwt = payload => b64({ alg: 'HS256', typ: 'JWT' }) + '.' + b64(payload) + '.fakesig';
+  const anonJwt = jwt({ iss: 'supabase', ref, role: 'anon' });
+  const serviceJwt = jwt({ iss: 'supabase', ref, role: 'service_role' });
+  // Valid: publishable key + legacy anon JWT (ref match).
+  assert.strictEqual(validatePublicSupabaseConfig({ supabaseUrl: url, supabaseAnonKey: 'sb_publishable_abcdefghijklmnopqrstuv' }).ok, true);
+  assert.strictEqual(validatePublicSupabaseConfig({ supabaseUrl: url, supabaseAnonKey: anonJwt }).ok, true);
+  // Invalid: secret key, service_role JWT, random string, dusre project
+  // ki anon key, non-Supabase host, service-role ke barabar value.
+  for (const bad of [
+    { supabaseUrl: url, supabaseAnonKey: 'sb_secret_abcdefghijklmnopqrstuv' },
+    { supabaseUrl: url, supabaseAnonKey: serviceJwt },
+    { supabaseUrl: url, supabaseAnonKey: 'anon-publishable' },
+    { supabaseUrl: url, supabaseAnonKey: jwt({ iss: 'supabase', ref: 'zzzzzzzzzzzzzzzzzzzz', role: 'anon' }) },
+    { supabaseUrl: 'https://evil.example.com', supabaseAnonKey: anonJwt },
+    { supabaseUrl: 'http://' + ref + '.supabase.co', supabaseAnonKey: anonJwt },
+    { supabaseUrl: url, supabaseAnonKey: 'sb_publishable_abcdefghijklmnopqrstuv', supabaseServiceRoleKey: 'sb_publishable_abcdefghijklmnopqrstuv' },
+  ]) assert.strictEqual(validatePublicSupabaseConfig(bad).ok, false, JSON.stringify(bad.supabaseUrl));
+  // Route level: galat key present -> 503, key response me kahin nahi.
+  const badCfg = { ...config, supabaseUrl: url, supabaseAnonKey: serviceJwt, supabaseServiceRoleKey: 'SERVICE-SECRET' };
+  const pc = await setup(badCfg).call('GET', '/api/public-config', { user: null });
+  assert.strictEqual(pc.status, 503);
+  assert.strictEqual(pc.json.authConfigured, false);
+  assert.ok(!JSON.stringify(pc.json).includes(serviceJwt));
+  assert.ok(!JSON.stringify(pc.json).includes('SERVICE-SECRET'));
+  // Config absent (local dev) -> 200, authConfigured false.
+  const none = await setup().call('GET', '/api/public-config', { user: null });
+  assert.strictEqual(none.status, 200);
+  assert.strictEqual(none.json.authConfigured, false);
+  // Production assert: galat anon key deploy par hi fail.
+  const prod = loadConfig({ VERCEL: '1', SUPABASE_URL: url, SUPABASE_ANON_KEY: serviceJwt,
+    SUPABASE_SERVICE_ROLE_KEY: 'SERVICE-SECRET', ENCRYPTION_KEY: KEY });
+  assert.throws(() => assertProductionConfig(prod), /SUPABASE_ANON_KEY/);
+  const prodOk = loadConfig({ VERCEL: '1', SUPABASE_URL: url, SUPABASE_ANON_KEY: anonJwt,
+    SUPABASE_SERVICE_ROLE_KEY: 'SERVICE-SECRET', ENCRYPTION_KEY: KEY });
+  assert.doesNotThrow(() => assertProductionConfig(prodOk));
 });
