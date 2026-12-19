@@ -1158,8 +1158,8 @@ async function scheduleIndependentAsr() {
       updateSyncDiag(); return;
     }
     const ev = LCVIndependentAsr.buildIndependentEvidence({
-      lyricWords: words, result, musicSync: window.LCVMusicSync });
-    if (!ev) { S.independentAsrStatus = '🎙️ Independent ASR: words mile par lyrics se match evidence nahi bana'; updateSyncDiag(); return; }
+      lyricWords: words, result, clipLen: S.len, musicSync: window.LCVMusicSync });
+    if (!ev) { S.independentAsrStatus = '🎙️ Independent ASR: ' + result.label + ' se ' + (result.words||[]).length + ' words mile par lyrics tokens se match evidence nahi bana (script/clip check karo)'; updateSyncDiag(); return; }
     // local approximate alignment rakho; independent timed words hon toh unka anchor alignment
     if (S.asrEvidence && S.asrEvidence.forcedAlignment && !result.timedWords)
       ev.forcedAlignment = S.asrEvidence.forcedAlignment;
@@ -4469,7 +4469,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '109', signature: autoJudgeSignature(),
+    appVersion: '110', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5767,7 +5767,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '109';
+  var APP_VERSION = '110';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

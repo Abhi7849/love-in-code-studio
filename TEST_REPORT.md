@@ -1,3 +1,7 @@
+# Test Report — v110 (local)
+
+`tools/v110_check.js` 15/15 PASS (version/keys, Kesariya Roman-vs-Devanagari match ≥90%, transliteration tokens, Tum Hi Ho Devanagari, Roman spelling variants fuzzy, snake/multiword flatten, clip words filter, zero-match honest evidence, empty null, independent Kesariya evidence, forced missing UNVERIFIED cap89, Groq/Gemini script hint lyrics-free, app clipLen/status). Existing: v109 20/20, v108 17/17, v107 19/19, v106 21/21, v105 41/41, v104 20/20, music_sync 46/46. Syntax changed files pass. Unverified: live v110, asal Groq/Gemini run Kesariya clip par (publish ke baad browser me), heard sync, forced alignment.
+
 # Test Report — v109 (local)
 
 `tools/v109_check.js` 20/20 PASS (version/wiring, keys read-only, provider detect/status, no-key + OpenRouter-only blocked, WAV encode, Groq/Gemini request builders key-header-only, parsers timed/untimed honest, MOCK transport labelled + mock evidence independent nahi, independent evidence shape, forced-alignment missing par UNVERIFIED cap89, Groq→Gemini fallback mock, error redact). Existing: v108 17/17, v107 19/19, v106 21/21, v105 41/41, v104 20/20, music_sync 46/46. Unverified: live v109, asal Groq/Gemini provider run browser me (saved key par hi chalega), heard sync, forced alignment provider blocked. Web research search fail hua tha — endpoint existing provider pattern + known OpenAI-compatible Groq transcription par hai, asal run se hi confirm hoga.

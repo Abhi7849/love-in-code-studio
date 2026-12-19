@@ -1,1 +1,1 @@
-{"version": "109", "note": "v109 independent ASR adapter: saved Groq key par dedicated Whisper transcription, Gemini key par multimodal transcription, OpenRouter dedicated ASR blocked honest; mock labelled independent nahi, forced alignment abhi bhi nahi, keys preserve"}
+{"version": "110", "note": "v110 independent ASR match fix: Devanagari->Roman transliteration + spelling fold + fuzzy token match, clip words filter, zero-match par bhi honest evidence (match 0%), script hint prompt (lyrics prompt me nahi), keys preserve, forced alignment abhi bhi nahi"}

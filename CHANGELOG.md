@@ -1,5 +1,11 @@
 # Changelog
 
+## v110 — Independent ASR match evidence fix (local, publish baaki)
+- Live Kesariya bug: lyrics Roman Hindi, Groq/Gemini ASR Devanagari — exact token match 0, evidence null ("words mile par match evidence nahi bana").
+- `music-sync.js`: Devanagari→Roman transliteration (nukta/virama/matra/anusvara), spelling fold (aa/a, ee/i, oo/u, ph/f, q/k, v/w, doubled), fuzzy token equality, snake_case/multi-word flatten, clip ke bahar ke lyric words filter. Zero-match par bhi honest evidence (match 0%), null sirf empty tokens par.
+- `independent-asr.js`: Groq prompt + Gemini instruction me sirf script hint (Hindi/Urdu Roman letters) — lyrics prompt me kabhi nahi, independence safe. App status me provider + heard word count.
+- Keys preserve, forced alignment abhi bhi nahi — status UNVERIFIED cap 89 hi rahega jab tak woh na ho, fake VERIFIED nahi.
+
 ## v109 — Independent ASR free provider adapter (local, publish baaki)
 - Naya `independent-asr.js`: saved Groq key par dedicated Whisper transcription (`whisper-large-v3-turbo`, verbose_json + word timestamps), saved Gemini key par multimodal audio transcription (text evidence, word timestamps ka daava nahi), OpenRouter dedicated ASR adapter nahi — honest blocked, chat model ko ASR nahi mana.
 - Keys browser localStorage se read-only (adapter storage chhuta hi nahi, delete kabhi nahi); key sirf usi provider ko, result/error me redact. Key nahi toh `blocked-no-key`, fake result nahi. Mock transport hamesha `mock:true` labelled — independent evidence count nahi hota.

@@ -1,5 +1,5 @@
 /* ============================================================
-   MUSIC SYNC & SONG VERIFICATION ENGINE (v108)
+   MUSIC SYNC & SONG VERIFICATION ENGINE (v110)
    Song identity verify + per-track calibration + diagnostics.
    Pure logic: browser (window.LCVMusicSync) + Node tests.
    HONESTY: line-level LRC timing word-level nahi hoti; audio
@@ -407,39 +407,117 @@
      alignment forced alignment NAHI hai (approximate label).
      Lyrics khud Whisper se bane hon toh self-check hai, independent
      bilkul nahi. VERIFIED isse akela kabhi nahi milega. */
+
+  /* v110 ASR match normalization: lyrics Roman Hindi me hote hain,
+     Groq/Gemini aksar Devanagari deta hai — exact token match 0 ho
+     jata tha aur evidence banta hi nahi tha (live Kesariya).
+     Devanagari -> Roman transliteration + spelling fold (aa/a,
+     ee/i, oo/u, ph/f, q/k, v/w, doubled letters) + fuzzy token
+     equality. Ye sirf match comparison ke liye hai, lyrics text
+     kabhi badla nahi jata. */
+  var DEVA_VOWEL={'अ':'a','आ':'aa','इ':'i','ई':'ee','उ':'u','ऊ':'oo','ऋ':'ri','ए':'e','ऐ':'ai','ओ':'o','औ':'au','ऑ':'o','ऍ':'e'};
+  var DEVA_MATRA={'ा':'aa','ि':'i','ी':'ee','ु':'u','ू':'oo','ृ':'ri','े':'e','ै':'ai','ो':'o','ौ':'au','ॉ':'o','ॅ':'e'};
+  var DEVA_CONS={'क':'k','ख':'kh','ग':'g','घ':'gh','ङ':'ng','च':'ch','छ':'chh','ज':'j','झ':'jh','ञ':'ny','ट':'t','ठ':'th','ड':'d','ढ':'dh','ण':'n','त':'t','थ':'th','द':'d','ध':'dh','न':'n','प':'p','फ':'f','ब':'b','भ':'bh','म':'m','य':'y','र':'r','ल':'l','व':'v','श':'sh','ष':'sh','स':'s','ह':'h','ळ':'l'};
+  var DEVA_NUKTA={'क':'q','ख':'kh','ग':'g','ज':'z','ड':'r','ढ':'rh','फ':'f'};
+  function devanagariToRoman(text){
+    var chars=Array.from(String(text||'')), out='';
+    for(var i=0;i<chars.length;i++){
+      var c=chars[i];
+      if(DEVA_VOWEL[c]){out+=DEVA_VOWEL[c];continue;}
+      if(DEVA_CONS[c]){
+        var base=DEVA_CONS[c];
+        if(chars[i+1]==='\u093c'&&DEVA_NUKTA[c]){base=DEVA_NUKTA[c];i++;}
+        var next=chars[i+1];
+        if(next==='\u094d'){out+=base;i++;} // virama: inherent a nahi
+        else if(DEVA_MATRA[next]){out+=base+DEVA_MATRA[next];i++;}
+        else out+=base+'a';
+        continue;
+      }
+      if(c==='\u0902'||c==='\u0901'){ // anusvara/chandrabindu: agla consonant dekho
+        var nx=chars[i+1];
+        out+=(nx==='क'||nx==='ख'||nx==='ग'||nx==='घ')?'n':(nx==='प'||nx==='फ'||nx==='ब'||nx==='भ'||nx==='म')?'m':'n';
+        continue;
+      }
+      if(c==='\u0903'){out+='h';continue;}
+      if(c==='\u093c'||c==='\u094d'||DEVA_MATRA[c])continue;
+      out+=c;
+    }
+    return out;
+  }
+  function foldRoman(w){
+    return String(w||'').toLowerCase()
+      .replace(/ph/g,'f').replace(/q/g,'k').replace(/w/g,'v')
+      .replace(/aa+/g,'a').replace(/ee+/g,'i').replace(/oo+/g,'u')
+      .replace(/([bcdfghjklmnpqrstvxyz])\1+/g,'$1')
+      .replace(/h(?=[bcdfgjklmnpqrstvxyz])/g,'')
+      .replace(/(.{2,})a$/,'$1');
+  }
+  function canonTokens(text){
+    var t=devanagariToRoman(String(text||''));
+    return norm(t).split(' ').filter(Boolean).map(foldRoman).filter(Boolean);
+  }
+  function editDist(a,b){
+    var dp=[];for(var i=0;i<=a.length;i++){dp.push([i]);}
+    for(var j=1;j<=b.length;j++)dp[0][j]=j;
+    for(i=1;i<=a.length;i++)for(j=1;j<=b.length;j++)
+      dp[i][j]=Math.min(dp[i-1][j]+1,dp[i][j-1]+1,dp[i-1][j-1]+(a[i-1]===b[j-1]?0:1));
+    return dp[a.length][b.length];
+  }
+  function tokenEq(a,b){
+    if(a===b)return true;
+    if(a.length<3||b.length<3)return false;
+    if(a.indexOf(b)===0||b.indexOf(a)===0)return Math.min(a.length,b.length)>=3;
+    var d=editDist(a,b);
+    return d<=1&&Math.max(a.length,b.length)>=4||d<=2&&Math.max(a.length,b.length)>=7;
+  }
   function buildAsrEvidence(input) {
     input = input || {};
-    var lyr = (input.lyricWords || []).map(function(w){return norm(w.w||w.text||w);}).filter(Boolean);
-    var heard = (input.asrWords || []).filter(function(w){return norm(w.w||w.text||w);});
-    var heardTok = heard.map(function(w){return norm(w.w||w.text||w);});
-    if (!lyr.length || !heardTok.length) return null;
-    // LCS sequence match (order-sensitive, repeated chorus safe)
+    // Clip words: sirf clip ke andar wale lyric words (clipLen mile toh),
+    // multi-word/snake_case token flatten — ASR ek-ek word deta hai.
+    var clipLen=+input.clipLen||0;
+    var lyr=[], lyrTimes=[];
+    (input.lyricWords||[]).forEach(function(w){
+      var st=w&&(w.start!=null?w.start:w.t);
+      if(clipLen>0&&st!=null&&isFinite(st)&&(st<-0.5||st>clipLen+0.5))return;
+      canonTokens(w&&(w.w||w.text)||w).forEach(function(tok){
+        lyr.push(tok);lyrTimes.push(st!=null&&isFinite(st)?+st:null);});
+    });
+    var heard=[], heardTimes=[];
+    (input.asrWords||[]).forEach(function(w){
+      var st=w&&(w.start!=null?w.start:w.t);
+      if(clipLen>0&&st!=null&&isFinite(st)&&st>clipLen+2)return;
+      canonTokens(w&&(w.w||w.text)||w).forEach(function(tok){
+        heard.push(tok);heardTimes.push(st!=null&&isFinite(st)?+st:null);});
+    });
+    if (!lyr.length || !heard.length) return null;
+    var heardTok=heard;
+    // LCS sequence match (order-sensitive, repeated chorus safe),
+    // token equality transliteration/fold/fuzzy par (v110).
     var n=lyr.length,m=heardTok.length,dp=[];
     for(var i=0;i<=n;i++){dp.push(new Array(m+1).fill(0));}
     for(i=n-1;i>=0;i--)for(var j=m-1;j>=0;j--)
-      dp[i][j]=lyr[i]===heardTok[j]?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
+      dp[i][j]=tokenEq(lyr[i],heardTok[j])?dp[i+1][j+1]+1:Math.max(dp[i+1][j],dp[i][j+1]);
     var matched=dp[0][0];
     var matchRatio=matched/Math.max(1,Math.min(n,m));
     var coverage=matched/Math.max(1,n);
-    // anchor timing deltas: matched pairs walk
     var deltas=[],a=0,b=0;
-    var lyrW=input.lyricWords||[];
     while(a<n&&b<m){
-      if(lyr[a]===heardTok[b]){
-        var lt=lyrW[a]&&(lyrW[a].start!=null?lyrW[a].start:lyrW[a].t);
-        var ht=heard[b]&&(heard[b].start!=null?heard[b].start:heard[b].t);
-        if(lt!=null&&ht!=null&&isFinite(lt)&&isFinite(ht))deltas.push(Math.abs(lt-ht));
+      if(tokenEq(lyr[a],heardTok[b])){
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null)deltas.push(Math.abs(lyrTimes[a]-heardTimes[b]));
         a++;b++;
       } else if(dp[a+1][b]>=dp[a][b+1])a++; else b++;
     }
     deltas.sort(function(x,y){return x-y;});
     var median=deltas.length?deltas[Math.floor(deltas.length/2)]:null;
     var selfCheck=!!input.lyricsFromAsr;
+    // Zero match par bhi evidence banta hai (match 0% honest) —
+    // pehle null hokar "evidence nahi bana" dikhta tha (v110 fix).
     return {
       asr:{performed:true,independent:false,selfCheck:selfCheck,
         provider:'whisper-chain-local',model:input.model||'whisper',
         matchRatio:round3(matchRatio),coverage:round3(coverage),
         matched:matched,lyricWords:n,heardWords:m,
+        normalization:'devanagari-roman+fold+fuzzy',
         note:selfCheck?'lyrics khud Whisper se bane — self-check, independent nahi'
           :'Whisper ne audio suna, lyrics dusre source se — ASR evidence hai par dusra independent ASR provider nahi'},
       forcedAlignment:{performed:false,approximate:true,
@@ -450,7 +528,6 @@
         medianAnchorDeltaSec:median==null?null:round3(median),anchors:deltas.length}
     };
   }
-
   function validateLyricsAudio(input) {
     input = input || {};
     var words = input.words || [], identity = input.identity || null;
@@ -601,7 +678,7 @@
         ' — evidence missing ho toh UNVERIFIED, fake VERIFIED nahi'};
   }
 
-  var api = { validateLyricsAudio: validateLyricsAudio, buildAsrEvidence: buildAsrEvidence, norm: norm, cleanTitle: cleanTitle, versionOf: versionOf,
+  var api = { validateLyricsAudio: validateLyricsAudio, buildAsrEvidence: buildAsrEvidence, devanagariToRoman: devanagariToRoman, canonTokens: canonTokens, norm: norm, cleanTitle: cleanTitle, versionOf: versionOf,
     languageGuess: languageGuess, titleScore: titleScore, artistScore: artistScore,
     identityKey: identityKey, verifyIdentity: verifyIdentity,
     clampOffset: clampOffset, parseOffsetStore: parseOffsetStore,

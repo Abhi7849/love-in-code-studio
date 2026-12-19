@@ -1,5 +1,5 @@
 /* ============================================================
-   INDEPENDENT ASR ADAPTER (v109)
+   INDEPENDENT ASR ADAPTER (v110)
    Dusra ASR provider — local Xenova Whisper se alag run.
    - Groq: dedicated Whisper transcription endpoint (saved Groq key),
      verbose_json + word timestamps maangta hai.
@@ -115,6 +115,9 @@
     fd.append('timestamp_granularities[]', 'word');
     fd.append('timestamp_granularities[]', 'segment');
     if (opts.language) fd.append('language', opts.language);
+    // Script hint sirf (lyrics kabhi prompt me nahi — independence safe):
+    // Roman Hindi lyrics se match ke liye Roman output madad karta hai.
+    fd.append('prompt', 'Song lyrics transcription. Hindi or Urdu words in Roman letters.');
     fd.append('temperature', '0');
     return { url: PROVIDERS.groq.endpoint,
       init: { method: 'POST', headers: { Authorization: 'Bearer ' + key }, body: fd } };
@@ -128,6 +131,7 @@
         body: JSON.stringify({ contents: [{ role: 'user', parts: [
           { text: 'Transcribe only the sung/spoken words in this audio clip, in order, exactly as heard. ' +
             'Return plain text only — no timestamps, no explanation, no invented lyrics. ' +
+            'Write Hindi or Urdu words in Roman letters. ' +
             'If no words are audible, return empty text.' },
           { inline_data: { mime_type: 'audio/wav', data: base64(wavBytes) } }
         ] }], generationConfig: { temperature: 0 } }) } };
@@ -246,7 +250,7 @@
       (root.LCVMusicSync || null);
     if (!result || !result.ok || !ms || !ms.buildAsrEvidence) return null;
     var ev = ms.buildAsrEvidence({ lyricWords: input.lyricWords || [],
-      asrWords: result.words || [], lyricsFromAsr: false,
+      asrWords: result.words || [], lyricsFromAsr: false, clipLen: input.clipLen || 0,
       model: (result.provider || '') + '/' + (result.model || '') });
     if (!ev) return null;
     var independent = !!(result.independent && !result.mock && !result.fake &&
