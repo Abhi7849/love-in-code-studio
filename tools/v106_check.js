@@ -5,8 +5,8 @@ const index=fs.readFileSync('index.html','utf8'),sw=fs.readFileSync('sw.js','utf
  app=fs.readFileSync('app.js','utf8'),client=fs.readFileSync('backend-client.js','utf8'),
  judge=fs.readFileSync('quality-judge.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8'));
 const B=require('../backend-client.js'),R=require('../recovery.js'),F=require('../final-validate.js');
-t('version 106',ver.version==='115'&&app.includes("APP_VERSION = '115'"));
-t('scripts+sw wired',index.includes('recovery.js?v=115')&&index.includes('final-validate.js?v=115')&&sw.includes('recovery.js?v=115'));
+t('version 106',ver.version==='116'&&app.includes("APP_VERSION = '116'"));
+t('scripts+sw wired',index.includes('recovery.js?v=116')&&index.includes('final-validate.js?v=116')&&sw.includes('recovery.js?v=116'));
 t('auth UI Advanced only',index.indexOf('id="backendemail"')>index.indexOf('id="advancedbox"')||index.includes('id="backendsignin"'));
 t('keys never touched',!client.includes("lcv_api_keys_v1')")&&!app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('no service secret frontend',!/SERVICE_ROLE|service_role/.test(client+index));
@@ -29,17 +29,17 @@ t('judge fv+recovery gate',judge.includes('finalValidation')&&judge.includes('re
 function mem(){const m={};return{getItem:k=>m[k]??null,setItem:(k,v)=>m[k]=String(v),removeItem:k=>delete m[k]};}
 (async()=>{
   const local=mem(),session=mem();
-  const r=await B.crud.createProject({title:'x'},{storage:local});
+  const r=await B.crud.createProject({title:'x'},{storage:local,opId:'v106-op'});
   // getSession uses session storage via opts.storage too — empty => queued
   t('unauth write queued honest',r.ok===false&&r.queued===true&&B.queueRead({storage:local}).length===1);
-  const r2=await B.crud.createProject({title:'x'},{storage:local});
+  const r2=await B.crud.createProject({title:'x'},{storage:local,opId:'v106-op'}); // v116: dedupe explicit opId par
   t('queue dedupe',B.queueRead({storage:local}).length===1);
-  const sess=B.parseAuthCallback('#access_token=tok123&expires_in=3600',{storage:session});
+  const sess=B.parseAuthCallback('#access_token=tok123&expires_in=3600',{storage:session,allowUnsolicited:true}); // v116 fixation guard, test opt-in
   t('callback session parsed',!!sess&&B.getSession({storage:session}).accessToken==='tok123');
   let seen=null;
   const fetchFn=async(url,req)=>{seen={url,req};return{ok:true,status:201,json:async()=>({id:'p1'})};};
   // session+queue same storage object for test simplicity
-  const local2=mem();B.parseAuthCallback('#access_token=tok123&expires_in=3600',{storage:local2});
+  const local2=mem();B.parseAuthCallback('#access_token=tok123&expires_in=3600',{storage:local2,allowUnsolicited:true});
   const cr=await B.crud.createProject({title:'Kesariya'},{storage:local2,fetchFn});
   t('crud bearer sent',cr.ok&&seen.url.endsWith('/api/projects')&&seen.req.headers.Authorization==='Bearer tok123');
   const cfgFetch=async()=>({ok:true,status:200,json:async()=>({supabaseUrl:'https://x.supabase.co',supabaseAnonKey:'anon',authConfigured:true})});

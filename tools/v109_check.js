@@ -7,9 +7,9 @@ const M = require('../music-sync.js');
 const app = fs.readFileSync('app.js', 'utf8'), index = fs.readFileSync('index.html', 'utf8'),
   sw = fs.readFileSync('sw.js', 'utf8'), ver = JSON.parse(fs.readFileSync('version.json', 'utf8')),
   adapter = fs.readFileSync('independent-asr.js', 'utf8');
-t('version 114', ver.version === '115' && app.includes("APP_VERSION = '115'") &&
-  index.includes('app.js?v=115') && sw.includes('cache-v115') && !index.includes('?v=113'));
-t('script+sw wired', index.includes('independent-asr.js?v=115') && sw.includes("'independent-asr.js?v=115'"));
+t('version 114', ver.version === '116' && app.includes("APP_VERSION = '116'") &&
+  index.includes('app.js?v=116') && sw.includes('cache-v116') && !index.includes('?v=113'));
+t('script+sw wired', index.includes('independent-asr.js?v=116') && sw.includes("'independent-asr.js?v=116'"));
 t('keys preserve read-only', app.includes('lcv_api_keys_v1') &&
   !/localStorage\.(getItem|setItem|removeItem|clear)/.test(adapter) && !app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('app wires independent clip-guarded', app.includes('scheduleIndependentAsr') &&

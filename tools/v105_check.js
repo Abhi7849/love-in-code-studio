@@ -12,8 +12,8 @@ const read = f => fs.readFileSync(path.join(root, f), 'utf8');
 const app = read('app.js'), index = read('index.html'), sw = read('sw.js');
 const ver = JSON.parse(read('version.json'));
 
-t('version 105 assets', +ver.version >= 105 && app.includes("APP_VERSION = '115'") &&
-  sw.includes('cache-v115') && index.includes('app.js?v=115') && !index.includes('?v=104'));
+t('version 105 assets', +ver.version >= 105 && app.includes("APP_VERSION = '116'") &&
+  sw.includes('cache-v116') && index.includes('app.js?v=116') && !index.includes('?v=104'));
 t('keys storage preserved, no delete', app.includes('lcv_api_keys_v1') &&
   !app.includes("localStorageRemove('lcv_api_keys_v1')"));
 t('bubble/desktop defaults in index', /id="bubbleemoji"[^>]*>/.test(index) || index.includes('bubble'));
@@ -169,7 +169,7 @@ t('configured provider unverified not fake-verified',
   AE.capabilityMatrix({ 'acoustid-or-equivalent': { endpoint: 'https://example.invalid' } })
     .find(c => c.id === 'fingerprint').status === 'configured-unverified');
 t('audio UI wiring advanced only', index.includes('id="audiocapability"') &&
-  index.includes('audio-engine.js?v=115') && sw.includes("'audio-engine.js?v=115'"));
+  index.includes('audio-engine.js?v=116') && sw.includes("'audio-engine.js?v=116'"));
 
 AE.createProviderAdapter('acoustid-or-equivalent', {}).run({}).then(x => {
   t('provider adapter honest blocked', x.ok === false && x.status === 'blocked-provider' && x.fake === false);
