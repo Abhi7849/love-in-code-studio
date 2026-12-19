@@ -921,3 +921,63 @@ img,canvas,video{max-width:100%}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{animation-duration:.01ms!important;transition-duration:.01ms!important;scroll-behavior:auto!important}
 }
+
+/* ===== v115 mobile/responsive asal sudhaar =====
+   Root gaps (v107 ke baad bhi): kuch controls class-specificity se
+   44px se chhote reh gaye the (music-sync/judge/transport/toggle/
+   popup/lang/icon), textarea 14.5px se iOS focus-zoom hota tha,
+   range thumb 18px + trim handle 12px ungli se pakadna mushkil,
+   safe-area left/right padding nahi thi, 9:16 preview poori width
+   par viewport se lamba ho jaata tha. Desktop bilkul waisa hi —
+   sab kuch sirf chhoti screen media ke andar hai. */
+@media(max-width:640px){
+  /* touch target: specificity jeetne wale selector saaf likhe hain */
+  .music-sync-box .btn,.lyrics-toggle,.agent-popup-close,.agent-use-btn,
+  #judgereport .judge-actions .btn,.judge-auto-fix,.transport #play,
+  .tap-actions .btn,.lang button,summary{min-height:44px}
+  .icon-btn{width:44px;height:44px}
+  .lang button{padding:0 12px}
+  summary{display:flex;align-items:center}
+  /* iOS Safari 16px se chhote input par auto-zoom karta hai */
+  input,select,textarea{font-size:16px}
+  /* range: ungli-bhar height + bada thumb */
+  input[type=range]{height:44px}
+  input[type=range]::-webkit-slider-thumb{width:26px;height:26px;margin-top:-10px}
+  input[type=range]::-moz-range-thumb{width:20px;height:20px}
+  /* timeline trim handle pakadne layak, label jagah kam */
+  .edtrim{width:26px}
+  .edtimeline{padding-left:54px}.edruler{left:54px}.edplayhead{margin-left:54px}
+  .edtrim-left{left:48px}.edtrack-label{left:-48px;width:42px;font-size:9.5px}
+  /* notch/rounded-corner safe-area dono taraf */
+  .app{padding-left:calc(14px + env(safe-area-inset-left));
+    padding-right:calc(14px + env(safe-area-inset-right))}
+  .topbar-in{padding-left:calc(14px + env(safe-area-inset-left));
+    padding-right:calc(14px + env(safe-area-inset-right));gap:8px}
+  .top-actions{gap:6px;min-width:0}
+  /* lambe button text wrap, flex bachche overflow na karein */
+  .btn{white-space:normal;overflow-wrap:anywhere;text-align:center}
+  .row>*{min-width:0}
+  .check input{width:22px;height:22px}
+  /* 9:16 phone preview viewport height me fit (desktop 16:9 waisa hi) */
+  .phone:not(.desktop){width:min(100%,calc((100dvh - 150px)*9/16));margin:0 auto}
+  #outv{width:min(100%,calc((100dvh - 150px)*9/16))}
+  /* toast poori width, controls ke upar saaf */
+  #toast{left:10px;right:10px;max-width:none}
+  .hero.hero-simple{padding:16px 14px 12px}
+  .card{padding:14px}
+}
+@media(max-width:380px){
+  .brand-name{display:none} /* version + AI status + lang ko jagah */
+  .cards3d{grid-template-columns:repeat(2,minmax(0,1fr));gap:7px}
+  .card3d{min-height:58px;padding:10px}
+  .templates-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  #judgereport{padding:12px}
+}
+/* landscape phone: hero compact, preview height-fit, scroll kam */
+@media(max-height:500px) and (max-width:900px){
+  .hero.hero-simple{padding:10px 14px}
+  .logo3d{font-size:26px!important}
+  .cards3d{display:none}
+  #cipherorb{width:52px;height:52px}.orb-core{inset:9px}
+  .phone:not(.desktop){width:min(100%,calc((100dvh - 90px)*9/16))}
+}

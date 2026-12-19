@@ -201,3 +201,25 @@ asal gaane par beat score (91.9 wala case), mobile, heard sync.
 
 ## v114
 - tools/v114_check.js: Kesariya-like fixture (3 strong lines + 1 partial) confidence 89 (was flat 84), status honestly UNVERIFIED cap 89, verifiedShare 0.719; full-evidence fixture VERIFIED cap 100; no-windows/mock/weak-ASR not verified.
+
+## v115 — mobile + Judge safe auto-fix (local)
+- `tools/v115_check.js` **37/37 PASS**: version/assets/SW 115, keys
+  preserve, bubble Off, desktop untouched, mobile touch-44
+  specificity/iOS-16px/range-thumb/trim/safe-area/preview-fit/
+  landscape/wrap CSS, measured gain (peak 1.0→×0.89, heavy clip
+  →×0.80, quiet RMS + peak ceiling, no-measure conservative),
+  repair priority/conflict/supersede/dedupe/safe-first, judge()
+  asal clipping/quiet problem me measure + improvement factor,
+  app measured-apply/worse-rollback/phase-guard/manual wiring.
+- Existing: v114 14/14, v113 24/24, v112 33/33, v111 14/14,
+  v110 15/15, v109 20/20, v108 17/17, v107 19/19, v106 21/21,
+  v105 41/41, v104 20/20, music_sync 46/46, filters, trending,
+  spelling PASS. Syntax pass, local serve 200 (index/version/css/
+  judge/app), CSS braces balanced.
+- Purane obsolete-version suites waise hi fail (v115 se nahi):
+  quality_judge 31/36 (v103 assertions), consolidation 31/32
+  (badge v102), editor_design 42/45 (v99 + purana timeout-total),
+  audio_load (version77 assertion).
+- Unverified: live v115, asal mobile device layout/touch, asal
+  gaane par measured-gain repair ka score asar, heard sync,
+  final MP4 — publish ke baad browser/device me verify hoga.

@@ -4312,7 +4312,8 @@ function renderJudgeReport(r) {
     if (r.total < 92 && safe.length) {
       const b = document.createElement('button');
       b.type = 'button'; b.className = 'btn judge-auto-fix'; b.dataset.judgeAction = 'auto-improve';
-      b.textContent = '🔧 Safe auto-fix lagao (same gaana) — ' + safe[0].agent + ' → ' + safe[0].action;
+      b.textContent = '🔧 Safe auto-fix lagao (same gaana) — ' + safe[0].agent + ' → ' + safe[0].action +
+        (safe[0].gainFactor ? ' (gain ×' + safe[0].gainFactor + ', measured)' : '');
       card.appendChild(b);
       const note = document.createElement('p'); note.className = 'judge-honest';
       note.textContent = 'Fix ke baad Judge dobara check karega; original project safe, gaana nahi badlega. Limit 3 repair.';
@@ -4400,14 +4401,18 @@ function judgeAutoRepair(report) {
   if (!plan.length) return null;
   const step = plan[0];
   S.judgeRepairAttempts = (S.judgeRepairAttempts || 0) + 1;
+  // v115: entry me phase + gainBefore — score bigda toh rollback hoga,
+  // aur pre/post-export score aapas me compare nahi honge.
   const entry = { attempt: S.judgeRepairAttempts, agent: step.agent, action: step.action,
-    before: report.total, after: null, failed: false, at: new Date().toISOString() };
+    before: report.total, after: null, failed: false, phase: report.phase || 'pre-export',
+    gainBefore: S.judgeGainFactor || 1, gainFactor: step.gainFactor || null,
+    at: new Date().toISOString() };
   S.judgeRepairHistory = (S.judgeRepairHistory || []).concat([entry]);
   if (step.action === 'gain-down') {
-    const peak = report.problems.find((p) => p.category === 'audio');
-    S.judgeGainFactor = Math.max(0.3, (S.judgeGainFactor || 1) * 0.72);
+    // v115 measured factor (peak/clipRatio se), fixed 0.72 andaza band
+    S.judgeGainFactor = Math.max(0.3, (S.judgeGainFactor || 1) * (step.gainFactor || 0.8));
   } else if (step.action === 'gain-up') {
-    S.judgeGainFactor = Math.min(1.6, (S.judgeGainFactor || 1) * 1.25);
+    S.judgeGainFactor = Math.min(1.8, (S.judgeGainFactor || 1) * (step.gainFactor || 1.2));
   } else if (step.action === 'rebuild') { try { rebuild(); } catch (e) {} }
   else if (step.action === 'lyrics-refetch') { refetchSameSongLyrics(); }
   // reexport: kuch badalna nahi, dobara render hi repair hai
@@ -4422,7 +4427,19 @@ function judgeRepairNote(report) {
   const h = S.judgeRepairHistory || [];
   if (h.length && report && report.total != null) {
     const last = h[h.length - 1];
-    if (last.after == null) { last.after = report.total; last.failed = report.total <= last.before; }
+    // v115 phase guard: post-export repair ka result pre-export
+    // projected score se judge nahi hoga (galat failed/rollback band).
+    if (last.after == null && (last.phase || 'pre-export') === (report.phase || 'pre-export')) {
+      last.after = report.total; last.failed = report.total <= last.before;
+      // v115 worse-score rollback: fix se score gira toh gain wapas
+      // purana — bigda fix agle repair me compound nahi hoga.
+      // Barabar score par gain rakha (clipping fix cap ke peeche chhupa
+      // ho sakta hai, rollback se clipping wapas aayegi).
+      if (report.total < last.before && last.gainBefore != null &&
+          (last.action === 'gain-down' || last.action === 'gain-up')) {
+        S.judgeGainFactor = last.gainBefore; last.rolledBack = true;
+      }
+    }
   }
 }
 let autoJudgeTimer = null;
@@ -4511,7 +4528,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '114', signature: autoJudgeSignature(),
+    appVersion: '115', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -4614,8 +4631,17 @@ if ($('judgereport')) $('judgereport').addEventListener('click', async (e) => {
     } finally { btn.disabled = false; }
     return;
   }
-  if (action === 'gain-down') { S.judgeGainFactor = Math.max(0.3, (S.judgeGainFactor || 1) * 0.75); toast('✅ Gain kam karke dobara export ho raha hai'); $('make').click(); return; }
-  if (action === 'gain-up') { S.judgeGainFactor = Math.min(2, (S.judgeGainFactor || 1) * 1.3); toast('✅ Gain badhakar dobara export ho raha hai'); $('make').click(); return; }
+  if (action === 'gain-down' || action === 'gain-up') {
+    // v115 manual approve bhi measured factor use karega (peak/RMS se),
+    // fixed 0.75/1.3 andaza nahi; measure na ho toh conservative.
+    const step = window.LCVQualityJudge && S.judgeReport
+      ? LCVQualityJudge.repairPlan(S.judgeReport).find((p) => p.action === action) : null;
+    const f = (step && step.gainFactor) || (action === 'gain-down' ? 0.8 : 1.2);
+    S.judgeGainFactor = action === 'gain-down'
+      ? Math.max(0.3, (S.judgeGainFactor || 1) * f)
+      : Math.min(1.8, (S.judgeGainFactor || 1) * f);
+    toast('✅ Gain ×' + f + ' karke dobara export ho raha hai (measured)'); $('make').click(); return;
+  }
   if (action === 'rebuild') { rebuild(); toast('✅ Rebuild karke dobara export ho raha hai'); if (S.project) $('make').click(); return; }
   if (action === 'reexport') { toast('✅ Dobara export ho raha hai'); $('make').click(); }
 });
@@ -5813,7 +5839,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '114';
+  var APP_VERSION = '115';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

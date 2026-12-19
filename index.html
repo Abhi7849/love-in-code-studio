@@ -16,11 +16,11 @@
 <meta name="apple-mobile-web-app-title" content="LoveCode">
 <link rel="apple-touch-icon" href="icon-180.png">
 <meta property="og:image" content="icon-512.png">
-<link rel="manifest" href="manifest.json?v=114">
-<link rel="icon" href="icon.svg?v=114" type="image/svg+xml">
-<link rel="stylesheet" href="studio.css?v=114">
-<link rel="preload" as="script" href="engine.js?v=114">
-<link rel="preload" as="script" href="app.js?v=114">
+<link rel="manifest" href="manifest.json?v=115">
+<link rel="icon" href="icon.svg?v=115" type="image/svg+xml">
+<link rel="stylesheet" href="studio.css?v=115">
+<link rel="preload" as="script" href="engine.js?v=115">
+<link rel="preload" as="script" href="app.js?v=115">
 </head>
 <body>
 <div class="bg-fx" aria-hidden="true"></div>
@@ -587,32 +587,32 @@
   document.documentElement.dataset.lcvApp=isOpen()?'open':'closed';
 })();
 </script>
-<script defer src="engine.js?v=114"></script>
-<script defer src="lcv-core.js?v=114"></script>
-<script defer src="roman.js?v=114"></script>
-<script defer src="synced.js?v=114"></script>
-<script defer src="mp4mux.js?v=114"></script>
-<script defer src="exporter.js?v=114"></script>
-<script defer src="mood.js?v=114"></script>
-<script defer src="trending.js?v=114"></script>
-<script defer src="filters.js?v=114"></script>
-<script defer src="quality-judge.js?v=114"></script>
-<script defer src="music-sync.js?v=114"></script>
-<script defer src="audio-engine.js?v=114"></script>
-<script defer src="emoji-pack.js?v=114"></script>
-<script defer src="recovery.js?v=114"></script>
-<script defer src="final-validate.js?v=114"></script>
-<script defer src="backend-client.js?v=114"></script>
-<script defer src="independent-asr.js?v=114"></script>
-<script defer src="app.js?v=114"></script>
-<script defer src="ui3d.js?v=114"></script>
+<script defer src="engine.js?v=115"></script>
+<script defer src="lcv-core.js?v=115"></script>
+<script defer src="roman.js?v=115"></script>
+<script defer src="synced.js?v=115"></script>
+<script defer src="mp4mux.js?v=115"></script>
+<script defer src="exporter.js?v=115"></script>
+<script defer src="mood.js?v=115"></script>
+<script defer src="trending.js?v=115"></script>
+<script defer src="filters.js?v=115"></script>
+<script defer src="quality-judge.js?v=115"></script>
+<script defer src="music-sync.js?v=115"></script>
+<script defer src="audio-engine.js?v=115"></script>
+<script defer src="emoji-pack.js?v=115"></script>
+<script defer src="recovery.js?v=115"></script>
+<script defer src="final-validate.js?v=115"></script>
+<script defer src="backend-client.js?v=115"></script>
+<script defer src="independent-asr.js?v=115"></script>
+<script defer src="app.js?v=115"></script>
+<script defer src="ui3d.js?v=115"></script>
 <script>
 /* v26 speed + v65 gate: agents/skills scripts sirf app OPEN hone par load
    honge. App band/background me khula ho toh kuch load/run nahi hoga. */
 (function(){var files=["agents-api.js", "cipher-core.js", "whisper-chain.js", "transcript.js", "bg-skills.js", "bg-engine.js", "keystore-fallback.js", "agenttask-fallback.js", "architecture.js"],started=false;
 function load(){if(started)return;
   if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(load);return;}
-  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=114';sc.async=false;document.body.appendChild(sc);});}
+  started=true;files.forEach(function(f){var sc=document.createElement('script');sc.src=f+'?v=115';sc.async=false;document.body.appendChild(sc);});}
 function idle(){if(window.__lcvAppGate&&!window.__lcvAppGate.isOpen()){window.__lcvAppGate.whenOpen(idle);return;}
   ('requestIdleCallback'in window)?requestIdleCallback(load,{timeout:2500}):setTimeout(load,900);}
 if(document.readyState==='complete')idle();else window.addEventListener('load',idle,{once:true});

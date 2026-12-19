@@ -41,9 +41,12 @@
   var RAW_LABELS = { lyrics: 'Lyrics timing (raw)', audio: 'Audio (raw)', visual: 'Visual quality',
     smoothness: 'Smoothness (raw)', text: 'Text accuracy (raw)', transitions: 'Transitions', export: 'Export integrity (raw)' };
 
-  function problem(cat, severity, at, what, fix, action) {
+  function problem(cat, severity, at, what, fix, action, measure) {
     return { category: cat, severity: severity, at: at == null ? null : round1(at),
       atLabel: at == null ? null : fmtT(at), what: what, fix: fix || '', action: action || null,
+      // v115: asal measured value (peak/rms/clipRatio) saath rakho taaki
+      // auto-fix andaza nahi, measurement se gain tay kare.
+      measure: measure || null,
       measured: true };
   }
   function catResult(key, score, inspected, evidence, problems, subjective) {
@@ -373,11 +376,13 @@
       score -= 5; probs.push(problem('audio', 'major', null, 'Audio duration ' + au.duration.toFixed(1) + 's, video ' + dur.toFixed(1) + 's — match nahi', 'Segment dobara select karke export karo', 'rebuild'));
     }
     if (au.rms < 0.004) { score -= 12; probs.push(problem('audio', 'critical', 0, 'Audio lagbhag khaamosh hai (RMS ' + au.rms.toFixed(4) + ')', 'Sahi gaana audio select karo', 'rebuild')); }
-    else if (au.rms < 0.02) { score -= 4; probs.push(problem('audio', 'minor', null, 'Audio bahut dheema hai', 'Export gain badhakar dobara banao (approval se)', 'gain-up')); }
+    else if (au.rms < 0.02) { score -= 4; probs.push(problem('audio', 'minor', null, 'Audio bahut dheema hai (RMS ' + au.rms.toFixed(4) + ')', 'Export gain badhakar dobara banao (approval se)', 'gain-up',
+      { rms: au.rms, peak: au.peak || 0 })); }
     if (au.peak >= 0.999 || au.clipRatio > 0.001) {
       score -= au.clipRatio > 0.01 ? 6 : 3;
       var at = au.clipRanges && au.clipRanges[0] ? au.clipRanges[0].from : null;
-      probs.push(problem('audio', 'major', at, 'Audio clipping/distortion ' + (at != null ? fmtT(at) + ' par' : '') + ' (peak ' + au.peak.toFixed(2) + ')', 'Gain kam karke dobara export karo (approval se)', 'gain-down'));
+      probs.push(problem('audio', 'major', at, 'Audio clipping/distortion ' + (at != null ? fmtT(at) + ' par' : '') + ' (peak ' + au.peak.toFixed(2) + ')', 'Gain kam karke dobara export karo (approval se)', 'gain-down',
+        { peak: au.peak || 0, clipRatio: au.clipRatio || 0, rms: au.rms || 0 }));
     }
     // beech me lambi khaamoshi = interruption (shuru/aakhir ki fade chhod kar)
     (au.silenceRanges || []).forEach(function (r) {
@@ -848,7 +853,7 @@
       }
     });
     return {
-      agent: 'CIPHER Quality Judge', version: '114', appVersion: input.appVersion || '114', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
+      agent: 'CIPHER Quality Judge', version: '115', appVersion: input.appVersion || '115', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: input.signature || null, stale: false,
       phase: input.phase || (input.exportInfo && input.exportInfo.blobSize ? 'post-export' : 'pre-export'),
       total: total, max: 100, categories: cats, problems: probs, fixes: fixes,
       ratings: { editing: editing.total, audioVideoSync: syncTotal, overall: total },
@@ -885,22 +890,66 @@
   var REPAIR_AGENTS = { lyrics: 'Lyrics Agent', audio: 'Music Agent', audioSync: 'Music Agent', beat: 'Music Agent',
     visual: 'Design Agent', effects: 'Best Editing', emoji: 'Best Editing', smoothness: 'Video Agent',
     text: 'Lyrics Agent', transitions: 'Best Editing', export: 'Video Agent', rendering: 'Video Agent' };
+  var SEV_RANK = { critical: 3, major: 2, minor: 1 };
+  // v115 measured gain: fixed 0.72/1.25 andaza band. gain-down peak ko
+  // 0.89 (zyada clipping par 0.80) tak laata hai; gain-up RMS ko ~0.06
+  // tak, par peak ceiling 0.89 se upar kabhi nahi — dheema gaana tez
+  // karte-karte clipping nahi banega. Measure na ho toh purana safe
+  // conservative factor, kabhi aggressive nahi.
+  function gainFactorFor(action, measure) {
+    var m = measure || {};
+    if (action === 'gain-down') {
+      var target = (m.clipRatio || 0) > 0.01 ? 0.80 : 0.89;
+      if (m.peak > 0) return Math.round(clamp(target / m.peak, 0.3, 0.95) * 1000) / 1000;
+      return 0.8;
+    }
+    if (action === 'gain-up') {
+      var f = m.rms > 0 ? clamp(0.06 / m.rms, 1.05, 1.8) : 1.2;
+      if (m.peak > 0) f = Math.min(f, 0.89 / m.peak);
+      return Math.round(clamp(f, 1, 1.8) * 1000) / 1000;
+    }
+    return null;
+  }
   function repairPlan(r) {
     if (!r || r.total == null || (r.total >= 92 && !(r.lyricsValidation && !r.lyricsValidation.verified))) return [];
-    var seen = {}, plan = [];
+    var byAction = {}, plan = [];
     (r.problems || []).forEach(function (p) {
       var action = p.action;
       if (!action || action === 'rerun') return;
-      if (seen[action]) return; seen[action] = 1;
-      plan.push({ action: action, category: p.category,
+      var prev = byAction[action];
+      // v115: ek hi action kai problem se aaye toh sabse badi severity
+      // wala rakho (pehle pehla/minor jeet jaata tha, priority galat).
+      if (prev && (SEV_RANK[prev.severity] || 0) >= (SEV_RANK[p.severity] || 0)) return;
+      byAction[action] = { action: action, category: p.category,
         agent: REPAIR_AGENTS[p.category] || 'Checker/Verify',
-        fix: p.fix, severity: p.severity,
-        safeAuto: ['gain-down', 'gain-up', 'rebuild', 'reexport', 'lyrics-refetch'].indexOf(action) >= 0 });
+        fix: p.fix, severity: p.severity, measure: p.measure || null,
+        gainFactor: gainFactorFor(action, p.measure),
+        safeAuto: ['gain-down', 'gain-up', 'rebuild', 'reexport', 'lyrics-refetch'].indexOf(action) >= 0 };
     });
+    plan = Object.keys(byAction).map(function (k) { return byAction[k]; });
+    // v115 conflict guard: gain-down + gain-up ek saath kabhi nahi
+    // (oscillation) — badi severity jeetegi, tie par clipping pehle.
+    var gd = byAction['gain-down'], gu = byAction['gain-up'];
+    if (gd && gu) {
+      var drop = (SEV_RANK[gu.severity] || 0) > (SEV_RANK[gd.severity] || 0) ? 'gain-down' : 'gain-up';
+      plan = plan.filter(function (p) { return p.action !== drop; });
+    }
+    // v115 supersede: rebuild/refetch ke baad reexport alag attempt
+    // khaata hai bina kuch badle; refetch khud rebuild karta hai.
+    if (byAction['rebuild'] || byAction['lyrics-refetch'])
+      plan = plan.filter(function (p) { return p.action !== 'reexport'; });
+    if (byAction['lyrics-refetch'])
+      plan = plan.filter(function (p) { return p.action !== 'rebuild'; });
+    // Priority: critical > major > minor, usi severity me safe-auto pehle.
+    plan.sort(function (a, b) {
+      return ((SEV_RANK[b.severity] || 0) - (SEV_RANK[a.severity] || 0)) ||
+        ((b.safeAuto ? 1 : 0) - (a.safeAuto ? 1 : 0));
+    });
+    plan.forEach(function (p, i) { p.priority = i + 1; });
     return plan;
   }
   function reportText(r) {
-    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '114') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
+    var lines = ['⚖️ CIPHER Quality Judge v' + (r.version || '115') + ' (' + (r.evaluatedAt || r.at || '') + '): ' + r.total + '/100 — ' + r.decision];
     if (r.ratings) lines.push('Editing Quality: ' + r.ratings.editing + '/100 (' + r.editingLevel + ') · Audio-Video Sync: ' + r.ratings.audioVideoSync + '/100 · Overall: ' + r.ratings.overall + '/100');
     if (r.previousRating) lines.push('Previous ' + r.previousRating.total + '/100 → New ' + r.total + '/100 (' + (r.ratingChange >= 0 ? '+' : '') + r.ratingChange + ')');
     if (r.strengths && r.strengths.length) lines.push('Strengths: ' + r.strengths.map(function (x) { return x.label + ' ' + x.score + '/' + x.max; }).join(' · '));
@@ -927,7 +976,7 @@
   }
   function timeoutReport(prev, phase, ms) {
     var old = prev && isFinite(prev.total) ? prev.total : null;
-    return { agent: 'CIPHER Quality Judge', version: '114', appVersion: '114', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
+    return { agent: 'CIPHER Quality Judge', version: '115', appVersion: '115', at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: prev && prev.signature || null, stale: true,
       phase: phase || 'pre-export', total: null, previousTotal: old, max: 100, timeout: true,
       categories: prev && prev.categories ? prev.categories : [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
@@ -941,7 +990,7 @@
   }
 
   function errorReport(err, phase) {
-    return { agent: 'CIPHER Quality Judge', version: '114', appVersion: '114',
+    return { agent: 'CIPHER Quality Judge', version: '115', appVersion: '115',
       at: new Date().toISOString(), evaluatedAt: new Date().toISOString(), signature: null, stale: true,
       phase: phase || 'pre-export', total: null, max: 100, error: true, categories: [],
       problems: [{ category: 'export', severity: 'major', at: null, atLabel: null,
@@ -954,7 +1003,7 @@
   }
   var api = { WEIGHTS: WEIGHTS, LABELS: LABELS, judge: judge, reportText: reportText, errorReport: errorReport,
     analyzeAudioSamples: analyzeAudioSamples, detectBeats: detectBeats, analyzeFramePixels: analyzeFramePixels,
-    parseMp4: parseMp4, fmtT: fmtT, repairPlan: repairPlan, isStale: isStale, EDITING_WEIGHTS: EDITING_WEIGHTS, EDITING_LABELS: EDITING_LABELS, withDeadline: withDeadline, timeoutReport: timeoutReport };
+    parseMp4: parseMp4, fmtT: fmtT, repairPlan: repairPlan, gainFactorFor: gainFactorFor, isStale: isStale, EDITING_WEIGHTS: EDITING_WEIGHTS, EDITING_LABELS: EDITING_LABELS, withDeadline: withDeadline, timeoutReport: timeoutReport };
   root.LCVQualityJudge = api;
   if (typeof module !== 'undefined' && module.exports) module.exports = api;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -241,3 +241,27 @@ Wrong-song FAILED/hard caps, segment confidence, regional trending cache/refresh
 
 ## v114 — Judge evidence wiring
 - Per-segment ASR coverage + audio-windows share + alignment anchors counted in lyrics validation; graduated confidence cap (flat 84 ceiling removed); uncertain/unverified segments reduce overall confidence; VERIFIED only with full evidence and >=90% verified segments. Recovery now receives real alignConfidence/audioCoverage. Keys preserved.
+
+## v115 — Mobile/responsive + Judge safe auto-fix (local, publish baaki)
+- Mobile: sab controls asal 44px touch target (music-sync/judge/
+  transport/toggle/popup/lang/icon — class-specificity se pehle chhote
+  reh gaye the), input/textarea 16px (iOS focus-zoom band), range
+  thumb 26px + height 44px, timeline trim handle 26px, safe-area
+  left/right padding, lambe button text wrap, 9:16 phone preview
+  viewport-height fit, landscape-phone compact hero. Desktop layout/
+  default bilkul waisa hi (sab sirf chhoti-screen media me).
+- Judge auto-fix measured: clipping/quiet problem asal peak/RMS/
+  clipRatio measure leke aata hai; gain-down peak ko 0.89 (zyada
+  clipping par 0.80) tak, gain-up RMS ~0.06 tak par peak ceiling
+  0.89 se upar kabhi nahi — fixed 0.72/1.25 andaza band, dheema
+  gaana tez karte-karte clipping nahi banega. Manual approve-fix
+  bhi wahi measured factor use karta hai.
+- Repair plan priority: critical > major > minor, safe-auto pehle;
+  ek action kai problem se aaye toh badi severity jeetegi;
+  gain-down+gain-up conflict me ek hi chalega (oscillation band);
+  rebuild/refetch ke baad bekaar reexport attempt nahi khaayega.
+- Worse-score rollback: fix se score gira toh gain purana wapas,
+  bigda fix compound nahi hoga. Phase guard: post-export repair ka
+  result pre-export projected score se judge nahi hoga.
+- Score/VERIFIED/caps bilkul waise hi — koi inflation nahi.
+  Saved API keys waise ke waise.
