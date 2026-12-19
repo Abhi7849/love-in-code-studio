@@ -4528,7 +4528,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '115', signature: autoJudgeSignature(),
+    appVersion: '116', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5839,7 +5839,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '115';
+  var APP_VERSION = '116';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });

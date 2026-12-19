@@ -1,3 +1,7 @@
+# Test Report — v116 (local)
+
+`tools/v116_check.js` 21/21 PASS (version/keys/bubble, backend source guards, fixation reject/pending accept, secret queue-block, explicit dedupe, flush drop+delete404, expired auto-refresh, 401 retry, signout revoke — mock fetch/storage). Backend `node --test` 16/16 (purane 10 + JWT no-exp/no-aud/nbf, validation/uuid/allowlist/409/me, pagination, pre-auth IP limit, store owner/health, migration). Existing v104 20/20, v105 41/41, v106 21/21, v107 19/19, v108 17/17, v109 20/20, v110 15/15, v111 14/14, v112 33/33, v113 24/24, v114 14/14, v115 37/37, music_sync 46/46. HTTP smoke (dev auth, memory store): /health 200 security headers, /api/me 200 CORS allowlist origin par hi, evil origin par ACAO nahi + 401, title:number 400, bad JSON 400. Unverified: live v116, asal magic-link email flow, Supabase authenticated CRUD rows, hardening migration live DB par, heard sync, final MP4.
+
 # Test Report — v113 (local)
 
 `tools/v113_check.js` 14/14 PASS (version/keys, Groq timed alignment performed honest method, full-evidence VERIFIED cap100, Gemini/mock/low-coverage/shifted approximate, no-windows/identity-low/fake-method UNVERIFIED, app status). Existing v104–v112 + music_sync pass (obsolete forced-missing assertions v113 sach par update). Unverified: live v113 asal Groq run par VERIFIED, heard sync, final MP4.

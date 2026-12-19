@@ -1,5 +1,11 @@
 # Changelog
 
+## v116 — Backend authenticated CRUD readiness + security audit fixes (local, publish baaki)
+- Audit findings fix: JWT bina `exp` kabhi expire nahi hota tha (ab exp mandatory, aud/iss/role/nbf strict, token cap, Auth-API timeout); rate limit auth ke baad tha (unauth flood Supabase Auth ko unthrottled — ab IP limit pehle + Retry-After); partial-update type crash 500 (title:number), bina-cap content/timing/payload, arbitrary provider/status, NaN tokens, settings wipe — sab validators strict + JSON size caps; list unbounded + har table par project_id filter 500 — pagination limit<=500, filter sirf lyrics; non-UUID id DB error 500 — 404; memory store row id/user_id override, health DB error leak, anon-key store fallback — band; duplicate stored key 409; `GET /api/me` session verify.
+- Frontend client: session-fixation guard (hash token sirf pending sign-in par), refresh-token store + auto-refresh + 401 par ek retry, fetch timeout, queue me secret kabhi nahi (connections/apiKey blocked), queue byte-cap/quota-safe, dedupe sirf explicit opId, flush permanent-4xx drop + DELETE-404 done (queue hamesha block nahi), signOut server revoke, full CRUD surface (lyrics/presets/connections/history/usage/cipher get/update/delete).
+- DB: `backend/supabase/migrations/202612190002_hardening.sql` — lyrics composite FK (project owner), unique(user,fingerprint), length/status/provider/token checks (NOT VALID), indexes. Live Supabase par chalana baaki, code bina iske bhi chalta hai.
+- Keys preserve, frontend clutter nahi. Live authenticated CRUD (magic-link asal email + Supabase rows) abhi bhi unverified — publish + sign-in ke baad hi confirm hoga.
+
 ## v113 — Groq word-timestamp alignment evidence (local, publish baaki)
 - Groq asal provider word timestamps + matched coverage >=90% + timed words >=90% + anchors>=5 + median anchor delta <=0.8s ho toh alignment evidence performed, method `groq-word-timestamp-alignment` (MFA/WhisperX forced alignment ka daava nahi). Gemini untimed/mock/kam coverage/shifted timing approximate hi.
 - VERIFIED sirf identity accept + independent ASR match >=85% + alignment coverage >=90% + audio windows checked >=80% + koi major issue nahi par; warna UNVERIFIED cap 89. Fake alignment method blocked.
