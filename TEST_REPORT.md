@@ -299,3 +299,8 @@ asal gaane par beat score (91.9 wala case), mobile, heard sync.
   9. Dim/faint text contrast kamzor, focus/selection/caret default-ish.
   10. Step number tile sajawat; sequence hai par visual weight zyada.
   Sab v120 me frontend-only fix; backend untouched.
+
+## v123 Master stage 3 (local)
+- tools/v123_check.js + run_all_checks (neeche asal count).
+- Backend checksum before/after same.
+- Live v123 / CI asal GitHub run abhi unverified (publish baaki).

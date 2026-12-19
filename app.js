@@ -2,6 +2,15 @@
 'use strict';
 window.__lcvVersion = '14';
 const $ = (id) => document.getElementById(id);
+// v123 modular split: pure helpers app-utils.js me hain (window.LCVUtils,
+// index.html me app.js se pehle defer-load hota hai). Naam wahi rakhe hain
+// taaki baaki 6000 lines bilkul na badlein.
+const _U = window.LCVUtils;
+const localStorageGet = _U.localStorageGet, localStorageSet = _U.localStorageSet;
+const fmt = _U.fmtTime, parseTime = _U.parseTime, withTimeout = _U.withTimeout;
+const normKey = _U.normKey, stripTitleNoise = _U.stripTitleNoise;
+const phoneticKey = _U.phoneticKey, editDist = _U.editDist;
+const wordFuzzy = _U.wordFuzzy, tokenCover = _U.tokenCover;
 const STR = {
   en: {
     sub: 'Turn any song into a vertical video where the lyrics are typed as code. Everything runs in your browser. Nothing is uploaded.',
@@ -145,14 +154,11 @@ const PDESC_ID = {
   vim: 'Neovim dalam mode insert: nomor baris relatif, status line line:col, “-- INSERT --”. Untuk developer dan edit bernuansa nerd.'
 };
 let lang = ['hi','en','id'].includes(localStorageGet('lcvlang')) ? localStorageGet('lcvlang') : 'hi';
-function localStorageGet(k) { try { return localStorage.getItem(k); } catch (e) { return null; } }
-function localStorageSet(k, v) { try { localStorage.setItem(k, v); } catch (e) { /* ignore */ } }
 const T = (k, ...a) => { const v = STR[lang][k]; return typeof v === 'function' ? v(...a) : v; };
 
 const S = { presets: null, preset: 'trend', presetPicked: false, moodManual: false, styleManual: false, songKey: '', clipResetPending: false, exporting: false, lyricsManual: false, lyricsAutoText: '', segLines: [], mood: '', method: 'auto', taps: [], asrRel: null, asrInfo: '', buf: null, peaks: null, fileName: '', songDur: 0,
             start: 0, len: 30, durMode: '30', songTitle: '', songArtist: '', artwork: '', duetOn: false, duetManual: false, codeLang: 'python', bubbleOn: localStorageGet('lcv_bubble_emoji') === '1', bubbleManual: localStorageGet('lcv_bubble_emoji') !== null, fxManual: false, fxAuto: '', pickedStart: false, trendingPart: false, trendingPending: false, trendingSeg: null, trendingSegKey: '', projectStart: null, projectLen: null, shift: 0, cipher: null, project: null, lcv: null, stage: null, tapLive: false, playing: false, abort: null, outUrl: null };
 const aud = $('aud');
-const fmt = (s) => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 let toastTimer = null;
 function clearToast() { const el = $('toast'); clearTimeout(toastTimer); toastTimer = null; if (el) el.classList.remove('on'); }
 function toast(msg, ms) {
@@ -170,10 +176,6 @@ function toast(msg, ms) {
 // link/audio/decode) naye gaane ko overwrite nahi karega.
 let songGen = 0;
 const isCurrentSong = (gen) => gen == null || gen === songGen;
-function withTimeout(promise, ms, fallback) {
-  return Promise.race([Promise.resolve(promise),
-    new Promise((r) => setTimeout(() => r(fallback), ms))]);
-}
 function beginNewSong(title) {
   const gen = ++songGen;
   if (S.exporting && S.abort) { try { S.abort.abort(); } catch (e) {} }
@@ -308,7 +310,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=122'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=123'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -1556,11 +1558,6 @@ document.querySelectorAll('#durbtns button').forEach((b) => b.addEventListener('
 
 
 // ---- start/end time selection (kahan se kahan tak) ----
-function parseTime(v) {
-  const m = String(v || '').trim().match(/^(?:(\d+):)?([0-5]?\d)(?:\.(\d+))?$/);
-  if (!m) return null;
-  return (+(m[1] || 0)) * 60 + (+m[2]) + (m[3] ? +('0.' + m[3]) : 0);
-}
 function applyTimeRange() {
   const msg = $('tmsg');
   // v42: bina mp3 bhi hissa chuno — search-select ke baad gaane ki duration
@@ -1711,20 +1708,6 @@ function updateLyrNums() {
 //   -> track "KALYANI", artists [Shreya Ghoshal, ARJN, KDS, ...]
 // Tries LRCLIB with every track/artist combo, scores hits so a same-name song
 // by another singer is not picked, then falls back to lyrics.ovh (free, no key).
-function normKey(s) {
-  return String(s || '').toLowerCase().normalize('NFKD').replace(/[\u0300-\u036f]/g, '')
-    .replace(/[^a-z0-9]+/g, ' ').trim();
-}
-function stripTitleNoise(s) {
-  return String(s || '')
-    .replace(/\[[^\]]*\]/g, ' ')
-    .replace(/\((?:official|lyric|lyrics|audio|video|music|hd|4k|full|visualizer|mv)[^)]*\)/gi, ' ')
-    .replace(/\b(official\s+)?(music\s+)?(video|audio)\b/gi, ' ')
-    .replace(/\b(lyric\s*video|lyrics|full\s+song|video\s+song|visualizer|hd|4k|mv|song|gaana)\b/gi, ' ')
-    .replace(/\b(mp3|m4a|320\s?kbps|256\s?kbps|128\s?kbps|kbps|pagalworld|djpunjab|mrjatt|download|www|com|in)\b/gi, ' ')
-    .replace(/\b\d{3,}\b/g, ' ')
-    .replace(/\s+/g, ' ').trim();
-}
 
 // ---- v56: fuzzy / obscure song search (backend only, frontend same) ----
 // Kuch gaane LRCLIB par hote hi nahi (jaise 'The Fool' - Velvet Frequency:
@@ -1749,39 +1732,6 @@ const WORD_SWAPS = {
   tumhi:['tum hi'], hii:['hi'], bhi:['bhee'], kya:['kia'], kyun:['kyu','kyon'],
   kyu:['kyun'], ham:['hum'], gaya:['gya'], gya:['gaya'], hon:['ho'], dill:['dil'],
 };
-function phoneticKey(s) {
-  return normKey(s)
-    .replace(/ph/g,'f').replace(/q/g,'k').replace(/x/g,'ks').replace(/z/g,'j')
-    .replace(/v/g,'w').replace(/chh/g,'ch').replace(/sh/g,'s')
-    .replace(/(kh|gh|jh|th|dh|bh|ch)/g,(m)=>m[0])
-    .replace(/aa+/g,'a').replace(/ee+|ii+/g,'i').replace(/oo+|uu+/g,'u')
-    .replace(/ai/g,'e').replace(/au/g,'o').replace(/ei/g,'e').replace(/ou/g,'o')
-    .replace(/(.)\1+/g,'$1').replace(/\bh(?=[aeiou])/g,'').trim();
-}
-function editDist(a,b) {
-  if (Math.abs(a.length-b.length)>2) return 99;
-  const dp=Array.from({length:b.length+1},(_,i)=>i);
-  for (let i=1;i<=a.length;i++){ let prev=dp[0]; dp[0]=i;
-    for (let j=1;j<=b.length;j++){ const cur=dp[j];
-      dp[j]=Math.min(dp[j]+1,dp[j-1]+1,prev+(a[i-1]===b[j-1]?0:1)); prev=cur; } }
-  return dp[b.length];
-}
-function wordFuzzy(a,b) {
-  if (!a||!b) return 0;
-  if (a===b) return 1;
-  if (phoneticKey(a)===phoneticKey(b)) return 0.94;
-  if (a.length>=3&&b.length>=3&&(a.startsWith(b)||b.startsWith(a))) return 0.82;
-  const d=editDist(a,b), lim=Math.max(a.length,b.length)>=7?2:1;
-  return d<=lim ? 0.9-d*0.18 : 0;
-}
-function tokenCover(query, text) {
-  const qw=normKey(query).split(' ').filter((w)=>w.length>1);
-  const tw=normKey(text).split(' ').filter(Boolean);
-  if (!qw.length||!tw.length) return 0;
-  let sum=0;
-  for (const w of qw) sum+=Math.max(0,...tw.map((t)=>wordFuzzy(w,t)));
-  return sum/qw.length;
-}
 function cleanTrackName(s) {
   return stripTitleNoise(String(s||'')
     .replace(/\((?:from|feat\.?|ft\.?|with)[^)]*\)/gi,' ')
@@ -4534,7 +4484,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '122', signature: autoJudgeSignature(),
+    appVersion: '123', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -5845,7 +5795,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '122';
+  var APP_VERSION = '123';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5944,7 +5894,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=122', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=123', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {

@@ -1,1 +1,1 @@
-{"version": "122", "note": "v122 Master audit stage1-2: MASTER_AUDIT/TECH_STACK/ARCHITECTURE docs, audio upload size/type guard, objectURL + AudioContext leak fix, frontend Impeccable same, backend bilkul untouched — local, publish baaki"}
+{"version": "123", "note": "v123 master stage3 backend-first: app.js pure helpers modular split app-utils.js, CI workflow, standards docs, keys/features/layout preserve, backend untouched — local, publish baaki"}

@@ -353,3 +353,16 @@ Wrong-song FAILED/hard caps, segment confidence, regional trending cache/refresh
 - Empty-space fix: Task panel left ke right wala bada khaali black
   space khatm — CSS grid se preview/workspace Task ki row se upar
   align, controls Task ke neeche left column me. DOM order same.
+
+## v123 — Master stage 3, backend-first (local, publish baaki)
+- Modular split (chhota, safe): pure helpers (localStorage guard,
+  fmt/parseTime, withTimeout, normKey/stripTitleNoise/phoneticKey/
+  editDist/wordFuzzy/tokenCover) app.js se `app-utils.js`
+  (window.LCVUtils) me; app.js sirf alias leta hai, baaki logic
+  bilkul same. app.js 6143 -> 6093 lines.
+- CI: `.github/workflows/ci.yml` — push/PR par syntax +
+  run_all_checks + backend tests, contents:read, koi secret nahi.
+- Standards docs: FRONTEND_STANDARDS.md, BACKEND_STANDARDS.md,
+  SECURITY_CHECKLIST.md, TESTING_STRATEGY.md.
+- Backend files bilkul nahi chhue (checksum verify). Keys/layout/
+  features preserve.
