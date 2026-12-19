@@ -1,3 +1,6 @@
 .DS_Store
 __pycache__/
 downloads/
+node_modules/
+test-results/
+playwright-report/
