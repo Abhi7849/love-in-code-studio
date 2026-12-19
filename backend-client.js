@@ -331,6 +331,25 @@
       return Promise.resolve({ ok: false, queued: true, reason: 'auth-required — local queue me rakha, sign-in ke baad sync hoga' });
     }
     if (!sess) {
+      // v133 private-link visitor: signed anon session se apna
+      // isolated data. Owner-only routes (connections/cipher) anon
+      // par kabhi nahi jayenge.
+      var anon = (!opts.noAnon && root.LCVPrivateAccess &&
+        path.indexOf('/api/connections') !== 0 &&
+        path.indexOf('/api/cipher/') !== 0)
+        ? root.LCVPrivateAccess.headers(opts) : {};
+      if (anon['X-Anon-Session']) {
+        var ah = { 'Content-Type': 'application/json',
+          'X-Anon-Session': anon['X-Anon-Session'] };
+        if (method === 'POST') ah['Idempotency-Key'] = idemKeyOf(opId);
+        return fetchJson(BASE_URL + path, {
+          method: method, credentials: 'omit', headers: ah,
+          body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify(body || {})
+        }, opts).then(function (res) {
+          if (res.status === 0 && method === 'POST') return queueIt();
+          return res;
+        });
+      }
       if (method !== 'GET') return queueIt();
       return Promise.resolve({ ok: false, queued: false, reason: 'auth-required — sign-in bina backend data nahi milega' });
     }

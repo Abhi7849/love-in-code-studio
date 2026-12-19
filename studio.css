@@ -1056,3 +1056,6 @@ input[type=range]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
   .skip-link{transition:none}
 }
 @media(max-width:640px){.card{padding:14px}.l{margin-top:12px}}
+/* v133 private/direct access status: saaf pill, koi login clutter nahi */
+.private-access-status{font-family:inherit;font-size:13px;font-weight:650;
+  border-color:rgba(94,234,212,.35);background:rgba(45,212,191,.08)}
