@@ -198,3 +198,6 @@ asal gaane par beat score (91.9 wala case), mobile, heard sync.
 
 ## v102 local verification
 `tools/v102_check.js` 18/18 PASS. Live/browser/heard sync unverified locally.
+
+## v114
+- tools/v114_check.js: Kesariya-like fixture (3 strong lines + 1 partial) confidence 89 (was flat 84), status honestly UNVERIFIED cap 89, verifiedShare 0.719; full-evidence fixture VERIFIED cap 100; no-windows/mock/weak-ASR not verified.

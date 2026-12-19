@@ -238,3 +238,6 @@
 
 ## v102 — Strict validation, fresh trending, normal-open audio (local)
 Wrong-song FAILED/hard caps, segment confidence, regional trending cache/refresh, recent audio auto-load, Play retry, Judge auto after audio.
+
+## v114 — Judge evidence wiring
+- Per-segment ASR coverage + audio-windows share + alignment anchors counted in lyrics validation; graduated confidence cap (flat 84 ceiling removed); uncertain/unverified segments reduce overall confidence; VERIFIED only with full evidence and >=90% verified segments. Recovery now receives real alignConfidence/audioCoverage. Keys preserved.

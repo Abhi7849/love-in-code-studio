@@ -291,6 +291,15 @@
         offsetDefinition: fa.offsetDefinition || null,
         anchors: fa.anchors };
     }
+    // v114: alignment threshold pura na ho tab bhi asal timed
+    // evidence (timed ratio/anchors/median) validate tak jaye —
+    // pehle ye wiring me gir jaata tha aur Judge sirf
+    // approximate dekh kar evidence counted hi nahi karta tha.
+    if (!alignOk && ev.forcedAlignment) {
+      ev.forcedAlignment.timedWords = !!result.timedWords;
+      ev.forcedAlignment.timedWordRatio = Math.round(timedRatio * 1000) / 1000;
+      ev.forcedAlignment.provider = result.provider;
+    }
     ev.asr.note = independent
       ? result.label + ' asal independent ASR run (match evidence)' +
         (alignOk ? ' + Groq word-timestamp alignment coverage ' +

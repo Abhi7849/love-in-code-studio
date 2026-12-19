@@ -675,13 +675,13 @@
       return (beyond/timed.length>0.5&&near/timed.length>0.5)?clipStart:0;
     };
     var lyrOff=absOffset(rawLyr), heardOff=absOffset(rawHeard);
-    var lyr=[], lyrTimes=[], droppedLyr=0, unsupportedLyr=0;
+    var lyr=[], lyrTimes=[], lyrLines=[], droppedLyr=0, unsupportedLyr=0;
     rawLyr.forEach(function(w){
       var st=startOf(w); if(st!=null)st-=lyrOff;
       if(clipLen>0&&st!=null&&(st<-0.5||st>clipLen+0.5)){droppedLyr++;return;}
       var toks=canonTokens(textOf(w));
       if(!toks.length&&/[^\s\p{P}\p{S}]/u.test(textOf(w)))unsupportedLyr++;
-      toks.forEach(function(tok){lyr.push(tok);lyrTimes.push(st);});
+      toks.forEach(function(tok){lyr.push(tok);lyrTimes.push(st);lyrLines.push(w&&w.line!=null?w.line:null);});
     });
     var heard=[], heardTimes=[], droppedHeard=0, unsupportedHeard=0;
     rawHeard.forEach(function(w){
@@ -740,19 +740,19 @@
     var matched=Math.min(matchedLyric,n,m);
     var matchRatio=matched/Math.max(1,Math.min(n,m));
     var coverage=matchedLyric/Math.max(1,n);
-    var signedDeltas=[],a=0,b=0,matchedHeard=0;
+    var signedDeltas=[],a=0,b=0,matchedHeard=0,matchedIdx=[],anchorByIdx={};
     while(a<n&&b<m){
       if(tokenEq(lyr[a],heard[b])&&dp[a][b]===1+dp[a+1][b+1]){
-        if(lyrTimes[a]!=null&&heardTimes[b]!=null)signedDeltas.push(heardTimes[b]-lyrTimes[a]);
-        matchedHeard++;a++;b++;
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null){signedDeltas.push(heardTimes[b]-lyrTimes[a]);anchorByIdx[a]=heardTimes[b]-lyrTimes[a];}
+        matchedIdx.push(a);matchedHeard++;a++;b++;
       } else if(a+1<n&&lyr[a].length>=2&&lyr[a+1].length>=2&&
           joinEq(lyr[a]+lyr[a+1],heard[b])&&dp[a][b]===2+dp[a+2][b+1]){
-        if(lyrTimes[a]!=null&&heardTimes[b]!=null)signedDeltas.push(heardTimes[b]-lyrTimes[a]);
-        matchedHeard++;a+=2;b++;
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null){signedDeltas.push(heardTimes[b]-lyrTimes[a]);anchorByIdx[a]=heardTimes[b]-lyrTimes[a];}
+        matchedIdx.push(a,a+1);matchedHeard++;a+=2;b++;
       } else if(b+1<m&&heard[b].length>=2&&heard[b+1].length>=2&&
           joinEq(lyr[a],heard[b]+heard[b+1])&&dp[a][b]===1+dp[a+1][b+2]){
-        if(lyrTimes[a]!=null&&heardTimes[b]!=null)signedDeltas.push(heardTimes[b]-lyrTimes[a]);
-        matchedHeard+=2;a++;b+=2;
+        if(lyrTimes[a]!=null&&heardTimes[b]!=null){signedDeltas.push(heardTimes[b]-lyrTimes[a]);anchorByIdx[a]=heardTimes[b]-lyrTimes[a];}
+        matchedIdx.push(a);matchedHeard+=2;a++;b+=2;
       } else if(dp[a+1][b]>=dp[a][b+1])a++; else b++;
     }
     var precision=matchedHeard/Math.max(1,m);
@@ -782,6 +782,24 @@
     var offsetDirection=signedDeltas.length<5?'insufficient-anchors'
       :signedMedian>=0.25-1e-9?'lyrics-early'
       :signedMedian<=-0.25+1e-9?'lyrics-late':'in-sync';
+    /* v114 per-segment (line) ASR/alignment evidence: global
+       coverage kam ho toh bhi strong lines counted, uncertain
+       lines overall confidence ghataati hain. Line na ho toh
+       saare tokens ek segment. */
+    var segMap={},segOrder=[];
+    lyr.forEach(function(tok,idx){var ln=lyrLines[idx]==null?0:lyrLines[idx];
+      if(!segMap[ln]){segMap[ln]={line:ln,lyricTokens:0,matchedTokens:0,anchors:0,deltas:[]};segOrder.push(ln);}
+      segMap[ln].lyricTokens++;});
+    matchedIdx.forEach(function(idx){var ln=lyrLines[idx]==null?0:lyrLines[idx];
+      if(segMap[ln])segMap[ln].matchedTokens++;});
+    Object.keys(anchorByIdx).forEach(function(idx){var ln=lyrLines[idx]==null?0:lyrLines[idx];
+      if(segMap[ln]){segMap[ln].anchors++;segMap[ln].deltas.push(Math.abs(anchorByIdx[idx]));}});
+    var segmentEvidence=segOrder.map(function(ln){var g=segMap[ln];
+      var ds=g.deltas.slice().sort(function(x,y){return x-y;});
+      return {line:ln,lyricTokens:g.lyricTokens,matchedTokens:g.matchedTokens,
+        coverage:round3(g.lyricTokens?g.matchedTokens/g.lyricTokens:0),
+        anchors:g.anchors,
+        medianAnchorDeltaSec:ds.length?round3(ds[Math.floor(ds.length/2)]):null};});
     var selfCheck=!!input.lyricsFromAsr;
     if(!diagnostics.reason&&matched===0)
       diagnostics.reason='heard words mile par koi token match nahi — clip/instrumental/wrong-segment check karo';
@@ -792,7 +810,7 @@
         precision:round3(precision),denominator:Math.min(n,m),
         matched:matched,matchedLyric:matchedLyric,matchedHeard:matchedHeard,
         lyricWords:n,heardWords:m,
-        heardSample:diagnostics.heardSample,diagnostics:diagnostics,
+        heardSample:diagnostics.heardSample,diagnostics:diagnostics,segmentEvidence:segmentEvidence,
         normalization:'indic+urdu-roman+phonetic-fold+fuzzy+split-merge-lcs',
         note:selfCheck?'lyrics khud Whisper se bane — self-check, independent nahi'
           :'Whisper ne audio suna, lyrics dusre source se — ASR evidence hai par dusra independent ASR provider nahi'},
@@ -881,32 +899,77 @@
     });
     var repeated=Object.keys(lineTextCount).filter(function(k){return k && lineTextCount[k]>1;}).length;
     // confidence cap evidence se: bina ASR/alignment 74 se upar kabhi nahi
+    /* v114 graduated cap: pehle ASR match>=70 par bhi flat 84
+       ceiling tha (Kesariya confidence 84 par atka) chahe audio
+       windows + alignment anchors maujood hon. Ab evidence jitna
+       strong, cap utna — par VERIFIED status/hardCap 89 tab tak
+       nahi badlega jab tak poora evidence threshold pass na ho. */
+    var alignPartial = !!(align && (align.performed || align.approximate) &&
+      alignCov != null && alignCov > 0 && (align.anchors || 0) >= 3);
+    var timedAlign = !!(align && align.timedWords && (align.timedWordRatio == null || align.timedWordRatio >= 0.9) &&
+      (align.anchors || 0) >= 5 && align.medianAnchorDeltaSec != null && align.medianAnchorDeltaSec <= 0.8);
     var confCap = 100;
+    if (!asrOk || !alignOk) {
+      if (asrOk && alignPartial && alignCov >= 0.7) confCap = 92;
+      else if (asrPartial && asr.independent && asrMatch >= 0.85 && alignPartial) confCap = 90;
+      else if (asrPartial && asrMatch >= 0.7 && !asr.selfCheck) confCap = 84;
+      else confCap = 74;
+    }
     if (!identityOk) confCap = Math.min(confCap, 64);
     if (!windowsUsable) confCap = Math.min(confCap, 64);
-    if (!asrOk || !alignOk) confCap = Math.min(confCap, (asrPartial && asrMatch>=0.7 && !asr.selfCheck) ? 84 : 74);
     if (interpolated) confCap = Math.min(confCap, 64);
+    var segEvList = (asr && asr.segmentEvidence) || [];
+    var segEvByLine = {};
+    segEvList.forEach(function (g) { segEvByLine[g.line] = g; });
     lines.forEach(function(line,li){
       var start=line[0].start, end=line[line.length-1].end;
       var span=Math.max(0.1,end-start), density=line.length/span;
       var q=0,c=0;
       line.forEach(function(w){ var win=windows[Math.floor(w.start/winSec)]; if(win&&mean>0.005){c++;checked++; if(win.rms<mean*0.12){q++;quietWords++;}} });
-      var conf=identity?Math.min(identity.confidence,80):45;
-      if(windowsUsable&&c)conf+=5;
-      if(asrOk)conf+=Math.round(asrMatch*10); else if(asrPartial&&!asr.selfCheck)conf+=Math.round(asrMatch*5);
-      if(alignOk)conf+=Math.round(alignCov*10);
+      // v114 segment ASR coverage (line evidence ho toh wahi)
+      // + audio windows share + alignment anchors counted.
+      // Segment evidence ho toh confidence usi par based hai —
+      // identity ka bada base uncertain line ko inflate nahi
+      // karega. Approximate alignment proportional credit,
+      // fake performed claim nahi.
+      var winShare=line.length?c/line.length:0;
+      var segEv=segEvByLine[line[0].line!=null?line[0].line:li]||segEvList[li]||null;
+      var segCov=segEv?segEv.coverage:null;
+      var conf;
+      if(segCov!=null&&asrPartial&&!asr.selfCheck){
+        conf=40+Math.round((identity?identity.confidence:45)*0.15);
+        if(windowsUsable&&c)conf+=Math.round(5*winShare);
+        conf+=Math.round(Math.pow(segCov,1.5)*(asr.independent?25:12));
+        if(alignOk)conf+=Math.round(segCov*10);
+        else if(alignPartial)conf+=Math.round(segCov*6*(alignConf!=null?alignConf:0.7));
+      }else{
+        conf=identity?Math.min(identity.confidence,80):45;
+        if(windowsUsable&&c)conf+=Math.round(5*winShare);
+        if(asrPartial&&!asr.selfCheck)conf+=Math.round(asrMatch*(asr.independent?10:5));
+        if(alignOk)conf+=Math.round(alignCov*10);
+        else if(alignPartial)conf+=Math.round(alignCov*6*(alignConf!=null?alignConf:0.7));
+      }
       if(c)conf-=Math.round(q/c*45);
       if(density>4.5){conf-=8;issues.push({kind:'fast-rap',severity:'minor',at:start,what:'Fast/dense vocals ('+density.toFixed(1)+' words/s) — segment confidence kam'});}
       conf=clamp(Math.round(Math.min(conf,confCap)),0,100);
       var segMethods=[]; line.forEach(function(w){var m=timingMethodOf(w,src);
         if(segMethods.indexOf(m)<0)segMethods.push(m);});
       var quietRatioSeg=c?q/c:null;
+      // v114 segment verified sirf apne evidence par: segment
+      // ASR coverage>=90 + timed anchors (global performed ya
+      // segment median<=0.8) + windows checked>=80% + quiet kam.
+      var segAlignOk=alignOk||(timedAlign&&segEv&&segEv.anchors>=2&&
+        segEv.medianAnchorDeltaSec!=null&&segEv.medianAnchorDeltaSec<=0.8);
       var status=wrongSong?'FAILED'
         :(quietRatioSeg!=null&&quietRatioSeg>0.45)?'mismatch'
-        :(identityOk&&windowsUsable&&asrOk&&alignOk&&conf>=75)?'verified'
+        :(identityOk&&windowsUsable&&winShare>=0.8&&asrOk&&segAlignOk&&
+          (segCov==null||segCov>=0.9)&&(quietRatioSeg==null||quietRatioSeg<=0.28)&&conf>=75)?'verified'
         :(conf>=55?'uncertain':'unverified');
       segments.push({index:li,start:round3(start),end:round3(end),words:line.length,confidence:conf,status:status,
         timingMethod:segMethods.join('+'),timingMethods:segMethods,
+        asrCoverage:segCov==null?null:round3(segCov),
+        windowsChecked:c,windowsShare:round3(winShare),
+        anchors:segEv?segEv.anchors:null,
         quietRatio:quietRatioSeg==null?null:round3(quietRatioSeg),density:round3(density)});
       if(status==='mismatch')issues.push({kind:'segment-mismatch',severity:'major',at:start,
         what:'Segment '+(li+1)+' ke words khaamosh audio par hain — lyrics/audio mismatch'});
@@ -929,14 +992,29 @@
     var quietRatio=checked?quietWords/checked:null;
     if(quietRatio!=null&&quietRatio>0.45)issues.push({kind:'timing-shift',severity:'major',at:words[0].start,
       what:Math.round(quietRatio*100)+'% words khaamosh audio par — lyrics ahead/behind lagte hain'});
-    var avgConf=segments.length?Math.round(segments.reduce(function(a,x){return a+x.confidence;},0)/segments.length):0;
+    // v114 word-weighted confidence; uncertain/unverified
+    // segments overall ghataate hain (sirf label nahi).
+    var segWords=segments.reduce(function(a,x){return a+x.words;},0)||1;
+    var weighted=segments.reduce(function(a,x){return a+x.confidence*x.words;},0)/segWords;
+    var shareOf=function(st){return segments.filter(function(x){return x.status===st;})
+      .reduce(function(a,x){return a+x.words;},0)/segWords;};
+    var verifiedShare=shareOf('verified'),uncertainShare=shareOf('uncertain'),
+      unverifiedShare=shareOf('unverified'),mismatchShare=shareOf('mismatch');
+    var segPenalty=Math.round(uncertainShare*6+unverifiedShare*12+mismatchShare*20);
+    var avgConf=segments.length?clamp(Math.round(weighted-segPenalty),0,100):0;
     var checkedRatio=words.length?checked/words.length:0;
     var mismatch=issues.some(function(x){return x.kind==='segment-mismatch'||x.kind==='timing-shift'||x.kind==='missing-segment';});
     var missing=[];
     if(!identityOk)missing.push('identity');
     if(!windowsUsable||checkedRatio<0.8)missing.push('audio-windows');
     if(!asrOk)missing.push('independent-asr');
-    if(!alignOk)missing.push('forced-alignment');
+    // v114 alignment segment-wise counted: global coverage<90
+    // ho par >=90% words verified segments me hon (timed
+    // anchors ke saath) toh alignment evidence pura maana
+    // jayega; warna missing hi rahega, fake VERIFIED nahi.
+    var alignEffective=alignOk||(timedAlign&&verifiedShare>=0.9);
+    if(!alignEffective)missing.push('forced-alignment');
+    if(verifiedShare<0.9)missing.push('segment-confidence');
     if(interpolated)missing.push('trusted-timing');
     var fullEvidence=!missing.length&&quietRatio!=null&&quietRatio<=0.28&&
       !issues.some(function(x){return x.severity==='major'||x.severity==='critical';});
@@ -945,6 +1023,12 @@
     return {status:status,verified:status==='VERIFIED',
       approvalState:status==='VERIFIED'?'APPROVED':'NOT_APPROVED',
       confidence:avgConf,hardCap:hardCap,wrongSong:wrongSong,
+      checkedRatio:round3(checkedRatio),windowsChecked:checked,
+      verifiedShare:round3(verifiedShare),uncertainShare:round3(uncertainShare),
+      segmentCounts:{verified:segments.filter(function(x){return x.status==='verified';}).length,
+        uncertain:segments.filter(function(x){return x.status==='uncertain';}).length,
+        unverified:segments.filter(function(x){return x.status==='unverified';}).length,
+        mismatch:segments.filter(function(x){return x.status==='mismatch';}).length},
       unverified:status!=='VERIFIED',issues:issues,segments:segments,
       timingMethod:timingMethod,timingMethods:methods,
       quietRatio:quietRatio==null?null:round3(quietRatio),repeatedLines:repeated,

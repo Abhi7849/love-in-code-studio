@@ -4511,7 +4511,7 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
     frames, text: tl.text, layout: tl.layout,
     exportInfo: exportInfo ? { blobSize: exportInfo.blobSize, type: exportInfo.type,
       mp4: exportInfo.mp4 || null, probe } : { preflight: await judgePreflight() },
-    appVersion: '113', signature: autoJudgeSignature(),
+    appVersion: '114', signature: autoJudgeSignature(),
     lyricsValidation: window.LCVMusicSync && LCVMusicSync.validateLyricsAudio ? LCVMusicSync.validateLyricsAudio({
       words: S.judgeWords || [], identity: S.syncIdentity || null,
       timingSource: S.judgeTimingSource || 'unknown', timingMethod: S.judgeTimingMethod || 'unknown',
@@ -4537,7 +4537,11 @@ async function runQualityJudgeInner(phase, exportInfo, gen) {
         index: sg.index, start: sg.start, end: sg.end, confidence: sg.confidence,
         mismatch: sg.status === 'MISMATCH',
         evidence: { identityOk: !!(S.syncIdentity && S.syncIdentity.verdict === 'accept'),
-          asrMatch: (S.asrEvidence && S.asrEvidence.asr && !S.asrEvidence.asr.selfCheck) ? S.asrEvidence.asr.matchRatio : null, alignConfidence: null, audioCoverage: null } })));
+          asrMatch: (S.asrEvidence && S.asrEvidence.asr && !S.asrEvidence.asr.selfCheck) ? S.asrEvidence.asr.matchRatio : null,
+          // v114 asal alignment/audio evidence recovery tak —
+          // pehle null hardcode tha, evidence counted nahi hota tha
+          alignConfidence: (S.asrEvidence && S.asrEvidence.forcedAlignment) ? S.asrEvidence.forcedAlignment.confidence : null,
+          audioCoverage: input.lyricsValidation.checkedRatio != null ? input.lyricsValidation.checkedRatio : null } })));
   } catch (e) { input.recovery = null; }
   try {
     if (window.LCVFinalValidate) {
@@ -5809,7 +5813,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '113';
+  var APP_VERSION = '114';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
