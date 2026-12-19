@@ -13,7 +13,7 @@ t('version consistent (dynamic)', +V >= 118 && app.includes("APP_VERSION = '" + 
   index.includes('app.js?v=' + V) && sw.includes('cache-v' + V));
 const iTask = index.indexOf('id="taskpanel"'), iHero = index.indexOf('hero hero-simple'),
       iLayout = index.indexOf('class="layout"'), iAdv = index.indexOf('id="advancedbox"'),
-      iMain = index.indexOf('<main class="app">');
+      iMain = index.indexOf('<main class="app"');
 t('task panel main ke andar, layout/Advanced se pehle (hero order v119_check me)',
   iMain > -1 && iTask > iMain && iHero < iLayout && iTask < iLayout && iTask < iAdv);
 t('task panel ek hi baar, purani jagah (Advanced/Agents) me nahi',

@@ -14,7 +14,7 @@ t('version consistent (dynamic, v119 layout)', +V >= 119 && app.includes("APP_VE
   index.includes('app.js?v=' + V) && index.includes('ui3d.js?v=' + V) &&
   sw.includes('cache-v' + V) && judge.includes("version: '" + V + "'"));
 
-const iMain = index.indexOf('<main class="app">'),
+const iMain = index.indexOf('<main class="app"'),
       iHero = index.indexOf('hero hero-simple'),
       iLogo = index.indexOf('LOVE'),
       iSlot = index.indexOf('id="cardslot"'),

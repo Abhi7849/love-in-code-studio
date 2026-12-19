@@ -6,10 +6,10 @@ let pass=0,fail=0;const t=(n,ok)=>{if(ok)pass++;else{fail++;console.log('FAIL',n
 const ver=JSON.parse(read('version.json')),V=ver.version;
 const index=read('index.html'),css=read('studio.css'),app=read('app.js'),
   sw=read('sw.js'),judge=read('quality-judge.js'),ui3d=read('ui3d.js');
-t('version 120 consistent',V==='120'&&app.includes("APP_VERSION = '120'")&&
-  index.includes('studio.css?v=120')&&index.includes('app.js?v=120')&&
-  sw.includes('cache-v120')&&judge.includes("version: '120'")&&
-  index.includes('▶️ Task <small>v120</small>')&&!index.includes('?v=119'));
+t('version consistent (dynamic)',+V>=120&&app.includes("APP_VERSION = '"+V+"'")&&
+  index.includes('studio.css?v='+V)&&index.includes('app.js?v='+V)&&
+  sw.includes('cache-v'+V)&&judge.includes("version: '"+V+"'")&&
+  index.includes('▶️ Task <small>v'+V+'</small>'));
 /* layout order pinned: hero -> cards -> Task left -> layout */
 const iHero=index.indexOf('hero hero-simple'),iSlot=index.indexOf('id="cardslot"'),
   iTask=index.indexOf('id="taskpanel"'),iLayout=index.indexOf('class="layout"');
@@ -44,7 +44,7 @@ t('keys preserve + bubble Off + desktop default',
   index.includes('id="make"')&&index.includes('id="taskrun"'));
 /* backend bilkul untouched: koi backend ref version bump me nahi, files maujood */
 t('backend files maujood, index backend-client waisa hi',
-  fs.existsSync(path.join(R,'backend/src/app.js'))&&index.includes('backend-client.js?v=120'));
+  fs.existsSync(path.join(R,'backend/src/app.js'))&&index.includes('backend-client.js?v='+V));
 t('empty space fix: workspace Task ke barabar upar, right khaali nahi',
   css.includes('main.app>.layout{display:contents}')&&
   css.includes('main.app .studio{grid-column:2;grid-row:3/span 2')&&
