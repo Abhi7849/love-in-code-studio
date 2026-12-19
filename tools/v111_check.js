@@ -7,8 +7,8 @@ const M=require('../music-sync.js'),A=require('../independent-asr.js');
 const app=fs.readFileSync('app.js','utf8'),index=fs.readFileSync('index.html','utf8'),
  sw=fs.readFileSync('sw.js','utf8'),ver=JSON.parse(fs.readFileSync('version.json','utf8')),
  adapter=fs.readFileSync('independent-asr.js','utf8');
-t('version 111',ver.version==='111'&&app.includes("APP_VERSION = '111'")&&
- index.includes('app.js?v=111')&&sw.includes('cache-v111')&&!index.includes('?v=110'));
+t('version 112',ver.version==='112'&&app.includes("APP_VERSION = '112'")&&
+ index.includes('app.js?v=112')&&sw.includes('cache-v112')&&!index.includes('?v=111'));
 t('keys preserve',app.includes('lcv_api_keys_v1')&&
  !/localStorage\.(getItem|setItem|removeItem|clear)/.test(adapter));
 const w=(txt,off=0,dt=1)=>txt.split(' ').map((x,i)=>({w:x,start:off+i*dt,end:off+i*dt+0.8}));
@@ -42,8 +42,10 @@ t('zero match diagnostics reason',ev.asr.matchRatio===0&&
 // canon empty script (tamil heard vs roman): evidence match0, null nahi
 ev=M.buildAsrEvidence({lyricWords:w('tum hi ho'),
  asrWords:w('நீ தான் என்'),clipLen:40,clipStart:203});
-t('unsupported script honest evidence',ev&&ev.asr.matchRatio===0&&
- ev.asr.diagnostics.heardScript==='tamil'&&ev.asr.diagnostics.heardCanon===0);
+// v112: Tamil ab supported (transliteration) — galat words par
+// match phir bhi 0, heard canon tokens ab bante hain.
+t('tamil script canon, wrong words match0',ev&&ev.asr.matchRatio===0&&
+ ev.asr.diagnostics.heardScript==='tamil'&&ev.asr.diagnostics.heardCanon===3);
 // relative words par absolute correction galti se nahi
 ev=M.buildAsrEvidence({lyricWords:w('tum hi ho mere dil'),
  asrWords:w('तुम ही हो मेरे दिल'),clipLen:40,clipStart:203});

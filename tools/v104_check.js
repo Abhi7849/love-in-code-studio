@@ -10,7 +10,7 @@ const index = fs.readFileSync('index.html', 'utf8'),
 const B = require('../backend-client.js');
 
 // version bump, purane storage naam preserve
-t('version 104', +ver.version >= 104 && app.includes("APP_VERSION = '111'") && sw.includes('cache-v111') && index.includes('app.js?v=111'));
+t('version 104', +ver.version >= 104 && app.includes("APP_VERSION = '112'") && sw.includes('cache-v112') && index.includes('app.js?v=112'));
 t('no stale v103 in index/sw', !index.includes('v103') && !sw.includes('v103'));
 t('storage keys preserved', app.includes("SESSION_KEY = 'lcv_last_session_v103'") &&
   app.includes("KEYS_STORE = 'lcv_api_keys_v1'") &&
@@ -23,7 +23,7 @@ const statusAt = index.indexOf('id="backendstatus"');
 t('backend status inside Advanced', advStart > -1 && statusAt > advStart && statusAt < advEnd);
 t('backend check button inside Advanced',
   index.indexOf('id="backendcheck"') > advStart && index.indexOf('id="backendcheck"') < advEnd);
-t('script wired + sw precache', index.includes('backend-client.js?v=111') && sw.includes("'backend-client.js?v=111'"));
+t('script wired + sw precache', index.includes('backend-client.js?v=112') && sw.includes("'backend-client.js?v=112'"));
 t('bubble off preserved', index.includes('Bubble emoji: Off'));
 t('desktop default preserved', index.includes('Desktop VS Code · 16:9'));
 
