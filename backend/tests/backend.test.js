@@ -88,7 +88,7 @@ test('HS256 JWT verify: good, bad signature, expired', async () => {
   const auth = createAuth({ config: cfg });
   const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
   const mk = (payload, secret) => { const h = b64({ alg: 'HS256' }) + '.' + b64(payload); return h + '.' + crypto.createHmac('sha256', secret).update(h).digest('base64url'); };
-  const good = mk({ sub: 'user-9', email: 'a@b.c', exp: Math.floor(Date.now() / 1000) + 3600 }, 'test-secret');
+  const good = mk({ sub: 'user-9', email: 'a@b.c', aud: 'authenticated', exp: Math.floor(Date.now() / 1000) + 3600 }, 'test-secret');
   assert.strictEqual((await auth({ headers: { authorization: 'Bearer ' + good } })).id, 'user-9');
   assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ sub: 'x' }, 'wrong') } }), null);
   assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ sub: 'x', exp: 1 }, 'test-secret') } }), null);
@@ -135,4 +135,80 @@ test('v106 HS256 iss/aud/alg enforced', async () => {
   assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ ...base, iss: 'https://evil.example/auth/v1' }) } }), null);
   assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ ...base, aud: 'anon' }) } }), null);
   assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk(base, 'none') } }), null);
+});
+
+test('v116 JWT: no-exp / no-aud / future nbf rejected', async () => {
+  const cfg = { ...config, allowDevAuth: false };
+  const auth = createAuth({ config: cfg });
+  const b64 = o => Buffer.from(JSON.stringify(o)).toString('base64url');
+  const mk = payload => { const h = b64({ alg: 'HS256' }) + '.' + b64(payload); return h + '.' + crypto.createHmac('sha256', 'test-secret').update(h).digest('base64url'); };
+  const now = Math.floor(Date.now() / 1000);
+  assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ sub: 'x', aud: 'authenticated' }) } }), null);
+  assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ sub: 'x', exp: now + 3600 }) } }), null);
+  assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + mk({ sub: 'x', aud: 'authenticated', exp: now + 3600, nbf: now + 3600 }) } }), null);
+  assert.strictEqual(await auth({ headers: { authorization: 'Bearer ' + 'a'.repeat(5000) } }), null);
+});
+
+test('v116 validation: partial type crash band, uuid, provider/status/tokens, empty update', async () => {
+  const { call } = setup();
+  const p = await call('POST', '/api/projects', { body: { title: 'T' } });
+  assert.strictEqual((await call('PUT', '/api/projects/' + p.json.id, { body: { title: 42 } })).status, 400);
+  assert.strictEqual((await call('PUT', '/api/projects/' + p.json.id, { body: {} })).status, 400);
+  assert.strictEqual((await call('PUT', '/api/projects/' + p.json.id, { body: { user_id: 'u2' } })).status, 400);
+  assert.strictEqual((await call('GET', '/api/projects/not-a-uuid')).status, 404);
+  assert.strictEqual((await call('POST', '/api/lyrics', { body: { project_id: 'nope', content: 'x' } })).status, 400);
+  assert.strictEqual((await call('POST', '/api/connections', { body: { apiKey: 'gsk_abc123', provider: 'evil' } })).status, 400);
+  assert.strictEqual((await call('POST', '/api/connections', { body: { apiKey: 'gsk has space' } })).status, 400);
+  const c1 = await call('POST', '/api/connections', { body: { apiKey: 'gsk_dup123456' } });
+  assert.strictEqual(c1.status, 201);
+  assert.strictEqual((await call('POST', '/api/connections', { body: { apiKey: 'gsk_dup123456' } })).status, 409);
+  assert.strictEqual((await call('POST', '/api/cipher/tasks', { body: { title: 'x', status: 'pwned' } })).status, 400);
+  assert.strictEqual((await call('POST', '/api/usage', { body: { kind: 'llm', tokens: 'NaN-ish' } })).status, 400);
+  assert.strictEqual((await call('POST', '/api/usage', { body: { kind: 'llm', tokens: 1e12 } })).status, 400);
+  assert.strictEqual((await call('PUT', '/api/settings', { body: {} })).status, 400);
+  assert.strictEqual((await call('GET', '/api/me')).json.id, 'u1');
+});
+
+test('v116 pagination limit + presets project_id filter 500 nahi', async () => {
+  const { call, handle } = setup();
+  for (let i = 0; i < 5; i++) await call('POST', '/api/presets', { body: { name: 'P' + i } });
+  const r = await handle({ method: 'GET', path: '/api/presets', query: { limit: '2', project_id: 'junk' }, headers: { authorization: 'Bearer dev:u1' } });
+  assert.strictEqual(r.status, 200);
+  assert.strictEqual(r.json.items.length, 2);
+  const bad = await handle({ method: 'GET', path: '/api/lyrics', query: { project_id: 'junk' }, headers: { authorization: 'Bearer dev:u1' } });
+  assert.strictEqual(bad.status, 400);
+});
+
+test('v116 pre-auth IP rate limit + Retry-After', async () => {
+  const cfg = { ...config, rateLimitPerMinute: 2 };
+  const { handle } = setup(cfg);
+  const hit = () => handle({ method: 'GET', path: '/api/projects', headers: {}, ip: '1.2.3.4' });
+  assert.strictEqual((await hit()).status, 401);
+  assert.strictEqual((await hit()).status, 401);
+  assert.strictEqual((await hit()).status, 401);
+  assert.strictEqual((await hit()).status, 401);
+  const blocked = await hit();
+  assert.strictEqual(blocked.status, 429);
+  assert.ok(blocked.headers['Retry-After']);
+});
+
+test('v116 store owner fields override nahi, health error leak nahi', async () => {
+  const { createSupabaseStore } = require('../src/store');
+  const store = createMemoryStore();
+  const row = await store.insert('projects', 'u1', { title: 'T', user_id: 'u2', id: 'fixed' });
+  assert.strictEqual(row.user_id, 'u1'); assert.notStrictEqual(row.id, 'fixed');
+  const upd = await store.update('projects', 'u1', row.id, { user_id: 'u2', title: 'T2' });
+  assert.strictEqual(upd.user_id, 'u1');
+  const sb = createSupabaseStore({ supabaseUrl: 'https://x.supabase.co', supabaseServiceRoleKey: 'k' },
+    { from: () => ({ select: () => ({ limit: async () => ({ data: null, error: { message: 'secret db detail' } }) }) }) });
+  const h = await sb.health();
+  assert.strictEqual(h.ok, false);
+  assert.ok(!JSON.stringify(h).includes('secret'));
+});
+
+test('v116 migration hardening present', () => {
+  const sql = fs.readFileSync(path.join(__dirname, '..', 'supabase', 'migrations', '202612190002_hardening.sql'), 'utf8');
+  assert.ok(sql.includes('lyrics_project_owner_fk'));
+  assert.ok(sql.includes('idx_connections_user_fingerprint'));
+  assert.ok(sql.includes('not valid'));
 });
