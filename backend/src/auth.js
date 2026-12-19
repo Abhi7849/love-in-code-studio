@@ -10,7 +10,11 @@ function createAuth({ config, fetchImpl = globalThis.fetch } = {}) {
     const m = /^Bearer\s+(\S+)$/i.exec(String(header).trim());
     const token = m ? m[1] : '';
     if (!token || token.length > 4096) return null;
-    if (config.allowDevAuth && token.startsWith('dev:')) return { id: token.slice(4) || 'dev-user', email: null, dev: true };
+    // Defence-in-depth: config manually bana ho tab bhi production/
+    // deployed par dev: impersonation kabhi nahi chalega.
+    if (config.allowDevAuth && !config.isProduction && !config.deployed &&
+        config.env !== 'production' && token.startsWith('dev:'))
+      return { id: token.slice(4) || 'dev-user', email: null, dev: true };
     if (config.supabaseJwtSecret) {
       const parts = token.split('.');
       if (parts.length !== 3 || parts.some(p => !p)) return null;

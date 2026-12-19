@@ -277,9 +277,15 @@ function createRoutes({ config, store, authenticate }) {
 function createServer(deps) {
   const { handle } = createRoutes(deps);
   const { config } = deps;
+  const prodLike = Boolean(config.isProduction || config.deployed || config.env === 'production');
   const cors = (req, res) => {
     const origin = req.headers.origin;
-    if (origin && config.corsOrigins.includes(origin)) res.setHeader('Access-Control-Allow-Origin', origin);
+    // Defence-in-depth: production me localhost origin config me galti
+    // se aa bhi jaye toh allow nahi hoga.
+    const localhostOrigin = /^http:\/\/(localhost|127\.0\.0\.1)(:\d+)?$/.test(origin || '');
+    if (origin && config.corsOrigins.includes(origin) && !(prodLike && localhostOrigin))
+      res.setHeader('Access-Control-Allow-Origin', origin);
+    if (prodLike) res.setHeader('Strict-Transport-Security', 'max-age=31536000; includeSubDomains');
     res.setHeader('Vary', 'Origin');
     res.setHeader('Access-Control-Allow-Headers', 'Authorization, Content-Type, Idempotency-Key');
     res.setHeader('Access-Control-Expose-Headers', 'Idempotency-Replayed, Retry-After');
