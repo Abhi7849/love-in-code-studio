@@ -306,17 +306,24 @@
         hasSecret(v[k], depth + 1);
     });
   }
+  // v125: opId hi Idempotency-Key hai — direct send, network-fail
+  // queue aur flush-retry teeno par wahi key, duplicate row nahi.
+  function idemKeyOf(opId) {
+    var k = String(opId || '').replace(/[^A-Za-z0-9._:-]/g, '-').slice(0, 128);
+    while (k.length < 8) k += '-op';
+    return k;
+  }
   function apiCall(method, path, body, opts) {
     opts = opts || {};
     var sess = getSession(opts);
+    var opId = opts.opId || (method + '-' + path.replace(/[^A-Za-z0-9]+/g, '-') +
+      '-' + Date.now() + '-' + Math.random().toString(36).slice(2, 10));
     function queueIt() {
       if (path.indexOf('/api/connections') === 0 || hasSecret(body, 0))
         return Promise.resolve({ ok: false, queued: false,
           reason: 'auth-required — secret wala item queue me nahi rakha, sign-in ke baad dobara bhejo' });
-      var opId = opts.opId || (method + ' ' + path + ' ' + Date.now() + '-' +
-        Math.random().toString(36).slice(2, 10));
       var q = queueRead(opts);
-      if (opts.opId && q.some(function (x) { return x.opId === opId; }))
+      if (q.some(function (x) { return x.opId === opId; }))
         return Promise.resolve({ ok: false, queued: true, deduped: true, reason: 'auth-required — pehle se queue me hai' });
       q.push({ opId: opId, method: method, path: path, body: body || null, at: Date.now() });
       if (!queueWrite(q, opts))
@@ -328,9 +335,10 @@
       return Promise.resolve({ ok: false, queued: false, reason: 'auth-required — sign-in bina backend data nahi milega' });
     }
     function send(token) {
+      var headers = { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' };
+      if (method === 'POST') headers['Idempotency-Key'] = idemKeyOf(opId);
       return fetchJson(BASE_URL + path, {
-        method: method, credentials: 'omit',
-        headers: { Authorization: 'Bearer ' + token, 'Content-Type': 'application/json' },
+        method: method, credentials: 'omit', headers: headers,
         body: method === 'GET' || method === 'DELETE' ? undefined : JSON.stringify(body || {})
       }, opts);
     }
@@ -343,6 +351,7 @@
       }
       var cur = getSession(opts);
       return send(cur.accessToken).then(function (res) {
+        if (res.status === 0 && method === 'POST') return queueIt();
         if (res.status !== 401 || opts._retried) return res;
         // Token server par expire/revoke: ek refresh + ek retry.
         return refreshSession(opts).then(function (rr) {
@@ -360,7 +369,8 @@
     var done = 0, dropped = 0;
     function next(i) {
       if (i >= q.length) { queueWrite([], opts); return { ok: true, flushed: done, remaining: 0, dropped: dropped }; }
-      return apiCall(q[i].method, q[i].path, q[i].body, opts).then(function (r) {
+      var o2 = {}; for (var k in opts) o2[k] = opts[k]; o2.opId = q[i].opId;
+      return apiCall(q[i].method, q[i].path, q[i].body, o2).then(function (r) {
         if (r.ok || (q[i].method === 'DELETE' && r.status === 404)) { done++; return next(i + 1); }
         // Permanent 4xx (validation/not-found) queue ko hamesha block
         // nahi karega: drop + count. Auth/rate/server/offline par ruko.

@@ -308,3 +308,13 @@ asal gaane par beat score (91.9 wala case), mobile, heard sync.
 - tools/v123_check.js + run_all_checks (neeche asal count).
 - Backend checksum before/after same.
 - Live v123 / CI asal GitHub run abhi unverified (publish baaki).
+
+## v125 Master backend-first (local)
+- Backend tests 19/19 PASS (16 purane + 3 v125: idempotency replay/
+  409/user-scope/fail-retry, concurrent duplicate ek row, lean
+  columns + Supabase select columns + unsafe column filter).
+- tools/v125_check.js 7/7 PASS (version, backend guards, client
+  header/flush/network-fail queue same key mock fetch par, keys/layout).
+- `node tools/run_all_checks.js`: **40/40 suites PASS**.
+- Unverified: live v125 (publish + Vercel backend redeploy ke baad),
+  asal magic-link CRUD, multi-instance idempotency (instance-local hai).

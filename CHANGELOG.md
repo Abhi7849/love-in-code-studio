@@ -369,3 +369,22 @@ Wrong-song FAILED/hard caps, segment confidence, regional trending cache/refresh
   SECURITY_CHECKLIST.md, TESTING_STRATEGY.md.
 - Backend files bilkul nahi chhue (checksum verify). Keys/layout/
   features preserve.
+
+## v124 — CI fix (local, publish baaki)
+- v117/v123 legacy version assertions dynamic (version.json se).
+
+## v125 — Master backend-first: idempotency + lean queries (local, publish baaki)
+- Backend `POST /api/*` par `Idempotency-Key`: same user+path+key+body
+  retry par wahi 201 replay (`Idempotency-Replayed: true`), duplicate
+  row nahi; same key alag body = 409; invalid key = 400; fail (non-201)
+  cache nahi hota, retry allowed. Concurrent duplicate bhi ek row.
+  Cache instance-local (10 min/1000 max) — DB constraint ka daava nahi.
+- Frontend client: queue opId hi Idempotency-Key; network-fail POST
+  queue hota hai, flush par wahi key — response kho jaaye toh bhi
+  duplicate project/history/usage row nahi banega.
+- Lean list columns: connections list + duplicate-check sirf public
+  columns fetch karte hain (`encrypted_key` DB se aata hi nahi,
+  fingerprint filter + limit 1, pehle 500 rows scan hote the);
+  usage summary sirf kind/tokens. Store column naam allowlist-shape.
+- Keys/layout/features/score caps preserve. Backend deploy ke baad
+  hi live hoga (Vercel redeploy publish ke saath).

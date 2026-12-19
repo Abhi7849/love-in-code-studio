@@ -1,1 +1,1 @@
-{"version": "124", "note": "v124 CI fix: v117_check legacy version assertion dynamic (version.json se derive, stale ?v refs generic check), v123_check bhi dynamic, keys/features/layout/backend preserve — local, publish baaki"}
+{"version": "125", "note": "v125 master backend-first: POST Idempotency-Key dedupe (retry/queue-flush duplicate row nahi), lean list columns (connections me encrypted_key fetch nahi), keys/layout preserve — local, publish baaki"}
