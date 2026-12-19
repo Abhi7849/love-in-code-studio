@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
@@ -21,6 +21,7 @@
 <link rel="canonical" href="https://abhi7849.github.io/love-in-code-studio/">
 <link rel="manifest" href="manifest.json?v=133">
 <link rel="icon" href="icon.svg?v=133" type="image/svg+xml">
+<script>try{var t=localStorage.getItem('lcv_theme_v1');if(t!=='light'&&t!=='dark')t=matchMedia('(prefers-color-scheme: light)').matches?'light':'dark';document.documentElement.setAttribute('data-theme',t);var m=document.querySelector('meta[name="theme-color"]');if(m&&t==='light')m.setAttribute('content','#f4f6fb')}catch(e){}</script>
 <link rel="stylesheet" href="studio.css?v=133">
 <style>/* a11y focus: keyboard par saaf ring */input:focus-visible,textarea:focus-visible,select:focus-visible{outline:2px solid var(--a,#38e8ff);outline-offset:2px}</style>
 <link rel="preload" as="script" href="engine.js?v=133">
@@ -41,6 +42,7 @@
       <span class="local-badge" id="cipherstatus" title="CIPHER CORE backend status">AI READY</span>
       <span class="local-badge"><i></i><span data-t="local"></span></span>
       <button class="btn ghost" id="installapp" type="button" hidden style="padding:6px 12px">📲 App install</button>
+      <button class="btn ghost" id="themetoggle" type="button" aria-pressed="false" aria-label="Light theme karo">☀️ Light</button>
       <div class="lang" role="group" aria-label="Language">
         <button data-l="hi" type="button">Hinglish</button>
         <button data-l="en" type="button">EN</button>
@@ -600,6 +602,7 @@
 <script defer src="music-sync.js?v=133"></script>
 <script defer src="emoji-pack.js?v=133"></script>
 <script defer src="app-utils.js?v=133"></script>
+<script defer src="theme.js?v=133"></script>
 <script defer src="private-access.js?v=133"></script>
 <script defer src="app.js?v=133"></script>
 <script defer src="ui3d.js?v=133"></script>

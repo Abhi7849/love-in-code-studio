@@ -1059,3 +1059,61 @@ input[type=range]:focus-visible{outline:2px solid var(--a);outline-offset:2px}
 /* v133 private/direct access status: saaf pill, koi login clutter nahi */
 .private-access-status{font-family:inherit;font-size:13px;font-weight:650;
   border-color:rgba(94,234,212,.35);background:rgba(45,212,191,.08)}
+
+/* ===== v134 dark/light theme (Agent 6) =====
+   Dark = upar wala authored theme (default). Light = sirf tokens +
+   hardcoded dark surfaces override; layout/IDs/features same.
+   Video preview (.phone) dono theme me dark rehta hai — asal video
+   waisa hi dikhta hai, theme se nahi badalta. */
+:root{color-scheme:dark}
+html[data-theme="light"]{color-scheme:light;
+  --bg:#f4f6fb;--bg-soft:#eaf0f8;--panel:#ffffff;--deep:#eef2f9;
+  --line:rgba(20,26,38,.13);--line-2:rgba(20,26,38,.26);
+  --tx:#141a26;--dim:#3d4a63;--faint:#55637c;
+  --a:#0277a8;--neon:#0277a8;--a2:#3355cc;--b:#d81b4e;--pink-soft:#d81b4e;
+  --electric:#0277a8;--violet:#55637c;
+  --ok:#0a7a43;--warn:#9a6700;--bad:#c2183f}
+html[data-theme="light"] body{background:var(--bg);color:var(--tx)}
+html[data-theme="light"] .bg-fx{background:var(--bg)}
+html[data-theme="light"] ::selection{background:rgba(2,119,168,.25);color:var(--tx)}
+html[data-theme="light"] *{scrollbar-color:#b9c4d8 transparent}
+html[data-theme="light"] .topbar{background:var(--bg)}
+html[data-theme="light"] .brand-mark{background:var(--a);color:#fff}
+html[data-theme="light"] .lang button.on,
+html[data-theme="light"] #layoutbtns .btn.on{background:rgba(2,119,168,.14);color:var(--a)}
+html[data-theme="light"] .icon-btn:hover{background:rgba(20,26,38,.06)}
+html[data-theme="light"] .card3d:hover,html[data-theme="light"] .card3d:focus-visible{background:#f7faff}
+html[data-theme="light"] .orb-core{background:#eef2f9}
+html[data-theme="light"] .agent-task-box textarea,
+html[data-theme="light"] input[type=text],html[data-theme="light"] input[type=search],
+html[data-theme="light"] input[type=url],html[data-theme="light"] input[type=email],
+html[data-theme="light"] textarea,html[data-theme="light"] select{background:#fbfcfe;color:var(--tx)}
+html[data-theme="light"] input:focus,html[data-theme="light"] textarea:focus,
+html[data-theme="light"] select:focus{background:#fff;box-shadow:0 0 0 3px rgba(2,119,168,.18)}
+html[data-theme="light"] .btn{background:rgba(20,26,38,.06);color:var(--tx)}
+html[data-theme="light"] .btn.primary,html[data-theme="light"] #make{background:var(--a);color:#fff}
+html[data-theme="light"] .btn.primary:hover,html[data-theme="light"] #make:hover{background:#0390c9}
+html[data-theme="light"] .btn.pink,html[data-theme="light"] #tapbtn{background:var(--b);color:#fff}
+html[data-theme="light"] .btn.ghost:hover{background:rgba(20,26,38,.05)}
+html[data-theme="light"] .btn:active{background:rgba(20,26,38,.1)}
+html[data-theme="light"] .skip-link{background:var(--a);color:#fff}
+html[data-theme="light"] .templates-grid .btn{color:var(--tx)}
+html[data-theme="light"] .templates-grid .btn:nth-child(3){background:rgba(20,26,38,.06)}
+html[data-theme="light"] .chip,html[data-theme="light"] .dropzone,
+html[data-theme="light"] .method,html[data-theme="light"] .edtimeline,
+html[data-theme="light"] .music-sync-box,html[data-theme="light"] #judgereport{background:#f7faff}
+html[data-theme="light"] .chip.on{background:rgba(2,119,168,.1)}
+html[data-theme="light"] .dropzone:hover,html[data-theme="light"] .dropzone.dragover{background:#eef5fc}
+html[data-theme="light"] .editor,html[data-theme="light"] .wave-card{background:#fbfcfe}
+html[data-theme="light"] .editor-tab{background:rgba(20,26,38,.05)}
+html[data-theme="light"] .editor-file.on{background:rgba(2,119,168,.12)}
+html[data-theme="light"] .editor-nums .seg{color:var(--a)}
+html[data-theme="light"] .method.on{background:rgba(216,27,78,.07)}
+html[data-theme="light"] .hero-meta li,html[data-theme="light"] .desc,
+html[data-theme="light"] .panel{background:rgba(20,26,38,.03)}
+html[data-theme="light"] .mini-bar{background:rgba(20,26,38,.03)}
+html[data-theme="light"] .edclip{background:rgba(2,119,168,.18)}
+html[data-theme="light"] .tl-lyr.active{background:var(--b);color:#fff}
+html[data-theme="light"] .private-access-status{border-color:rgba(10,122,67,.4);background:rgba(10,122,67,.07)}
+#themetoggle{min-height:44px;padding:6px 12px;white-space:nowrap}
+@media(max-width:560px){#themetoggle{padding:6px 9px}}
