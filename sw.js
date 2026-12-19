@@ -6,7 +6,7 @@
 // hoti — SW sirf Cache Storage saaf karta hai, keys waise ke waise rehte hain.
 // Install par app shell precache hota hai taaki app offline bhi khule;
 // online par network-first hai taaki naya version turant mile.
-const CACHE = 'love-in-code-cache-v133b';
+const CACHE = 'love-in-code-cache-v135';
 // Precache sirf app shell (HTML/CSS/app.js/engine/app-utils + manifest
 // + essential 192/maskable icons): install par heavy modules dobara
 // download nahi hote. Baaki sab (lcv-core, roman, synced, mp4mux,
@@ -22,7 +22,7 @@ const CACHE = 'love-in-code-cache-v133b';
 const CORE = [
   'index.html', 'manifest.json?v=133',
   'icon-192.png', 'icon-maskable-512.png',
-  'studio.css?v=133', 'engine.js?v=133', 'app-utils.js?v=133', 'private-access.js?v=133', 'app.js?v=133'
+  'studio.css?v=135', 'theme.js?v=135', 'engine.js?v=133', 'app-utils.js?v=133', 'private-access.js?v=133', 'app.js?v=133'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(

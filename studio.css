@@ -1073,7 +1073,8 @@ html[data-theme="light"]{color-scheme:light;
   --a:#0277a8;--neon:#0277a8;--a2:#3355cc;--b:#d81b4e;--pink-soft:#d81b4e;
   --electric:#0277a8;--violet:#55637c;
   --ok:#0a7a43;--warn:#9a6700;--bad:#c2183f}
-html[data-theme="light"] body{background:var(--bg);color:var(--tx)}
+html[data-theme="light"]{background:#f4f6fb}
+html[data-theme="light"] body{background:#f4f6fb;color:var(--tx)}
 html[data-theme="light"] .bg-fx{background:var(--bg)}
 html[data-theme="light"] ::selection{background:rgba(2,119,168,.25);color:var(--tx)}
 html[data-theme="light"] *{scrollbar-color:#b9c4d8 transparent}
