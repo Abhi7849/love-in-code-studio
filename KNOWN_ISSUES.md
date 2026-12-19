@@ -62,8 +62,9 @@ health ok) — par neeche wali cheezein abhi bhi baaki/unverified hain.
   serverless multi-instance par duplicate window sirf kam hota hai,
   DB unique constraint ka daava nahi hai. Rate limit bhi
   per-instance hai; per-user storage quota abhi nahi hai.
-- Stored-key response me fingerprint/masked metadata jaata hai —
-  hatana/HMAC karna baaki hai. Encryption key rotation abhi nahi
+- Stored-key response se fingerprint v131 me hataya (masked pehchan
+  ke liye bacha hai; publish + backend redeploy ke baad live hoga).
+  Encryption key rotation abhi nahi
   hai. Audit logging + DB query timeouts baaki hain.
 - API keys sirf browser localStorage me hain (`lcv_api_keys_v1`),
   update me delete nahi hoti. Backend encrypted key storage tabhi
