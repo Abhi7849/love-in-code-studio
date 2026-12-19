@@ -15,14 +15,16 @@ const CACHE = 'love-in-code-cache-v135';
 // independent-asr, ui3d, presets/trends, icon.svg/180/512) page load
 // par fetch handler se runtime-cache ho jate hain
 // (stale-while-revalidate), isliye pehli online visit ke baad offline
-// bhi milte hain. app-utils chhota hai aur app.js uspar depend karta
+// bhi milte hain. v135 feature modules (gif-export, hook-cover,
+// best-part, loudness, mashup) precache NAHI — button par on-demand
+// load + runtime-cache hote hain. app-utils chhota hai aur app.js uspar depend karta
 // hai, isliye shell me rakha hai. './' alag se nahi rakha — woh
 // index.html ke hi bytes dobara download karta tha; offline navigate
 // fallback neeche index.html se hi milta hai.
 const CORE = [
-  'index.html', 'manifest.json?v=133',
+  'index.html', 'manifest.json?v=135',
   'icon-192.png', 'icon-maskable-512.png',
-  'studio.css?v=135', 'theme.js?v=135', 'engine.js?v=133', 'app-utils.js?v=133', 'private-access.js?v=133', 'app.js?v=133'
+  'studio.css?v=135', 'theme.js?v=135', 'engine.js?v=135', 'app-utils.js?v=135', 'private-access.js?v=135', 'app.js?v=135'
 ];
 self.addEventListener('install', (e) => {
   e.waitUntil(

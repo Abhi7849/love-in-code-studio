@@ -184,7 +184,7 @@ function beginNewSong(title) {
   try { aud.pause(); aud.removeAttribute('src'); if (aud.load) aud.load(); } catch (e) {}
   S.buf = null; S.peaks = null; S.fileName = ''; S.songDur = 0;
   S.autoAudio = false; S.streamUrl = ''; S.audioLoading = true; S.cipher = null;
-  S.project = null; S.segLines = []; S.taps = []; S.songKey = ''; S.syncIdentity = null; S.syncSource = ''; S.syncErrors = []; S.judgeReport = null; S.judgeOverride = false; S.judgeGainFactor = 1; S.judgeRepairHistory = []; S.judgeRepairAttempts = 0; S.judgeSnapshot = null; if (typeof renderJudgePlaceholder === 'function') renderJudgePlaceholder('Judge rating: gaana select karo, phir rating yahin dikhegi (92+ = READY FOR EXPORT).');
+  S.project = null; S.bestPart = null; S.segLines = []; S.taps = []; S.songKey = ''; S.syncIdentity = null; S.syncSource = ''; S.syncErrors = []; S.judgeReport = null; S.judgeOverride = false; S.judgeGainFactor = 1; S.judgeRepairHistory = []; S.judgeRepairAttempts = 0; S.judgeSnapshot = null; if (typeof renderJudgePlaceholder === 'function') renderJudgePlaceholder('Judge rating: gaana select karo, phir rating yahin dikhegi (92+ = READY FOR EXPORT).');
   S.songTitle = ''; S.songArtist = ''; S.artwork = '';
   S.start = 0; S.pickedStart = false; S.clipResetPending = true;
   if (S.durMode !== 'full' && S.durMode !== 'custom') S.len = +(S.durMode || 30) || 30;
@@ -311,7 +311,7 @@ document.querySelectorAll('.lang button').forEach((b) => b.addEventListener('cli
 
 // ------------------------------------------------------------------ presets
 async function loadPresets() {
-  const r = await fetch('presets.json?v=132'); S.presets = await r.json();
+  const r = await fetch('presets.json?v=135'); S.presets = await r.json();
   const box = $('chips');
   S.presets.order.forEach((n) => {
     const pd = LCVCore.resolvePreset(S.presets, n);
@@ -3615,7 +3615,9 @@ function mount() {
   root.style.transform = ''; root.innerHTML = '';
   $('pvempty').hidden = !!S.project; $('make').disabled = $('scrub').disabled = !S.project; $('play').disabled = !S.project && !S.buf && !$('lyrics').value.trim();
   if ($('variantsgo')) $('variantsgo').disabled = $('variantnext').disabled = !S.project;
-  if ($('coverbtn')) $('coverbtn').disabled = !S.project;
+  if ($('coverbtn')) { $('coverbtn').disabled = !S.project; $('coverbtn').hidden = !S.project; }
+  if ($('bestpartbtn')) { $('bestpartbtn').disabled = !S.project || !S.buf; $('bestpartbtn').hidden = !S.project; }
+  if ($('gifbtn')) { $('gifbtn').disabled = !S.project; $('gifbtn').hidden = !S.project; }
   if (!S.project) {
     S.lcv = null; S.stage = null; updateCaps();
     $('curt').textContent = '0:00'; $('durt').textContent = fmt(S.len);
@@ -4743,6 +4745,11 @@ $('make').addEventListener('click', async () => {
       stage: S.stage, render: (t) => { S.lcv.renderFrame(t); updateOverlay(t); }, width: S.project.width, height: S.project.height, fps: S.project.fps, duration: S.project.duration,
       audioBuffer: inc ? S.buf : null, audioStart: S.start, signal: S.abort.signal,
       audioGain: ((S.cipher && S.cipher.needed) ? S.cipher.gain : 1) * (S.judgeGainFactor || 1) * (editorState.muted ? 0 : editorState.volume),
+      // v135 loudness: cipher+judge baseGain hai (double-count nahi),
+      // exporter final multiplier se -14 LUFS / -1 dBTP target karega.
+      loudness: { enabled: true, targetLufs: -14, truePeakCeilingDb: -1,
+        baseGain: ((S.cipher && S.cipher.needed) ? S.cipher.gain : 1) * (S.judgeGainFactor || 1) },
+      onLoudness: (info) => { S.loudnessInfo = info; },
       fadeIn: editorState.fadeIn, fadeOut: editorState.fadeOut, // v95 editor fade export me bhi
       onEnhance: (m) => { const el = $('capmsg'); if (el && m) el.textContent = m; },
       onProgress: (p, note) => {
@@ -4794,7 +4801,10 @@ $('make').addEventListener('click', async () => {
     else
     $('resmsg').textContent = (started ? T('autodl') + ' ' : T('dlmanual') + ' ') + T('resmsg', r.blob.size / 1048576, r.hasAudio)
       + (!r.hasAudio && !S.buf ? ' · ' + T('needmp3') : (inc && !r.hasAudio ? ' · ' + T('capnoaac') : ''))
-      + (r.hasAudio ? ' ' + T('resaudio') : '');
+      + (r.hasAudio ? ' ' + T('resaudio') : '')
+      + (r.loudness ? ' 🔊 Loudness: ' + (r.loudness.beforeLufs != null
+          ? r.loudness.beforeLufs + ' → ~' + r.loudness.predictedLufs + ' LUFS (' + r.loudness.status + ', target -14)'
+          : r.loudness.status + (r.loudness.reason ? ' — ' + r.loudness.reason : '')) : '');
   } catch (err) {
     if (err && err.message === 'ABORTED') exportCanceledUi(); // partial download nahi, result band
     else {
@@ -4966,7 +4976,225 @@ async function makeCover() {
     if (S.project) showAt(+$('scrub').value / 1000 * S.project.duration);
   }
 }
-if ($('coverbtn')) $('coverbtn').addEventListener('click', makeCover);
+
+// ---- v135: 5 feature modules integration (GIF / hook cover / best part /
+// loudness exporter me / mashup) — modules on-demand load hote hain, normal
+// open block nahi hota. Saved API keys (lcv_api_keys_v1) untouched, selected
+// song kabhi auto-change nahi hota.
+const featureLoads = {};
+function ensureFeature(file, globalName) {
+  if (window[globalName]) return Promise.resolve(window[globalName]);
+  if (featureLoads[file]) return featureLoads[file];
+  featureLoads[file] = new Promise((resolve, reject) => {
+    const sc = document.createElement('script');
+    const timer = setTimeout(() => { delete featureLoads[file]; reject(new Error('FEATURE_LOAD_TIMEOUT_' + file)); }, 15000);
+    sc.src = file + '?v=135'; sc.async = true;
+    sc.onload = () => { clearTimeout(timer); window[globalName] ? resolve(window[globalName]) : (delete featureLoads[file], reject(new Error('FEATURE_MISSING_' + globalName))); };
+    sc.onerror = () => { clearTimeout(timer); delete featureLoads[file]; reject(new Error('FEATURE_LOAD_FAILED_' + file)); };
+    document.body.appendChild(sc);
+  });
+  return featureLoads[file];
+}
+function downloadBlob(blob, name) {
+  const a = document.createElement('a');
+  a.href = URL.createObjectURL(blob); a.download = name;
+  document.body.appendChild(a); a.click(); a.remove();
+  setTimeout(() => URL.revokeObjectURL(a.href), 4000);
+}
+// Hook-line cover: lyrics ki sabse impactful line, pehli line accent,
+// best-part badge sirf jab detection asal me chala ho. Fail par purana
+// makeCover fallback — cover kabhi bina wajah fail nahi hoga.
+async function makeHookCover() {
+  if (!S.project) { toast('Pehle gaana + lyrics daalo, phir cover banega'); return null; }
+  const btn = $('coverbtn'); if (btn) btn.disabled = true;
+  try {
+    const HC = await ensureFeature('hook-cover.js', 'LCVHookCover');
+    const timed = (typeof shiftedSyncedLines === 'function') ? shiftedSyncedLines() : [];
+    const lines = timed.length ? timed : LCVCore.linesOf($('lyrics').value, true);
+    const hook = HC.extractHook(lines);
+    if (!hook || !hook.text) throw new Error('HOOK_NONE');
+    const proj = S.project;
+    const W = proj.width >= proj.height ? 1920 : 1080, H = proj.width >= proj.height ? 1080 : 1920;
+    const out = HC.renderCover({
+      hookText: hook.text, width: W, height: H, style: 'bold',
+      subText: [S.songTitle, S.songArtist].filter(Boolean).join(' · ') || '❤️ Love in Code',
+      bestStart: S.bestPart ? S.bestPart.start : null,
+      bestEnd: S.bestPart ? S.bestPart.end : null,
+    });
+    const blob = await new Promise((res) => out.canvas.toBlob(res, 'image/png'));
+    if (!blob) throw new Error('COVER_BLOB_FAIL');
+    downloadBlob(blob, coverFileName());
+    toast('🖼️ Hook cover ready — "' + hook.text.slice(0, 40) + '" PNG download ho gaya');
+    return blob;
+  } catch (e) {
+    console.warn('hook cover fallback:', e && e.message);
+    return makeCover(); // purana cover hamesha fallback
+  } finally {
+    if (btn) btn.disabled = !S.project;
+  }
+}
+if ($('coverbtn')) $('coverbtn').addEventListener('click', makeHookCover);
+// Best part: asal audio PCM energy/onset + timed lyrics density se sabse
+// achha hissa; sliders/waveform/lyrics segment existing raste se update.
+// Manual trim iske baad bhi jeet-ta hai, gaana kabhi change nahi hota.
+let bestPartBusy = false;
+async function detectBestPartUi() {
+  if (bestPartBusy) return null;
+  if (!S.buf) { toast('⭐ Pehle gaana audio aane do, phir best part milega'); return null; }
+  const btn = $('bestpartbtn'); bestPartBusy = true; if (btn) btn.disabled = true;
+  try {
+    const BP = await ensureFeature('best-part.js', 'LCVBestPart');
+    const sr = S.buf.sampleRate;
+    const step = Math.max(1, Math.round(sr / 11025)); // energy ke liye decimate, UI atke nahi
+    const chs = Math.min(2, S.buf.numberOfChannels);
+    const n = Math.floor(S.buf.length / step);
+    const pcm = new Float32Array(n);
+    for (let c = 0; c < chs; c++) {
+      const d = S.buf.getChannelData(c);
+      for (let i = 0; i < n; i++) {
+        let sum = 0; const base = i * step;
+        for (let k = 0; k < step; k++) sum += d[base + k] || 0;
+        pcm[i] += sum / (step * chs);
+      }
+    }
+    const lines = (typeof shiftedSyncedLines === 'function' ? shiftedSyncedLines() : [])
+      .map((l) => ({ t: l.t, text: l.text }));
+    const target = Math.max(10, Math.min(60, S.len || 30));
+    const r = BP.detectBestPart({ pcm, sampleRate: sr / step, targetSec: target, lines });
+    const best = r.best;
+    S.bestPart = { start: best.start, end: best.end, confidence: r.confidence, reason: r.reason };
+    clearTrendingPart();
+    S.durMode = 'custom'; S.pickedStart = true;
+    $('start').max = Math.max(100, Math.ceil(S.songDur)); $('len').max = Math.max(600, Math.ceil(S.songDur));
+    $('start').value = best.start; $('len').value = Math.max(5, Math.round(best.end - best.start));
+    updateRanges(); S.taps = []; clearAsrResult(); autoHash = '';
+    scheduleRangeLyrics(220);
+    toast('⭐ Best part ' + fmt(S.start) + ' – ' + fmt(S.start + S.len) + ' (' + r.reason + ', confidence ' + Math.round(r.confidence * 100) + '%) — slider se badal sakte ho', 5000);
+    return r;
+  } catch (e) {
+    console.error(e); toast('⭐ Best part nahi mila — slider se hissa chuno'); return null;
+  } finally {
+    bestPartBusy = false; if (btn) btn.disabled = !S.project;
+  }
+}
+if ($('bestpartbtn')) $('bestpartbtn').addEventListener('click', detectBestPartUi);
+// GIF preview: asal reel frames (drawStage) sampled, animated GIF89a.
+let gifBusy = false, gifUrl = null;
+async function makeGif() {
+  if (gifBusy) return null;
+  if (!S.project || !S.stage || !S.lcv) { toast('🎞️ Pehle gaana + lyrics daalo, phir GIF banega'); return null; }
+  const btn = $('gifbtn'), box = $('gifbox'), msg = $('gifmsg');
+  gifBusy = true; if (btn) btn.disabled = true;
+  if (box) box.hidden = false;
+  if (msg) msg.textContent = '🎞️ GIF frames ban rahe hain…';
+  try {
+    const [GIF, expMod] = await Promise.all([ensureFeature('gif-export.js', 'LCVGif'), ensureExport()]);
+    const proj = S.project;
+    const duration = Math.min(6, proj.duration);
+    const startAt = Math.max(0, Math.min(previewStartT(), proj.duration - duration));
+    const gif = await GIF.gifFromReel(async (t, plan) => {
+      S.lcv.renderFrame(t); updateOverlay(t);
+      const cv = document.createElement('canvas'); cv.width = plan.width; cv.height = plan.height;
+      await expMod.drawStage(cv.getContext('2d'), S.stage, proj.width, proj.height, 'none', t, plan.width / proj.width);
+      return cv;
+    }, {
+      startAt, duration, fps: 10, width: proj.width, height: proj.height, maxWidth: 360,
+      onProgress: (done, total) => { if (msg) msg.textContent = '🎞️ GIF frame ' + done + '/' + total + '…'; },
+    });
+    if (gifUrl) URL.revokeObjectURL(gifUrl);
+    gifUrl = URL.createObjectURL(gif.blob);
+    if ($('gifimg')) $('gifimg').src = gifUrl;
+    const dl = $('gifdl');
+    if (dl) { dl.href = gifUrl; dl.download = coverFileName().replace(/-cover\.png$/, '') + '.gif'; }
+    if (msg) msg.textContent = '✅ Animated GIF ready — ' + gif.frames + ' frames, ' + gif.width + '×' + gif.height + ', ' + Math.round(gif.blob.size / 1024) + ' KB. Download dabao.';
+    toast('🎞️ GIF preview ready');
+    return gif;
+  } catch (e) {
+    console.error(e);
+    if (msg) msg.textContent = '⚠️ GIF nahi bana (' + (e && e.message || e) + ') — ek baar phir try karo.';
+    toast('🎞️ GIF nahi bana — phir try karo');
+    return null;
+  } finally {
+    gifBusy = false; if (btn) btn.disabled = !S.project;
+    if (S.project) { try { showAt(previewStartT()); } catch (e) {} }
+  }
+}
+if ($('gifbtn')) $('gifbtn').addEventListener('click', makeGif);
+// Mashup (Advanced): current clip + dusra gaana asal PCM mix. Architecture
+// me S.buf/aud/judge/ASR selected song se bandhe hain, isliye mix ko chup-
+// chaap gaana bana kar replace NAHI karte — WAV download + preview milta
+// hai, lyrics remap neeche dikhta hai. Selected song safe rehta hai.
+function wavBlob(channels, sampleRate) {
+  const chs = channels.length, n = channels[0].length;
+  const buf = new ArrayBuffer(44 + n * chs * 2), v = new DataView(buf);
+  const wstr = (off, s) => { for (let i = 0; i < s.length; i++) v.setUint8(off + i, s.charCodeAt(i)); };
+  wstr(0, 'RIFF'); v.setUint32(4, 36 + n * chs * 2, true); wstr(8, 'WAVEfmt ');
+  v.setUint32(16, 16, true); v.setUint16(20, 1, true); v.setUint16(22, chs, true);
+  v.setUint32(24, sampleRate, true); v.setUint32(28, sampleRate * chs * 2, true);
+  v.setUint16(32, chs * 2, true); v.setUint16(34, 16, true); wstr(36, 'data');
+  v.setUint32(40, n * chs * 2, true);
+  let off = 44;
+  for (let i = 0; i < n; i++) for (let c = 0; c < chs; c++) {
+    const s = Math.max(-1, Math.min(1, channels[c][i] || 0));
+    v.setInt16(off, Math.round(s * 32767), true); off += 2;
+  }
+  return new Blob([buf], { type: 'audio/wav' });
+}
+let mashBusy = false, mashUrl = null;
+async function makeMashup() {
+  if (mashBusy) return null;
+  const msg = $('mashmsg'), fileEl = $('mashfile');
+  const file = fileEl && fileEl.files && fileEl.files[0];
+  if (!S.buf) { if (msg) msg.textContent = '🎚️ Pehle abhi wala gaana audio aane do, phir mashup banega.'; return null; }
+  if (!file) { if (msg) msg.textContent = '🎚️ Dusre gaane ki audio file chuno, phir Mashup dabao.'; return null; }
+  mashBusy = true; if ($('mashgo')) $('mashgo').disabled = true;
+  if (msg) msg.textContent = '🎚️ Dusra gaana decode + mix ho raha hai…';
+  try {
+    const [MASH] = await Promise.all([ensureFeature('mashup.js', 'LCVMashup'), ensureFeature('loudness.js', 'LCVLoudness')]);
+    const AC = window.AudioContext || window.webkitAudioContext;
+    const ctx = new AC();
+    let bufB;
+    try { bufB = await ctx.decodeAudioData(await file.arrayBuffer()); }
+    finally { if (ctx.close) ctx.close().catch(() => {}); }
+    const chansOf = (b) => { const a = []; for (let c = 0; c < b.numberOfChannels; c++) a.push(b.getChannelData(c)); return a; };
+    const linesA = (typeof shiftedSyncedLines === 'function' ? shiftedSyncedLines() : [])
+      .map((l) => ({ t: l.t, text: l.text, end: l.end }));
+    const r = MASH.mix({
+      a: { channels: chansOf(S.buf), sampleRate: S.buf.sampleRate, start: S.start, end: S.start + S.len, lyrics: linesA, label: S.songTitle || 'Song A' },
+      b: { channels: chansOf(bufB), sampleRate: bufB.sampleRate, start: 0, end: Math.min(30, bufB.duration), lyrics: [], label: file.name },
+      transition: { type: ($('mashtrans') && $('mashtrans').value) || 'crossfade', duration: 2 },
+      options: { normalizeOutput: true, targetLufs: -14 },
+    });
+    const blob = wavBlob(r.channels, r.sampleRate);
+    if (mashUrl) URL.revokeObjectURL(mashUrl);
+    mashUrl = URL.createObjectURL(blob);
+    const au = $('mashaudio'); if (au) { au.src = mashUrl; au.hidden = false; }
+    const dl = $('mashdl'); if (dl) { dl.href = mashUrl; dl.hidden = false; }
+    const norm = r.normalization;
+    if (msg) msg.textContent = '✅ Mashup ready — ' + r.duration.toFixed(1) + 's, transition ' +
+      r.timeline.transition.type + ' @ ' + fmt(r.timeline.transition.outputStart) +
+      (norm ? ', loudness ' + norm.beforeLufs + ' → ' + norm.afterLufs + ' LUFS (' + norm.status + ')' : '') +
+      '. Ye WAV download/preview hai — video export me khud nahi lagega, selected gaana waisa hi hai.' +
+      (r.warnings && r.warnings.length ? ' ⚠️ ' + r.warnings.join(' ') : '');
+    const lyrEl = $('mashlyrics');
+    if (lyrEl) {
+      lyrEl.hidden = !r.lyrics.length;
+      lyrEl.textContent = r.lyrics.length
+        ? 'Remapped lyrics (mix timeline):\n' + r.lyrics.map((l) => fmt(l.t) + ' [' + l.source + '] ' + (l.text || '')).join('\n')
+        : '';
+    }
+    toast('🎚️ Mashup ready — preview suno ya WAV download karo');
+    return r;
+  } catch (e) {
+    console.error(e);
+    if (msg) msg.textContent = '⚠️ Mashup nahi bana (' + (e && e.message || e) + ') — dusri audio file try karo.';
+    return null;
+  } finally {
+    mashBusy = false; if ($('mashgo')) $('mashgo').disabled = false;
+  }
+}
+if ($('mashgo')) $('mashgo').addEventListener('click', makeMashup);
+window.__lcvFeatures = { ensureFeature, makeHookCover, detectBestPartUi, makeGif, makeMashup, wavBlob };
 
 // ---- v58: lyrics line tap karke timing theek karna ----
 function lineGroups(words) {
@@ -5830,7 +6058,7 @@ if ($('agentgrid')) {
 
 // ---- Auto update check + Error finder (no personal data sent anywhere) ----
 (function () {
-  var APP_VERSION = '134';
+  var APP_VERSION = '135';
   // v78 badge fix: top badge hardcoded purana reh gaya tha (v76 dikha,
   // features v77 ke the) — ab badge hamesha APP_VERSION se set hoga.
   ['appversion','keystoreversion'].forEach(function(id){ var b=document.getElementById(id); if(b) b.textContent='v'+APP_VERSION; });
@@ -5929,7 +6157,7 @@ if ($('agentgrid')) {
             sessionStorage.setItem('lcv_sw_reloaded', APP_VERSION); } catch (e) {}
       location.reload();
     });
-    navigator.serviceWorker.register('sw.js?v=132', { updateViaCache: 'none' }).then(function (reg) {
+    navigator.serviceWorker.register('sw.js?v=135', { updateViaCache: 'none' }).then(function (reg) {
       swReg = reg;
       if (document.visibilityState === 'visible') reg.update().catch(function () {});
       reg.addEventListener('updatefound', function () {
