@@ -15,8 +15,8 @@ const config = { env: 'test', corsOrigins: [], supabaseConfigured: false, encryp
 function setup(cfg = config) {
   const store = createMemoryStore();
   const { handle } = createRoutes({ config: cfg, store, authenticate: createAuth({ config: cfg }) });
-  const call = (method, p, { user = 'u1', body } = {}) =>
-    handle({ method, path: p, body, headers: user ? { authorization: 'Bearer dev:' + user } : {} });
+  const call = (method, p, { user = 'u1', body, headers = {} } = {}) =>
+    handle({ method, path: p, body, headers: { ...(user ? { authorization: 'Bearer dev:' + user } : {}), ...headers } });
   return { store, handle, call };
 }
 
@@ -211,4 +211,61 @@ test('v116 migration hardening present', () => {
   assert.ok(sql.includes('lyrics_project_owner_fk'));
   assert.ok(sql.includes('idx_connections_user_fingerprint'));
   assert.ok(sql.includes('not valid'));
+});
+
+test('v125 idempotency: replay same row, body-conflict 409, user-scoped, fail retry', async () => {
+  const { call, store } = setup();
+  const h = { 'idempotency-key': 'op-project-1' };
+  const a = await call('POST', '/api/projects', { body: { title: 'Kesariya' }, headers: h });
+  const b = await call('POST', '/api/projects', { body: { title: 'Kesariya' }, headers: h });
+  assert.strictEqual(a.status, 201); assert.strictEqual(b.status, 201);
+  assert.strictEqual(b.json.id, a.json.id);
+  assert.strictEqual(b.headers['Idempotency-Replayed'], 'true');
+  assert.strictEqual((await store.list('projects', 'u1')).length, 1);
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'Other' }, headers: h })).status, 409);
+  const other = await call('POST', '/api/projects', { user: 'u2', body: { title: 'Kesariya' }, headers: h });
+  assert.strictEqual(other.status, 201); assert.notStrictEqual(other.json.id, a.json.id);
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'X' }, headers: { 'idempotency-key': 'bad key!' } })).status, 400);
+  const hf = { 'idempotency-key': 'op-retry-1' };
+  assert.strictEqual((await call('POST', '/api/projects', { body: {}, headers: hf })).status, 400);
+  assert.strictEqual((await call('POST', '/api/projects', { body: { title: 'Fixed' }, headers: hf })).status, 201);
+  // bina key purana behavior: duplicate allowed (backward compatible)
+  await call('POST', '/api/projects', { body: { title: 'Dup' } });
+  await call('POST', '/api/projects', { body: { title: 'Dup' } });
+  assert.strictEqual((await store.list('projects', 'u1')).filter(r => r.title === 'Dup').length, 2);
+});
+
+test('v125 idempotency concurrent duplicate: ek hi row', async () => {
+  const { call, store } = setup();
+  const h = { 'idempotency-key': 'op-concurrent-1' };
+  const [a, b] = await Promise.all([
+    call('POST', '/api/history', { body: { event: 'export' }, headers: h }),
+    call('POST', '/api/history', { body: { event: 'export' }, headers: h }),
+  ]);
+  assert.strictEqual(a.json.id, b.json.id);
+  assert.strictEqual((await store.list('history_events', 'u1')).length, 1);
+});
+
+test('v125 lean columns: connections list me encrypted_key fetch nahi', async () => {
+  const { call, store } = setup();
+  await call('POST', '/api/connections', { body: { apiKey: 'gsk_lean123456' } });
+  const rows = await store.list('api_connections', 'u1', {}, 100,
+    ['id', 'provider', 'label', 'masked', 'fingerprint', 'status', 'created_at', 'updated_at']);
+  assert.ok(!('encrypted_key' in rows[0]));
+  assert.strictEqual(rows[0].provider, 'groq');
+  const dup = await call('POST', '/api/connections', { body: { apiKey: 'gsk_lean123456' } });
+  assert.strictEqual(dup.status, 409); // fingerprint filter se mila
+  await call('POST', '/api/usage', { body: { kind: 'llm', tokens: 7 } });
+  assert.strictEqual((await call('GET', '/api/usage')).json.totalTokens, 7);
+  // Supabase store select() ko sirf maange columns jaate hain
+  const { createSupabaseStore } = require('../src/store');
+  let seenSelect = null;
+  const q = { eq: () => q, order: () => q, limit: () => q,
+    then: (res, rej) => Promise.resolve({ data: [], error: null }).then(res, rej) };
+  const sb = createSupabaseStore({ supabaseUrl: 'https://x.supabase.co', supabaseServiceRoleKey: 'k' },
+    { from: () => ({ select: cols => { seenSelect = cols; return q; } }) });
+  await sb.list('api_connections', 'u1', { fingerprint: 'fp' }, 1, ['id', 'provider']);
+  assert.strictEqual(seenSelect, 'id,provider');
+  await sb.list('projects', 'u1', {}, 10, ['id;drop', 'title']);
+  assert.strictEqual(seenSelect, 'title'); // unsafe column naam filter
 });
